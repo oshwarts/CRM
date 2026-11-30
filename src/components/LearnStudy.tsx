@@ -111,7 +111,7 @@ export function FlashStudy({ cards, progress, auto, onExit }: { cards: LearnCard
         )}
         dir="ltr"
       >
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{flipped ? 'Answer' : 'Question'}</span>
+        <span dir="rtl" className="text-xs font-medium text-slate-400">{flipped ? 'תשובה' : 'שאלה'}</span>
         <span className={classNames(text, 'text-lg leading-relaxed text-slate-800')}>{flipped ? current.answer : current.question}</span>
         {flipped && current.explanation && <span className={classNames(text, 'text-sm text-slate-500')}>{current.explanation}</span>}
         {!flipped && current.image_path && <LearnImage path={current.image_path} />}
