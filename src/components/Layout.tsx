@@ -44,7 +44,7 @@ const TABS = ['/', '/doctors', '/tasks', '/schedule']
 // scroll position of each visited page, so that going back returns to the same place
 const scrollOf = new Map<string, number>()
 
-const VERSION = 'v174 · לומדה: תווית כרטיסיה "שאלה/תשובה" בעברית, בלי אותיות גדולות ומרווח רחב'
+const VERSION = 'v175 · ניהול סוכנים: קישור משימה-לפרויקט בכחול המותג במקום סגול'
 
 // a failure of the shell itself (not of one screen) also ends in a message with a way out, never in a blank page
 export function Layout() {

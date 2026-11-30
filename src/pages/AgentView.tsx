@@ -105,7 +105,7 @@ export default function AgentView() {
       </p>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
         {t.project && (
-          <Link to={`/projects/${t.project.id}`} className="text-violet-700 hover:underline">
+          <Link to={`/projects/${t.project.id}`} className="text-brand-700 hover:underline">
             פרויקט: {t.project.name}
           </Link>
         )}
