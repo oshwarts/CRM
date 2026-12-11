@@ -10,6 +10,7 @@ import { useSuggestions } from '../lib/suggestions'
 import { BackupPanel } from '../components/BackupPanel'
 import { DataQuality } from '../components/DataQuality'
 import { ResetLinkButton } from '../components/ResetLinkButton'
+import { AddUserButton } from '../components/AddUserButton'
 import { normalizeHe } from '../lib/contactMatch'
 import { classNames, formatDate } from '../lib/utils'
 import type { Profile } from '../lib/types'
@@ -111,18 +112,21 @@ function UsersTab() {
         <Stat label="ממתינים לאישור" value={waiting} warn />
       </div>
 
-      <label className="relative block">
-        <Search size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <span className="sr-only">חיפוש משתמש</span>
-        <input
-          type="search"
-          enterKeyHint="search"
-          className="input !pr-10"
-          placeholder="חיפוש לפי שם או אימייל…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative block flex-1">
+          <Search size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <span className="sr-only">חיפוש משתמש</span>
+          <input
+            type="search"
+            enterKeyHint="search"
+            className="input !pr-10"
+            placeholder="חיפוש לפי שם או אימייל…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </label>
+        <AddUserButton />
+      </div>
 
       {inactive.length > 0 && (
         <section className="space-y-2">
