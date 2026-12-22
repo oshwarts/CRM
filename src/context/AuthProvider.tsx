@@ -166,7 +166,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.history.replaceState(null, '', '/')
     },
     loading,
-    isAdmin: profile?.role === 'admin',
+    // demo_admin_view only unlocks admin-only screens for a sandboxed demo account to tour their
+    // structure - it carries no real privilege: the server's own is_admin() stays role='admin' only,
+    // so this account still can't write real settings or call an admin-only edge function.
+    isAdmin: profile?.role === 'admin' || (profile?.role === 'demo' && profile?.demo_admin_view === true),
     async signIn(email, password) {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error

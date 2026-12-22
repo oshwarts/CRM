@@ -512,6 +512,7 @@ export type Database = {
           image_paths: string[]
           implant_price: number | null
           intel_date: string
+          is_demo: boolean
           loss_reason: string
           loyalty: string
           meeting_id: string | null
@@ -538,6 +539,7 @@ export type Database = {
           image_paths?: string[]
           implant_price?: number | null
           intel_date?: string
+          is_demo?: boolean
           loss_reason?: string
           loyalty?: string
           meeting_id?: string | null
@@ -563,6 +565,7 @@ export type Database = {
           image_paths?: string[]
           implant_price?: number | null
           intel_date?: string
+          is_demo?: boolean
           loss_reason?: string
           loyalty?: string
           meeting_id?: string | null
@@ -3160,6 +3163,7 @@ export type Database = {
           id: string
           implant_data: NonNullable<Json>
           insurance: string
+          is_demo: boolean
           notes: string
           patient_dob: string | null
           patient_id_number: string
@@ -3192,6 +3196,7 @@ export type Database = {
           id?: string
           implant_data?: NonNullable<Json>
           insurance?: string
+          is_demo?: boolean
           notes?: string
           patient_dob?: string | null
           patient_id_number?: string
@@ -3223,6 +3228,7 @@ export type Database = {
           id?: string
           implant_data?: NonNullable<Json>
           insurance?: string
+          is_demo?: boolean
           notes?: string
           patient_dob?: string | null
           patient_id_number?: string
@@ -3653,6 +3659,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_demo: boolean
           kind: string
           name: string
           notes: string
@@ -3669,6 +3676,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_demo?: boolean
           kind?: string
           name: string
           notes?: string
@@ -3684,6 +3692,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_demo?: boolean
           kind?: string
           name?: string
           notes?: string
@@ -3735,6 +3744,7 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          demo_admin_view: boolean
           email: string
           full_name: string
           id: string
@@ -3750,6 +3760,7 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
+          demo_admin_view?: boolean
           email?: string
           full_name?: string
           id: string
@@ -3764,6 +3775,7 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
+          demo_admin_view?: boolean
           email?: string
           full_name?: string
           id?: string

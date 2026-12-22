@@ -7,8 +7,7 @@ import { useLocalSetting } from './useLocalSetting'
 
 /** what the menu shows for this person: the pages they may open, the groups (set by the managers), their favourites (set by them) */
 export function useMenu() {
-  const { profile } = useAuth()
-  const isAdmin = profile?.role === 'admin'
+  const { isAdmin } = useAuth()
   const navItems = useMemo(() => NAV.filter((n) => !('adminOnly' in n) || isAdmin), [isAdmin])
   const setting = useAppSetting(MENU_SETTING_KEY)
   const groups = useMemo(() => resolveGroups(parseMenuGroups(setting.data), navItems.map((n) => n.to)), [setting.data, navItems])
