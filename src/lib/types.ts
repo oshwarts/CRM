@@ -87,6 +87,12 @@ export const SCAN_PROCEDURE_LABELS: Record<string, string> = {
   uni: 'יוני',
   hip: 'ירך',
 }
+/** surgery-procedure-type labels, translated (the stored value is always the English code) */
+export const scanProcedureLabelsOf = (t: TFunction): Record<string, string> => ({
+  knee: t('common:procedureKnee'),
+  uni: t('common:procedureUni'),
+  hip: t('common:procedureHip'),
+})
 
 export const SCAN_STATUS_LABELS: Record<string, string> = {
   planned: 'מתוכנן',
@@ -253,6 +259,13 @@ export const MEETING_STATUS_LABELS: Record<string, string> = {
   cancelled: 'בוטלה',
   needs_followup: 'דורשת מעקב',
 }
+/** meeting-status labels, translated (the stored value is always the English code) */
+export const meetingStatusLabelsOf = (t: TFunction): Record<string, string> => ({
+  scheduled: t('common:meetingStatusScheduled'),
+  done: t('common:meetingStatusDone'),
+  cancelled: t('common:meetingStatusCancelled'),
+  needs_followup: t('common:meetingStatusNeedsFollowup'),
+})
 
 export const PROCEDURE_CATEGORY_LABELS: Record<string, string> = {
   knee: 'ברך',

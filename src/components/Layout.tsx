@@ -48,7 +48,7 @@ const TABS = ['/', '/doctors', '/tasks', '/schedule']
 // scroll position of each visited page, so that going back returns to the same place
 const scrollOf = new Map<string, number>()
 
-const VERSION = 'v180 · עמוד הרופאים תורגם במלואו לאנגלית, כולל "מה חדש אצל הרופאים"'
+const VERSION = 'v181 · כרטיס רופא (סטטוס, מצב פגישה, סוג מתקן) תורגם במלואו לאנגלית'
 
 // a failure of the shell itself (not of one screen) also ends in a message with a way out, never in a blank page
 export function Layout() {

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Mail, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
 import {
   useContacts,
@@ -24,7 +25,7 @@ type Draft = {
 
 const empty: Draft = { name: '', role: '', phone: '', office_phone: '', email: '', notes: '' }
 // a contact added on a doctor's card is usually his secretary
-const emptyFor = (doctorId?: string): Draft => ({ ...empty, role: doctorId ? 'מזכירת רופא' : '' })
+const emptyFor = (doctorId: string | undefined, t: TFunction): Draft => ({ ...empty, role: doctorId ? t('defaultContactRoleSecretary') : '' })
 
 export function ContactsSection({
   hospitalId,
@@ -82,7 +83,7 @@ export function ContactsSection({
           {hospitalId ? t('hospitalContactsHint') : t('doctorContactsHint')}
         </p>
         {!draft && (
-          <button type="button" className="btn-secondary" onClick={() => change(emptyFor(doctorId))}>
+          <button type="button" className="btn-secondary" onClick={() => change(emptyFor(doctorId, t))}>
             <Plus size={16} />
             {t('contact')}
           </button>

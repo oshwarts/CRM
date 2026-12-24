@@ -466,5 +466,6 @@
   "alertSurgeriesPostponedCancelled": "{{count}} ניתוחים נדחו או בוטלו בתקופה",
   "alertTasksOverdue_one": "משימה אחת באיחור",
   "alertTasksOverdue_other": "{{count}} משימות באיחור",
-  "alertSurgeriesUp": "עלייה בניתוחים: {{now}} לעומת {{previous}} בתקופה הקודמת"
+  "alertSurgeriesUp": "עלייה בניתוחים: {{now}} לעומת {{previous}} בתקופה הקודמת",
+  "defaultContactRoleSecretary": "מזכירת רופא"
 }

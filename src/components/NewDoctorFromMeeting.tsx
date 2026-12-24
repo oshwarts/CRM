@@ -4,7 +4,7 @@ import { UserPlus, X } from 'lucide-react'
 import { useCreateDoctor, useDoctors, useHospitals } from '../lib/api'
 import { findDuplicateDoctors, normalizeHe } from '../lib/contactMatch'
 import { unknownDoctors, type MentionedDoctor } from '../lib/meetingDoctors'
-import { TITLES } from '../lib/types'
+import { titlesOf } from '../lib/types'
 import { toast } from '../lib/toast'
 import { classNames } from '../lib/utils'
 import { Field, Modal } from './ui'
@@ -46,8 +46,9 @@ export function NewDoctorFromMeeting({ initial, hospitalId, onClose, onCreated }
   const create = useCreateDoctor()
   const doctors = useDoctors()
   const hospitals = useHospitals()
+  const titles = titlesOf(t)
   const [name, setName] = useState(initial.name)
-  const [title, setTitle] = useState<string>(initial.title === 'פרופ׳' ? 'פרופסור' : 'דוקטור')
+  const [title, setTitle] = useState<string>(initial.title === 'פרופ׳' ? titles[1] : titles[0])
   const [status, setStatus] = useState<'client' | 'potential' | ''>('')
   const [phone, setPhone] = useState('')
   const [linkHospital, setLinkHospital] = useState(!!hospitalId)
@@ -82,7 +83,7 @@ export function NewDoctorFromMeeting({ initial, hospitalId, onClose, onCreated }
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <Field label={t('titleField')}>
             <select className="input" value={title} onChange={(e) => setTitle(e.target.value)}>
-              {TITLES.map((ti) => (
+              {titles.map((ti) => (
                 <option key={ti} value={ti}>
                   {ti}
                 </option>

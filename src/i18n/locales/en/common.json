@@ -525,5 +525,12 @@
   "sectorPrivate": "Private",
   "back": "Back",
   "roleAdmin": "Admin",
-  "roleAgent": "Agent"
+  "roleAgent": "Agent",
+  "meetingStatusScheduled": "Scheduled",
+  "meetingStatusDone": "Done",
+  "meetingStatusCancelled": "Cancelled",
+  "meetingStatusNeedsFollowup": "Needs follow-up",
+  "procedureKnee": "Knee",
+  "procedureUni": "Uni",
+  "procedureHip": "Hip"
 }

@@ -466,5 +466,6 @@
   "alertSurgeriesPostponedCancelled": "{{count}} surgeries postponed or cancelled in the period",
   "alertTasksOverdue_one": "1 overdue task",
   "alertTasksOverdue_other": "{{count}} overdue tasks",
-  "alertSurgeriesUp": "Surgeries up: {{now}} vs {{previous}} in the previous period"
+  "alertSurgeriesUp": "Surgeries up: {{now}} vs {{previous}} in the previous period",
+  "defaultContactRoleSecretary": "Doctor's secretary"
 }

@@ -59,9 +59,9 @@ import {
   Tabs,
 } from '../components/ui'
 import {
-  DOCTOR_STATUS_LABELS,
-  MEETING_STATUS_LABELS,
-  SECTOR_LABELS,
+  doctorStatusLabelsOf,
+  meetingStatusLabelsOf,
+  sectorLabelsOf,
   type PreopPlanWithProcedure,
 } from '../lib/types'
 import { classNames, daysUntil, formatDate } from '../lib/utils'
@@ -166,7 +166,7 @@ export default function DoctorProfile() {
                     d.status === 'potential' ? 'border-amber-200 bg-amber-50 text-amber-700' : d.status === 'lost' ? 'border-slate-300 bg-slate-100 text-slate-600' : 'border-green-200 bg-green-50 text-green-700',
                   )}
                 >
-                  {DOCTOR_STATUS_LABELS[d.status] ?? d.status}
+                  {doctorStatusLabelsOf(t)[d.status] ?? d.status}
                 </span>
                 {d.position && <span className="min-w-0 break-words text-sm text-slate-500">{d.position}</span>}
               </div>
@@ -349,7 +349,7 @@ export default function DoctorProfile() {
                     <span className="min-w-0 break-words">{h.hospital?.name ?? '—'}</span>
                   </p>
                   <p className="mt-1 break-words text-sm text-slate-500">
-                    {[h.hospital?.city, h.role_at_hospital, SECTOR_LABELS[h.sector] ?? h.sector].filter(Boolean).join(' · ')}
+                    {[h.hospital?.city, h.role_at_hospital, sectorLabelsOf(t)[h.sector] ?? h.sector].filter(Boolean).join(' · ')}
                   </p>
                   {(h.clinic_days ?? []).length > 0 && (
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-brand-700">
@@ -462,7 +462,7 @@ export default function DoctorProfile() {
                   </span>
                 </div>
                 <p className="text-sm text-slate-500">
-                  {MEETING_STATUS_LABELS[m.status]}
+                  {meetingStatusLabelsOf(t)[m.status]}
                   {m.next_followup_date
                     ? ` · ${t('followupColon', { date: formatDate(m.next_followup_date) })}`
                     : ''}

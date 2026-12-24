@@ -525,5 +525,12 @@
   "sectorPrivate": "פרטי",
   "back": "חזרה",
   "roleAdmin": "מנהל",
-  "roleAgent": "סוכן"
+  "roleAgent": "סוכן",
+  "meetingStatusScheduled": "מתוכננת",
+  "meetingStatusDone": "בוצעה",
+  "meetingStatusCancelled": "בוטלה",
+  "meetingStatusNeedsFollowup": "דורשת מעקב",
+  "procedureKnee": "ברך",
+  "procedureUni": "יוני",
+  "procedureHip": "ירך"
 }

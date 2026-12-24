@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CalendarDays, CheckSquare, ScanLine, StickyNote } from 'lucide-react'
 import { useMeetings, usePatientScans, useTasks } from '../lib/api'
-import { MEETING_STATUS_LABELS, SCAN_PROCEDURE_LABELS } from '../lib/types'
+import { meetingStatusLabelsOf, scanProcedureLabelsOf } from '../lib/types'
 import { localDay } from '../lib/localDay'
 import { classNames, formatDate, todayISO } from '../lib/utils'
 import { Spinner } from './ui'
@@ -24,7 +24,7 @@ export function DoctorTimeline({ doctorId }: { doctorId: string }) {
     const out: Ev[] = []
     for (const m of meetings.data ?? []) {
       if (!m.meeting_date || !m.meeting_doctors.some((d) => d.doctor?.id === doctorId)) continue
-      out.push({ key: `m${m.id}`, date: m.meeting_date, kind: 'meeting', title: m.subject || t('meeting'), sub: [m.status === 'done' ? '' : MEETING_STATUS_LABELS[m.status], m.hospital?.name, m.summary ? m.summary.slice(0, 120) : ''].filter(Boolean).join(' · '), to: `/meetings/${m.id}?doctor=${doctorId}`, done: m.status === 'done' })
+      out.push({ key: `m${m.id}`, date: m.meeting_date, kind: 'meeting', title: m.subject || t('meeting'), sub: [m.status === 'done' ? '' : meetingStatusLabelsOf(t)[m.status], m.hospital?.name, m.summary ? m.summary.slice(0, 120) : ''].filter(Boolean).join(' · '), to: `/meetings/${m.id}?doctor=${doctorId}`, done: m.status === 'done' })
     }
     for (const t2 of tasks.data ?? []) {
       if (t2.doctor_id !== doctorId) continue
@@ -33,7 +33,7 @@ export function DoctorTimeline({ doctorId }: { doctorId: string }) {
     }
     for (const s of scans.data ?? []) {
       if (s.surgeon_id !== doctorId || !(s.surgery_date ?? s.ct_date)) continue
-      out.push({ key: `s${s.id}`, date: (s.surgery_date ?? s.ct_date) as string, kind: 'scan', title: `${SCAN_PROCEDURE_LABELS[s.procedure_type] ?? s.procedure_type} ${s.side}`.trim(), sub: [s.hospital?.name, s.surgery_date ? t('surgery') : 'CT'].filter(Boolean).join(' · '), to: '/scans', done: s.status === 'done' })
+      out.push({ key: `s${s.id}`, date: (s.surgery_date ?? s.ct_date) as string, kind: 'scan', title: `${scanProcedureLabelsOf(t)[s.procedure_type] ?? s.procedure_type} ${s.side}`.trim(), sub: [s.hospital?.name, s.surgery_date ? t('surgery') : 'CT'].filter(Boolean).join(' · '), to: '/scans', done: s.status === 'done' })
     }
     return out.sort((a, b) => b.date.localeCompare(a.date))
   }, [meetings.data, tasks.data, scans.data, doctorId, t])
