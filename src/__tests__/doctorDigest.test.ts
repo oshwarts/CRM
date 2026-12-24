@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import type { TFunction } from 'i18next'
 import { buildDigest, meetingNote, type DigestInput } from '../lib/doctorDigest'
+import heDoctors from '../i18n/locales/he/doctors.json'
+
+// a minimal t() stand-in for these pure-function tests: looks up the real Hebrew strings and interpolates {{vars}}
+const he = heDoctors as Record<string, string>
+const t = ((key: string, vars?: Record<string, unknown>) => {
+  const count = vars?.count as number | undefined
+  const base = count !== undefined ? he[`${key}_${count === 1 ? 'one' : 'other'}`] ?? he[key] : he[key]
+  return (base ?? key).replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars?.[k] ?? ''))
+}) as unknown as TFunction
 
 const base: DigestInput = { doctorId: 'd1', today: '2026-10-22', meetings: [], scans: [], investigations: [], stages: [], tasks: [] }
 const meeting = (id: string, date: string | null, o: Partial<DigestInput['meetings'][number]> = {}) => ({ id, subject: `פגישה ${id}`, meeting_date: date, status: 'done', summary: '', decisions: '', competitor_notes: '', ...o })
@@ -10,6 +20,7 @@ describe('doctor digest', () => {
     const d = buildDigest(
       { ...base, meetings: [meeting('a', '2026-10-10'), meeting('b', '2026-09-30'), meeting('c', '2026-09-05'), meeting('x', '2026-10-12', { status: 'cancelled' }), meeting('f', '2026-11-05', { status: 'scheduled' })] },
       'month',
+      t,
     )
     expect(d.meetings.count).toBe(2) // a, b (30 days back from 22/10 is 23/9)
     expect(d.meetings.previous).toBe(1) // c
@@ -17,8 +28,12 @@ describe('doctor digest', () => {
   })
   it('longer periods reach further back', () => {
     const input = { ...base, meetings: [meeting('old', '2026-03-01')] }
-    expect(buildDigest(input, 'quarter').meetings.count).toBe(0)
-    expect(buildDigest(input, 'year').meetings.count).toBe(1)
+    expect(buildDigest(input, 'quarter',
+      t,
+    ).meetings.count).toBe(0)
+    expect(buildDigest(input, 'year',
+      t,
+    ).meetings.count).toBe(1)
   })
   it('shows what was decided, else the summary, cut short', () => {
     expect(meetingNote({ summary: 'סיכום', decisions: 'החלטה' })).toBe('החלטה')
@@ -29,6 +44,7 @@ describe('doctor digest', () => {
     const d = buildDigest(
       { ...base, scans: [scan('2026-10-01'), scan('2026-10-05'), scan('2026-10-06', 'done', 'other'), scan('2026-09-01'), scan('2026-09-02'), scan('2026-09-03'), scan('2026-10-08', 'postponed'), scan('2026-10-09', 'cancelled'), scan('2026-10-30', 'planned')] },
       'month',
+      t,
     )
     expect(d.surgeries).toMatchObject({ done: 2, previous: 3, postponed: 1, cancelled: 1, upcoming: 1 })
   })
@@ -42,6 +58,7 @@ describe('doctor digest', () => {
         tasks: [{ is_done: false, due_date: '2026-10-01' }, { is_done: true, due_date: '2026-09-01' }],
       },
       'month',
+      t,
     )
     const texts = d.alerts.map((a) => a.text).join('|')
     expect(texts).toContain('לא הייתה פגישה כבר')
@@ -50,10 +67,14 @@ describe('doctor digest', () => {
     expect(texts).toContain('משימה אחת באיחור')
   })
   it('says there was never a meeting when there is none', () => {
-    expect(buildDigest(base, 'month').alerts[0].text).toBe('עדיין לא הייתה פגישה עם הרופא')
+    expect(buildDigest(base, 'month',
+      t,
+    ).alerts[0].text).toBe('עדיין לא הייתה פגישה עם הרופא')
   })
   it('lists stage changes of the period', () => {
-    const d = buildDigest({ ...base, stages: [{ stage: 'הדגמה', previous_stage: 'ליד', changed_at: '2026-10-10T08:00:00Z' }, { stage: 'ליד', previous_stage: '', changed_at: '2025-01-01T08:00:00Z' }] }, 'month')
+    const d = buildDigest({ ...base, stages: [{ stage: 'הדגמה', previous_stage: 'ליד', changed_at: '2026-10-10T08:00:00Z' }, { stage: 'ליד', previous_stage: '', changed_at: '2025-01-01T08:00:00Z' }] }, 'month',
+      t,
+    )
     expect(d.stages.list).toEqual([{ stage: 'הדגמה', previous: 'ליד', date: '2026-10-10' }])
   })
 })
@@ -76,6 +97,7 @@ describe('roster of all doctors', () => {
         tasks: [{ is_done: false, due_date: '2026-10-01', doctor_id: 'a' }],
       },
       'month',
+      t,
     )
     expect(rows.map((r) => r.doctor.id)).toEqual(['a', 'b']) // a: a late task (1 warning); b: never met (1 warning) -> by name
     expect(rows[0].digest.meetings.count).toBe(1)

@@ -18,7 +18,7 @@ import {
   type Candidate,
 } from '../lib/contactImport'
 import { findDuplicateDoctors, stripTitle, suggest, type Destination } from '../lib/contactMatch'
-import { CONTACT_ROLES, DOCTOR_STATUS_LABELS } from '../lib/types'
+import { CONTACT_ROLES, doctorStatusLabelsOf } from '../lib/types'
 import { classNames } from '../lib/utils'
 import { Modal } from './ui'
 
@@ -359,7 +359,7 @@ export function SmartContactImport({ onClose }: { onClose: () => void }) {
                     <label className="block">
                       <span className="label">סטטוס</span>
                       <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-                        {Object.entries(DOCTOR_STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        {Object.entries(doctorStatusLabelsOf(t)).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
                     </label>
                     <label className="block">

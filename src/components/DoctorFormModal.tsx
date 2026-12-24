@@ -12,9 +12,9 @@ import {
   type DoctorFormData,
 } from '../lib/api'
 import {
-  DOCTOR_STATUS_LABELS,
-  SECTOR_LABELS,
-  TITLES,
+  doctorStatusLabelsOf,
+  sectorLabelsOf,
+  titlesOf,
   type DoctorWithRelations,
 } from '../lib/types'
 import {
@@ -27,7 +27,7 @@ import {
   Tabs,
 } from './ui'
 import { ImportContactButton } from './ImportContactButton'
-import { CADENCE_LABELS, cadenceLabel } from '../lib/cadence'
+import { cadenceLabelsOf, cadenceLabelFn } from '../lib/cadence'
 import { findDuplicateDoctors, stripTitle } from '../lib/contactMatch'
 import { titleOptions } from '../lib/doctorStats'
 import { DayPicker } from './DayPicker'
@@ -44,10 +44,10 @@ function compact(list: (string | undefined)[]): string[] {
   return list.filter((x): x is string => !!x)
 }
 
-function initialData(doctor?: DoctorWithRelations): DoctorFormData {
+function initialData(doctor?: DoctorWithRelations, defaultTitle = 'דוקטור'): DoctorFormData {
   return {
     name: doctor?.name ?? '',
-    title: doctor?.title ?? 'דוקטור',
+    title: doctor?.title ?? defaultTitle,
     position: doctor?.position ?? '',
     phone: doctor?.phone ?? '',
     email: doctor?.email ?? '',
@@ -83,7 +83,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
   const { t } = useTranslation('doctors')
   const isEdit = !!doctor
   const [tab, setTab] = useState('general')
-  const [data, setData] = useState<DoctorFormData>(() => initialData(doctor))
+  const [data, setData] = useState<DoctorFormData>(() => initialData(doctor, titlesOf(t)[0]))
   const [error, setError] = useState<string | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
@@ -101,7 +101,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
   const roboticSystems = useRoboticSystems()
   const createDoctor = useCreateDoctor()
   // what the form was opened with: the save writes only what is changed from it
-  const [base] = useState(() => initialData(doctor))
+  const [base] = useState(() => initialData(doctor, titlesOf(t)[0]))
   const updateDoctor = useUpdateDoctor(doctor?.id ?? '', doctor ? base : undefined)
   const saving = createDoctor.isPending || updateDoctor.isPending
 
@@ -216,7 +216,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   value={data.title}
                   onChange={(e) => patch({ title: e.target.value })}
                 >
-                  {titleOptions(base.title, TITLES).map((ti) => (
+                  {titleOptions(base.title, titlesOf(t)).map((ti) => (
                     <option key={ti}>{ti}</option>
                   ))}
                 </select>
@@ -227,7 +227,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   value={data.status}
                   onChange={(e) => patch({ status: e.target.value })}
                 >
-                  {Object.entries(DOCTOR_STATUS_LABELS).map(([v, l]) => (
+                  {Object.entries(doctorStatusLabelsOf(t)).map(([v, l]) => (
                     <option key={v} value={v}>
                       {l}
                     </option>
@@ -334,8 +334,8 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   onChange={(e) => patch({ contact_cadence_days: e.target.value ? Number(e.target.value) : null })}
                 >
                   <option value="">{t('noCadenceTracked')}</option>
-                  {data.contact_cadence_days && !(data.contact_cadence_days in CADENCE_LABELS) && <option value={data.contact_cadence_days}>{cadenceLabel(data.contact_cadence_days)}</option>}
-                  {Object.entries(CADENCE_LABELS).map(([days, label]) => (
+                  {data.contact_cadence_days && !(data.contact_cadence_days in cadenceLabelsOf(t)) && <option value={data.contact_cadence_days}>{cadenceLabelFn(t)(data.contact_cadence_days)}</option>}
+                  {Object.entries(cadenceLabelsOf(t)).map(([days, label]) => (
                     <option key={days} value={days}>
                       {label}
                     </option>
@@ -484,7 +484,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                         }
                         title={t('sectorSetByHospitalHint')}
                       >
-                        {sector ? (SECTOR_LABELS[sector] ?? sector) : t('publicOrPrivate')}
+                        {sector ? (sectorLabelsOf(t)[sector] ?? sector) : t('publicOrPrivate')}
                       </span>
                       <button
                         type="button"

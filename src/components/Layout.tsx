@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import {
+  ArrowLeft,
   ArrowRight,
   LogOut,
   SlidersHorizontal,
@@ -47,7 +48,7 @@ const TABS = ['/', '/doctors', '/tasks', '/schedule']
 // scroll position of each visited page, so that going back returns to the same place
 const scrollOf = new Map<string, number>()
 
-const VERSION = 'v179 · תמיכה דו-לשונית: עברית/אנגלית עם מיתוג כיווניות (RTL/LTR) מלא'
+const VERSION = 'v180 · עמוד הרופאים תורגם במלואו לאנגלית, כולל "מה חדש אצל הרופאים"'
 
 // a failure of the shell itself (not of one screen) also ends in a message with a way out, never in a blank page
 export function Layout() {
@@ -81,7 +82,7 @@ function Shell() {
   useErrorLog(VERSION, !!user)
   useThemeSync()
   useLangSync()
-  const { t } = useTranslation(['nav', 'common'])
+  const { t, i18n } = useTranslation(['nav', 'common'])
   // the app has been running for a while, so the "reload once for a new version" guards are cleared: the next deploy may reload again
   useEffect(() => {
     const t = setTimeout(() => {
@@ -208,8 +209,8 @@ function Shell() {
             {((profile?.full_name || profile?.email || '?').trim()[0] ?? '?').toUpperCase()}
           </span>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-xs font-medium text-slate-700">{profile?.full_name || profile?.email || 'הפרופיל שלי'}</span>
-            <span className="block truncate text-[11px] text-slate-500">{profile?.role === 'admin' ? 'מנהל' : 'סוכן'}</span>
+            <span className="block truncate text-xs font-medium text-slate-700">{profile?.full_name || profile?.email || t('common:myProfile')}</span>
+            <span className="block truncate text-[11px] text-slate-500">{profile?.role === 'admin' ? t('common:roleAdmin') : t('common:roleAgent')}</span>
           </span>
         </button>
         <RefreshButton />
@@ -385,8 +386,8 @@ function Shell() {
               // (the first entry of the history is called "default"; a browser keeps its position in history.state.idx)
               onClick={() => (hasPrevious() ? navigate(-1) : navigate('/'))}
             >
-              <ArrowRight size={16} />
-              חזרה
+              {i18n.dir() === 'rtl' ? <ArrowRight size={16} /> : <ArrowLeft size={16} />}
+              {t('common:back')}
             </button>
           )}
           <ErrorBoundary key={location.pathname} version={VERSION}>

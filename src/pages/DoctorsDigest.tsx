@@ -5,12 +5,11 @@ import { AlertTriangle, ArrowRight } from 'lucide-react'
 import { useDoctors, useMeetings, usePatientScans, useTasks } from '../lib/api'
 import { useInvestigations } from '../lib/investigations'
 import { useStageHistoryAll } from '../lib/pipeline'
-import { buildRoster, PERIOD_LABELS, type DigestPeriod } from '../lib/doctorDigest'
+import { buildRoster, periodLabelsOf, PERIODS, type DigestPeriod } from '../lib/doctorDigest'
 import { matchesWords, searchWords, searchKey } from '../lib/contactMatch'
 import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { classNames, formatDate, todayISO } from '../lib/utils'
 
-const PERIODS = Object.keys(PERIOD_LABELS) as DigestPeriod[]
 type Filter = 'all' | 'attention' | 'nomeeting' | 'investigation'
 
 const trend = (now: number, before: number) => (now > before ? '▲' : now < before ? '▼' : '')
@@ -42,8 +41,9 @@ export default function DoctorsDigest() {
           tasks: tasks.data ?? [],
         },
         period,
+        t,
       ),
-    [doctors.data, meetings.data, scans.data, investigations.data, stages.data, tasks.data, period],
+    [doctors.data, meetings.data, scans.data, investigations.data, stages.data, tasks.data, period, t],
   )
 
   const words = searchWords(q)
@@ -94,13 +94,13 @@ export default function DoctorsDigest() {
             onClick={() => setPeriod(p)}
             className={classNames('min-h-[40px] rounded-xl border px-1 text-sm font-medium', period === p ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}
           >
-            {PERIOD_LABELS[p]}
+            {periodLabelsOf(t)[p]}
           </button>
         ))}
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-sm">
-        <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-xs text-slate-500">{t('doctorsCount')}</p><p className="font-semibold">{roster.length}</p></div>
+        <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-xs text-slate-500">{t('doctorsCountLabel')}</p><p className="font-semibold">{roster.length}</p></div>
         <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-xs text-slate-500">{t('meetingsInPeriod')}</p><p className="font-semibold">{totals.meetings}</p></div>
         <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-xs text-slate-500">{t('surgeriesDone')}</p><p className="font-semibold">{totals.surgeries}</p></div>
       </div>

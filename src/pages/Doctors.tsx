@@ -5,8 +5,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, BookUser, Download, CalendarDays, CheckSquare, Heart, MessageCircle, Phone, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { useCompanies, useCompetitorIntel, useDoctors, useFavorites, useHospitals, useMeetings, usePatientScans, usePipelineDoctors, useProcedures, useRoboticSystems, useToggleFavorite } from '../lib/api'
 import { usePlannedSurgeries } from '../lib/plannedSurgeries'
-import { buildDoctorRows, daysBetween, LOYALTY_CHIP, LOYALTY_SHORT, STALE_DAYS, usePatchDoctor, WINDOWS, type DoctorRow, type Need } from '../lib/doctorStats'
-import { CADENCE_LABELS, cadenceLabel } from '../lib/cadence'
+import { buildDoctorRows, daysBetween, LOYALTY_CHIP, loyaltyShortOf, STALE_DAYS, usePatchDoctor, windowsOf, type DoctorRow, type Need } from '../lib/doctorStats'
+import { cadenceLabelsOf, cadenceLabelFn } from '../lib/cadence'
 import { matchesWords, searchKey, searchWords } from '../lib/contactMatch'
 import { usePersisted } from '../lib/usePersisted'
 import { expandProcedure } from '../lib/procedures'
@@ -17,7 +17,7 @@ import { TaskFormModal } from '../components/TaskFormModal'
 import { telHref, whatsappNumber } from '../components/QuickContact'
 import { SmartContactImport } from '../components/SmartContactImport'
 import { EmptyState, ErrorState, Field, Modal, Spinner } from '../components/ui'
-import { CURRENT_YEAR, DOCTOR_STATUS_LABELS } from '../lib/types'
+import { CURRENT_YEAR, doctorStatusLabelsOf } from '../lib/types'
 import { usePipelineStages, useStageSince } from '../lib/pipeline'
 import { classNames, formatDate, isOverdue, todayISO } from '../lib/utils'
 
@@ -80,6 +80,11 @@ function lastMeetingText(row: DoctorRow, t: TFunction) {
   return row.daysSince === null ? t('noMeetings') : row.daysSince <= 0 ? t('lastMeetingToday') : row.daysSince === 1 ? t('lastMeetingYesterday') : t('lastMeetingDaysAgo', { count: row.daysSince })
 }
 
+const MISSING_FIELD_KEY: Record<string, string> = { 'טלפון': 'missingFieldPhone', 'בית חולים': 'missingFieldHospital', 'הליכים': 'missingFieldProcedures' }
+function missingFieldsText(missing: string[], t: TFunction) {
+  return missing.map((m) => t(MISSING_FIELD_KEY[m] ?? m)).join(', ')
+}
+
 function ContactCell({ row, onPatch }: { row: DoctorRow; onPatch: (p: Patch) => void }) {
   const { t } = useTranslation('doctors')
   return (
@@ -108,7 +113,7 @@ function StatusSelect({ row, onLost, onPatch }: { row: DoctorRow; onLost: (row: 
         else onPatch({ id: row.d.id, status: v, ...(row.d.status === 'lost' ? { lost_reason: '', lost_at: null } : {}) })
       }}
     >
-      {Object.entries(DOCTOR_STATUS_LABELS).map(([v, l]) => (
+      {Object.entries(doctorStatusLabelsOf(t)).map(([v, l]) => (
         <option key={v} value={v}>
           {l}
         </option>
@@ -190,6 +195,7 @@ function StatusCell({ row, cases, since, onLost, onPatch }: { row: DoctorRow; ca
 /** the contact rhythm, as a small select */
 function CadenceSelect({ row, className, onPatch }: { row: DoctorRow; className?: string; onPatch: (p: Patch) => void }) {
   const { t } = useTranslation('doctors')
+  const cadenceLabels = cadenceLabelsOf(t)
   return (
     <select
       className={classNames('min-w-0 max-w-full rounded-lg border border-slate-200 bg-white !py-0.5 ps-1 pe-2 text-[12px] text-slate-600 min-h-[40px] lg:min-h-[26px]', className)}
@@ -200,8 +206,8 @@ function CadenceSelect({ row, className, onPatch }: { row: DoctorRow; className?
     >
       <option value="">{t('noCadence')}</option>
       {/* a rhythm that is not in the list (set elsewhere) must still show */}
-      {row.d.contact_cadence_days && !(row.d.contact_cadence_days in CADENCE_LABELS) && <option value={row.d.contact_cadence_days}>{cadenceLabel(row.d.contact_cadence_days)}</option>}
-      {Object.entries(CADENCE_LABELS).map(([days, label]) => (
+      {row.d.contact_cadence_days && !(row.d.contact_cadence_days in cadenceLabels) && <option value={row.d.contact_cadence_days}>{cadenceLabelFn(t)(row.d.contact_cadence_days)}</option>}
+      {Object.entries(cadenceLabels).map(([days, label]) => (
         <option key={days} value={days}>
           {label}
         </option>
@@ -266,7 +272,7 @@ function Name({ row, inline, hideLink }: { row: DoctorRow; inline?: boolean; hid
           {hospital && <p className="truncate text-xs text-slate-500">{hospital}</p>}
         </>
       )}
-      {row.missing.length > 0 && <p className="mt-0.5 text-xs text-amber-700">{t('missingLabel', { items: row.missing.join(', ') })}</p>}
+      {row.missing.length > 0 && <p className="mt-0.5 text-xs text-amber-700">{t('missingLabel', { items: missingFieldsText(row.missing, t) })}</p>}
     </div>
   )
 }
@@ -293,7 +299,7 @@ const TableRow = memo(function TableRow({ r, fav, cases, since, windowLabel, a }
       <td className="p-2.5 text-center text-base font-semibold text-brand-800" title={t('surgeriesInWindow', { window: windowLabel })}>
         {r.surgeries || <span className="text-slate-400">0</span>}
       </td>
-      <td className="p-2.5">{r.loyalty ? <span className={classNames('chip !px-2 !py-0 text-[12px]', LOYALTY_CHIP[r.loyalty])}>{LOYALTY_SHORT[r.loyalty]}</span> : <span className="text-xs text-slate-400">{t('unknown')}</span>}</td>
+      <td className="p-2.5">{r.loyalty ? <span className={classNames('chip !px-2 !py-0 text-[12px]', LOYALTY_CHIP[r.loyalty])}>{loyaltyShortOf(t)[r.loyalty]}</span> : <span className="text-xs text-slate-400">{t('unknown')}</span>}</td>
       <td className="whitespace-nowrap p-2.5">
         <Actions row={r} fav={fav} onFav={() => a.onFav(r.d.id, fav)} onMeeting={() => a.onMeeting(r.d.id)} onTask={() => a.onTask(r.d.id)} />
       </td>
@@ -329,7 +335,7 @@ const DoctorCard = memo(function DoctorCard({ r, fav, cases, since, windowLabel,
               {t('surgeriesInWindowLabel', { window: windowLabel })} <b className="text-sm text-brand-800">{r.surgeries}</b>
             </span>
           )}
-          {r.loyalty && <span className={classNames('chip !px-2 !py-0 text-[12px]', LOYALTY_CHIP[r.loyalty])}>{LOYALTY_SHORT[r.loyalty]}</span>}
+          {r.loyalty && <span className={classNames('chip !px-2 !py-0 text-[12px]', LOYALTY_CHIP[r.loyalty])}>{loyaltyShortOf(t)[r.loyalty]}</span>}
           {extras && <span>{extras}</span>}
         </p>
       )}
@@ -478,7 +484,8 @@ export default function Doctors() {
     return [...list].sort(sort === 'stage' ? byStage : (SORTS[sort] ?? SORTS.name).cmp)
   }, [rows, haystacks, q, status, stage, companyId, procedureId, procedures.data, hospitalId, robotId, only, sort, favSet, stageNames])
 
-  const windowLabel = WINDOWS.find((w) => w.days === windowDays)?.label ?? t('nDays', { count: windowDays })
+  const windows = windowsOf(t)
+  const windowLabel = windows.find((w) => w.days === windowDays)?.label ?? t('nDays', { count: windowDays })
 
   /** the list as shown (filters and sort applied) as a file for Excel */
   const exportCsv = () =>
@@ -486,8 +493,8 @@ export default function Doctors() {
       `${t('doctorsCsvFileName')}-${todayISO()}.csv`,
       [t('nameField'), t('titleField'), t('roleField'), t('status'), t('pipelineStageField'), t('nextStep'), t('nextStepDateField'), t('hospitals'), t('phoneField'), t('emailField'), t('robotColumn'), t('companyColumn'), t('cadenceDaysColumn'), t('lastMeetingColumn'), t('daysSinceLastMeetingColumn'), t('surgeriesInWindow', { window: windowLabel }), t('loyaltyColumn')],
       shown.map((r) => [
-        r.d.name, r.d.title, r.d.position, DOCTOR_STATUS_LABELS[r.d.status] ?? r.d.status, r.d.pipeline_stage, r.d.next_step, r.d.next_step_date,
-        r.hospitals.join(' · '), r.d.phone, r.d.email, r.robots.join(' · '), r.companies.join(' · '), r.d.contact_cadence_days, r.contact.lastDate, r.daysSince, r.surgeries, LOYALTY_SHORT[r.loyalty] ?? '',
+        r.d.name, r.d.title, r.d.position, doctorStatusLabelsOf(t)[r.d.status] ?? r.d.status, r.d.pipeline_stage, r.d.next_step, r.d.next_step_date,
+        r.hospitals.join(' · '), r.d.phone, r.d.email, r.robots.join(' · '), r.companies.join(' · '), r.d.contact_cadence_days, r.contact.lastDate, r.daysSince, r.surgeries, loyaltyShortOf(t)[r.loyalty] ?? '',
       ]),
     )
 
@@ -640,7 +647,7 @@ export default function Doctors() {
               </select>
             )}
             <select className={select} value={windowDays} aria-label={t('surgeriesWindowFilterLabel')} onChange={(e) => setWindowDays(Number(e.target.value))}>
-              {WINDOWS.map((w) => (
+              {windows.map((w) => (
                 <option key={w.days} value={w.days}>
                   {t('surgeriesColonLabel', { label: w.label })}
                 </option>

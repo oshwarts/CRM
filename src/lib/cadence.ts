@@ -1,4 +1,5 @@
 import { addDays, format, parseISO } from 'date-fns'
+import type { TFunction } from 'i18next'
 import { daysUntil, todayISO } from './utils'
 
 export type ContactState = {
@@ -53,11 +54,16 @@ export function contactState(
   return { lastDate, nextMeeting, dueDate, daysToDue, status }
 }
 
-export const CADENCE_LABELS: Record<number, string> = {
-  7: 'כל שבוע',
-  14: 'כל שבועיים',
-  30: 'כל חודש',
-  60: 'כל חודשיים',
-  90: 'כל 3 חודשים',
-}
-export const cadenceLabel = (days: number | null) => (days ? (CADENCE_LABELS[days] ?? `כל ${days} ימים`) : '')
+export const CADENCE_DAYS = [7, 14, 30, 60, 90] as const
+/** the standard contact-cadence options, translated (pass any loaded t - uses the shared 'common' namespace) */
+export const cadenceLabelsOf = (t: TFunction): Record<number, string> => ({
+  7: t('common:cadenceWeekly'),
+  14: t('common:cadenceBiweekly'),
+  30: t('common:cadenceMonthly'),
+  60: t('common:cadenceBimonthly'),
+  90: t('common:cadenceQuarterly'),
+})
+export const cadenceLabelFn =
+  (t: TFunction) =>
+  (days: number | null): string =>
+    days ? (cadenceLabelsOf(t)[days] ?? t('common:cadenceNDays', { count: days })) : ''

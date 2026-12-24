@@ -1,10 +1,18 @@
 // "What is new with this doctor": a summary of the last month / quarter / half year / year, made from the data of the system
 // (meetings, surgeries, investigations, stage changes, tasks). Nothing here is sent anywhere and nothing is written by an AI.
 import { addDays, format } from 'date-fns'
+import type { TFunction } from 'i18next'
 
 export type DigestPeriod = 'month' | 'quarter' | 'half' | 'year'
 
-export const PERIOD_LABELS: Record<DigestPeriod, string> = { month: 'חודש', quarter: 'רבעון', half: 'חצי שנה', year: 'שנה' }
+export const PERIODS: DigestPeriod[] = ['month', 'quarter', 'half', 'year']
+/** digest period labels, translated (pass the 'doctors'-namespace t) */
+export const periodLabelsOf = (t: TFunction): Record<DigestPeriod, string> => ({
+  month: t('periodMonth'),
+  quarter: t('periodQuarter'),
+  half: t('periodHalfYear'),
+  year: t('periodYear'),
+})
 export const PERIOD_DAYS: Record<DigestPeriod, number> = { month: 30, quarter: 91, half: 182, year: 365 }
 
 type MeetingIn = { id: string; subject: string; meeting_date: string | null; status: string; summary: string; decisions: string; competitor_notes: string }
@@ -46,7 +54,7 @@ export function meetingNote(m: Pick<MeetingIn, 'summary' | 'decisions'>, max = 1
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
-export function buildDigest(input: DigestInput, period: DigestPeriod): Digest {
+export function buildDigest(input: DigestInput, period: DigestPeriod, t: TFunction): Digest {
   const days = PERIOD_DAYS[period]
   const to = input.today
   const from = shift(to, -(days - 1))
@@ -81,16 +89,16 @@ export function buildDigest(input: DigestInput, period: DigestPeriod): Digest {
   const tasks = { open: open.length, overdue: open.filter((t) => t.due_date && t.due_date < to).length }
 
   const alerts: Alert[] = []
-  if (lastDate === null) alerts.push({ level: 'warn', text: 'עדיין לא הייתה פגישה עם הרופא' })
+  if (lastDate === null) alerts.push({ level: 'warn', text: t('alertNoMeetingYet') })
   else {
     const since = Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${lastDate}T12:00:00`).getTime()) / 86400000)
-    if (since > 60) alerts.push({ level: 'warn', text: `לא הייתה פגישה כבר ${since} ימים` })
+    if (since > 60) alerts.push({ level: 'warn', text: t('alertNoMeetingInDays', { count: since }) })
   }
-  if (investigations.openNow > 0) alerts.push({ level: 'warn', text: investigations.openNow === 1 ? 'יש תחקיר פתוח' : `יש ${investigations.openNow} תחקירים פתוחים` })
-  if (surgeries.previous >= 2 && surgeries.done < surgeries.previous / 2) alerts.push({ level: 'warn', text: `ירידה בניתוחים: ${surgeries.done} לעומת ${surgeries.previous} בתקופה הקודמת` })
-  if (surgeries.postponed + surgeries.cancelled >= 2) alerts.push({ level: 'warn', text: `${surgeries.postponed + surgeries.cancelled} ניתוחים נדחו או בוטלו בתקופה` })
-  if (tasks.overdue > 0) alerts.push({ level: 'warn', text: tasks.overdue === 1 ? 'משימה אחת באיחור' : `${tasks.overdue} משימות באיחור` })
-  if (surgeries.previous >= 2 && surgeries.done > surgeries.previous * 1.5) alerts.push({ level: 'info', text: `עלייה בניתוחים: ${surgeries.done} לעומת ${surgeries.previous} בתקופה הקודמת` })
+  if (investigations.openNow > 0) alerts.push({ level: 'warn', text: t('alertOpenInvestigations', { count: investigations.openNow }) })
+  if (surgeries.previous >= 2 && surgeries.done < surgeries.previous / 2) alerts.push({ level: 'warn', text: t('alertSurgeriesDown', { now: surgeries.done, previous: surgeries.previous }) })
+  if (surgeries.postponed + surgeries.cancelled >= 2) alerts.push({ level: 'warn', text: t('alertSurgeriesPostponedCancelled', { count: surgeries.postponed + surgeries.cancelled }) })
+  if (tasks.overdue > 0) alerts.push({ level: 'warn', text: t('alertTasksOverdue', { count: tasks.overdue }) })
+  if (surgeries.previous >= 2 && surgeries.done > surgeries.previous * 1.5) alerts.push({ level: 'info', text: t('alertSurgeriesUp', { now: surgeries.done, previous: surgeries.previous }) })
 
   return {
     from,
@@ -129,7 +137,7 @@ const groupBy = <T,>(rows: T[], keys: (r: T) => (string | null | undefined)[]) =
 }
 
 /** the digest of every doctor, most things to look at first (rows are grouped by doctor once, not searched for each doctor) */
-export function buildRoster(input: RosterInput, period: DigestPeriod): RosterRow[] {
+export function buildRoster(input: RosterInput, period: DigestPeriod, t: TFunction): RosterRow[] {
   const meetings = groupBy(input.meetings, (m) => m.doctorIds)
   const scans = groupBy(input.scans, (s) => [s.surgeon_id])
   const investigations = groupBy(input.investigations, (i) => [i.doctor_id])
@@ -148,6 +156,7 @@ export function buildRoster(input: RosterInput, period: DigestPeriod): RosterRow
           tasks: tasks.get(doctor.id) ?? [],
         },
         period,
+        t,
       )
       return { doctor, digest, warnings: digest.alerts.filter((a) => a.level === 'warn').length }
     })

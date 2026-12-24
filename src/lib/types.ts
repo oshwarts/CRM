@@ -1,4 +1,5 @@
 import type { Tables } from './database.types'
+import type { TFunction } from 'i18next'
 
 export type Profile = Tables<'profiles'>
 export type Company = Tables<'companies'>
@@ -231,12 +232,20 @@ export type MeetingWithRelations = Meeting & {
 }
 
 export const TITLES = ['דוקטור', 'פרופסור', 'מר', 'גברת'] as const
+/** the doctor-title options offered when adding/editing a doctor, translated (the stored value is whichever option is picked, same as any free-typed field) */
+export const titlesOf = (t: TFunction): readonly string[] => [t('common:titleDoctor'), t('common:titleProfessor'), t('common:titleMr'), t('common:titleMs')]
 
 export const DOCTOR_STATUS_LABELS: Record<string, string> = {
   client: 'לקוח',
   potential: 'פוטנציאלי',
   lost: 'לא רלוונטי',
 }
+/** doctor-status labels, translated (the stored value is always the English code: client/potential/lost) */
+export const doctorStatusLabelsOf = (t: TFunction): Record<string, string> => ({
+  client: t('common:doctorStatusClient'),
+  potential: t('common:doctorStatusPotential'),
+  lost: t('common:doctorStatusLost'),
+})
 
 export const MEETING_STATUS_LABELS: Record<string, string> = {
   scheduled: 'מתוכננת',
@@ -257,6 +266,11 @@ export const SECTOR_LABELS: Record<string, string> = {
   public: 'ציבורי',
   private: 'פרטי',
 }
+/** hospital-sector labels, translated (the stored value is always the English code: public/private) */
+export const sectorLabelsOf = (t: TFunction): Record<string, string> => ({
+  public: t('common:sectorPublic'),
+  private: t('common:sectorPrivate'),
+})
 
 export type TemplateStage = Tables<'procedure_template_stages'>
 export type CourseItem = Tables<'doctor_course_items'>

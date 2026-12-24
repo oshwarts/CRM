@@ -7,10 +7,9 @@ import { useDoctorMeetings, usePatientScans } from '../lib/api'
 import { useInvestigations } from '../lib/investigations'
 import { useStageHistory } from '../lib/pipeline'
 import { useLinkedTasks } from './LinkedTasks'
-import { buildDigest, PERIOD_LABELS, type DigestPeriod } from '../lib/doctorDigest'
+import { buildDigest, periodLabelsOf, PERIODS, type DigestPeriod } from '../lib/doctorDigest'
 import { classNames, formatDate, todayISO } from '../lib/utils'
 
-const PERIODS = Object.keys(PERIOD_LABELS) as DigestPeriod[]
 
 const trend = (now: number, before: number, t: TFunction) =>
   before === 0 && now === 0 ? '' : now > before ? ` (▲ ${t('fromValue', { value: before })})` : now < before ? ` (▼ ${t('fromValue', { value: before })})` : ` (${t('sameAsBefore')})`
@@ -39,8 +38,9 @@ export function DoctorDigest({ doctorId }: { doctorId: string }) {
           tasks: tasks.list,
         },
         period,
+        t,
       ),
-    [doctorId, period, meetings.data, scans.data, investigations.data, stages.data, tasks.list],
+    [doctorId, period, meetings.data, scans.data, investigations.data, stages.data, tasks.list, t],
   )
   const loading = meetings.isLoading || scans.isLoading
 
@@ -62,7 +62,7 @@ export function DoctorDigest({ doctorId }: { doctorId: string }) {
                 onClick={() => setPeriod(p)}
                 className={classNames('min-h-[40px] rounded-xl border px-1 text-sm font-medium', period === p ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}
               >
-                {PERIOD_LABELS[p]}
+                {periodLabelsOf(t)[p]}
               </button>
             ))}
           </div>

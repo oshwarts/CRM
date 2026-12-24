@@ -34,7 +34,7 @@ import { QuickContact } from '../components/QuickContact'
 import { DoctorPipeline } from '../components/DoctorPipeline'
 import { SurgicalCourseSection } from '../components/SurgicalCourse'
 import { LinkedTasks, useLinkedTasks } from '../components/LinkedTasks'
-import { cadenceLabel, contactState } from '../lib/cadence'
+import { cadenceLabelFn, contactState } from '../lib/cadence'
 import { CompetitorSection } from '../components/CompetitorSection'
 import { InvestigationsSection } from '../components/InvestigationsSection'
 import { DoctorDigest } from '../components/DoctorDigest'
@@ -210,7 +210,7 @@ export default function DoctorProfile() {
             </HeaderFact>
             {d.contact_cadence_days && (
               <HeaderFact label={t('contactCadenceTitle')} tone={contact.status === 'due' ? 'bad' : contact.status === 'soon' ? 'warn' : undefined}>
-                {cadenceLabel(d.contact_cadence_days)}
+                {cadenceLabelFn(t)(d.contact_cadence_days)}
                 {contact.nextMeeting
                   ? ` · ${t('nextMeetingOnDate', { date: formatDate(contact.nextMeeting) })}`
                   : contact.dueDate

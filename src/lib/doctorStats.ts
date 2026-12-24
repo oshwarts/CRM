@@ -6,20 +6,28 @@ import { supabase } from './supabase'
 import type { DoctorListItem, MeetingWithRelations, PatientScanRow, CompetitorIntelRow } from './types'
 import type { PlannedSurgery } from './plannedSurgeries'
 import { todayISO } from './utils'
+import type { TFunction } from 'i18next'
 
 /** a doctor without a cadence who was not met for this long needs contact too */
 export const STALE_DAYS = 60
 
-export const WINDOWS: { days: number; label: string }[] = [
-  { days: 30, label: 'חודש' },
-  { days: 90, label: '3 חודשים' },
-  { days: 180, label: 'חצי שנה' },
-  { days: 365, label: 'שנה' },
+export const WINDOW_DAYS = [30, 90, 180, 365] as const
+/** the surgeries-window options shown on the doctors list, translated (pass the 'doctors'-namespace t) */
+export const windowsOf = (t: TFunction): { days: number; label: string }[] => [
+  { days: 30, label: t('windowMonth') },
+  { days: 90, label: t('window3Months') },
+  { days: 180, label: t('windowHalfYear') },
+  { days: 365, label: t('windowYear') },
 ]
 
 // the same meaning as in the competitor record (lib/competitors.ts): loyal = loyal to the competitor, open = open to a switch,
 // leaning = leaning towards US (green)
-export const LOYALTY_SHORT: Record<string, string> = { loyal: 'נאמן למתחרה', open: 'פתוח למעבר', leaning: 'נוטה אלינו' }
+/** short loyalty labels, translated (pass the 'doctors'-namespace t) */
+export const loyaltyShortOf = (t: TFunction): Record<string, string> => ({
+  loyal: t('loyaltyShortLoyal'),
+  open: t('loyaltyShortOpen'),
+  leaning: t('loyaltyShortLeaning'),
+})
 export const LOYALTY_CHIP: Record<string, string> = {
   loyal: 'border-red-200 bg-red-50 text-red-700',
   open: 'border-amber-200 bg-amber-50 text-amber-700',

@@ -7,7 +7,7 @@ import { ErrorState } from './ui'
 import { useProjects } from '../lib/projectsApi'
 import { projectStats } from '../lib/projects'
 import { useAuth } from '../context/AuthProvider'
-import { contactState, cadenceLabel } from '../lib/cadence'
+import { contactState, cadenceLabelFn } from '../lib/cadence'
 import { SCAN_PROCEDURE_LABELS } from '../lib/types'
 import { classNames, daysUntil, formatDate, formatTime, plusDaysISO } from '../lib/utils'
 import { useToday } from '../lib/useToday'
@@ -173,7 +173,7 @@ export function TodayBlock() {
                     {d.title} {d.name}
                   </span>
                   <span className="block text-xs text-slate-600">
-                    {cadenceLabel(d.contact_cadence_days)} ·{' '}
+                    {cadenceLabelFn(t)(d.contact_cadence_days)} ·{' '}
                     {st.lastDate ? t('lastContactOn', { date: formatDate(st.lastDate) }) : t('noMeetingLogged')}
                   </span>
                 </Link>
