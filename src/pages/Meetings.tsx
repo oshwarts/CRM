@@ -382,7 +382,7 @@ export default function Meetings() {
                   {m.meeting_tasks.map((t) => (
                     <li key={t.id}>
                       <button
-                        className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1 text-end text-sm text-slate-700 hover:bg-white"
+                        className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1 text-start text-sm text-slate-700 hover:bg-white"
                         onClick={() => toggleTask.mutate(t)}
                         aria-pressed={t.is_done}
                       >

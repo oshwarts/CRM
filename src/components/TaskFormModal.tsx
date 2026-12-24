@@ -239,7 +239,7 @@ export function TaskFormModal({
           )}
         </Field>
 
-        <button type="button" className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-brand-200 bg-white px-3 text-end text-sm font-medium text-brand-700 hover:bg-brand-50" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+        <button type="button" className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-brand-200 bg-white px-3 text-start text-sm font-medium text-brand-700 hover:bg-brand-50" onClick={() => setMore((m) => !m)} aria-expanded={more}>
           <span>{more ? t('lessDetails') : t('moreDetails')}</span>
           {!more && <span className="text-xs font-normal text-slate-500">{t('moreDetailsHint')}</span>}
           {more ? <ChevronUp size={16} /> : <ChevronDown size={16} />}

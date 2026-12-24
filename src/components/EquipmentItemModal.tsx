@@ -102,7 +102,7 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
             <input className="input" dir="auto" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('equipmentNamePlaceholder')} autoFocus />
           </Field>
           <Field label={t('trayCatalogNoIfAny')}>
-            <input className="input text-end" dir="ltr" value={catalog} onChange={(e) => setCatalog(e.target.value)} />
+            <input className="input text-start" dir="ltr" value={catalog} onChange={(e) => setCatalog(e.target.value)} />
           </Field>
           <Field label={t('company')}>
             <select className="input" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
@@ -179,7 +179,7 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
                   <tr className="text-xs text-slate-400">
                     <th className="w-14 p-1 text-center font-medium">#</th>
                     <th className="w-36 p-1 text-center font-medium">{t('catalogNoShort')}</th>
-                    <th className="p-1 text-end font-medium">{t('description')}</th>
+                    <th className="p-1 text-start font-medium">{t('description')}</th>
                     <th className="w-16 p-1 text-center font-medium">{t('quantity')}</th>
                     <th className="w-8" />
                   </tr>

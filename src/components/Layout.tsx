@@ -48,7 +48,7 @@ const TABS = ['/', '/doctors', '/tasks', '/schedule']
 // scroll position of each visited page, so that going back returns to the same place
 const scrollOf = new Map<string, number>()
 
-const VERSION = 'v181 · כרטיס רופא (סטטוס, מצב פגישה, סוג מתקן) תורגם במלואו לאנגלית'
+const VERSION = 'v182 · תוקן היפוך יישור טקסט (text-start/text-end) בכל המערכת + תורגמו נתוני דמו של פרופ׳ אורי בן-ציון'
 
 // a failure of the shell itself (not of one screen) also ends in a message with a way out, never in a blank page
 export function Layout() {
@@ -198,7 +198,7 @@ function Shell() {
       )}
       <div className="flex items-center gap-1">
         <button
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1.5 py-1 text-end hover:bg-slate-100"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1.5 py-1 text-start hover:bg-slate-100"
           title="עריכת פרופיל"
           onClick={() => {
             setDrawer(false)
@@ -318,7 +318,7 @@ function Shell() {
       onClick={() => setSearching(true)}
     >
       <Search size={16} />
-      <span className="flex-1 text-end">חיפוש…</span>
+      <span className="flex-1 text-start">חיפוש…</span>
       <kbd className="hidden rounded border border-slate-300 bg-white px-1.5 text-[11px] text-slate-500 md:inline">Ctrl K</kbd>
     </button>
   )

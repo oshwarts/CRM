@@ -111,7 +111,7 @@ export function ConsumablesSettings() {
             {(items.data ?? []).map((i) => (
               <li key={i.id} className="flex items-center gap-1 py-1.5">
                 <div className="min-w-0 flex-1">
-                  <p dir="ltr" className="text-start font-medium text-slate-800 [overflow-wrap:anywhere]">
+                  <p dir="ltr" className="text-end font-medium text-slate-800 [overflow-wrap:anywhere]">
                     {i.name}
                   </p>
                   <p className="text-xs text-slate-500">
@@ -144,7 +144,7 @@ export function ConsumablesSettings() {
                   inputMode="email"
                   autoCapitalize="none"
                   dir="ltr"
-                  className="input text-end sm:max-w-sm"
+                  className="input text-start sm:max-w-sm"
                   placeholder="warehouse@company.co.il"
                   value={mail}
                   disabled={!isAdmin}
@@ -181,7 +181,7 @@ export function ConsumablesSettings() {
         <Modal open onClose={() => setDraft(null)} title={draft.id ? t('settings.editConsumableItem') : t('settings.newConsumableItem')} size="md">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t('settings.description')} className="sm:col-span-2" error={error && !draft.name.trim() ? error : undefined}>
-              <input dir="ltr" className="input text-end" value={draft.name} autoFocus onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+              <input dir="ltr" className="input text-start" value={draft.name} autoFocus onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             </Field>
             <Field label={t('settings.group')}>
               <input className="input" list="consumable-cats" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="KNEE / UNI / HIP…" />
@@ -192,7 +192,7 @@ export function ConsumablesSettings() {
               </datalist>
             </Field>
             <Field label={t('settings.catalogNumber')}>
-              <input dir="ltr" className="input text-end" value={draft.catalog_number} onChange={(e) => setDraft({ ...draft, catalog_number: e.target.value })} />
+              <input dir="ltr" className="input text-start" value={draft.catalog_number} onChange={(e) => setDraft({ ...draft, catalog_number: e.target.value })} />
             </Field>
             <Field label={t('settings.defaultMinimum')}>
               <input type="number" inputMode="numeric" min={0} className="input" value={draft.default_min} onChange={(e) => setDraft({ ...draft, default_min: e.target.value })} />

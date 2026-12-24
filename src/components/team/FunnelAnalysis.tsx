@@ -14,7 +14,7 @@ export function FunnelAnalysis({ model, className }: { model: TeamModel; classNa
       ) : null}
       <table className="mt-2 w-full text-sm" aria-label={t('funnelTableAria')}>
         <thead>
-          <tr className="border-b border-slate-200 text-end text-xs text-slate-500">
+          <tr className="border-b border-slate-200 text-start text-xs text-slate-500">
             <th className="py-1.5 font-medium">{t('stage')}</th>
             <th className="py-1.5 text-center font-medium">{t('reached')}</th>
             <th className="py-1.5 text-center font-medium">{t('converted')}</th>

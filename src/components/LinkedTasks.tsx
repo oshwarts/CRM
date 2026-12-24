@@ -60,7 +60,7 @@ export function LinkedTasks({ doctorId, hospitalId }: { doctorId?: string; hospi
                     aria-label={tr('markDone', { description: t.description })}
                   />
                 </label>
-                <button type="button" className="min-h-[40px] min-w-0 flex-1 py-0.5 text-end" onClick={() => setEditing(t)}>
+                <button type="button" className="min-h-[40px] min-w-0 flex-1 py-0.5 text-start" onClick={() => setEditing(t)}>
                   <span dir="auto" className={classNames('block whitespace-pre-line break-words text-sm', t.is_done ? 'text-slate-400 line-through' : 'text-slate-800')}>
                     {t.description}
                   </span>

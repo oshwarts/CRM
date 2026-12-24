@@ -55,7 +55,7 @@ export function SearchSelect({
     <div ref={root} className="relative">
       <button
         type="button"
-        className="input flex items-center justify-between gap-2 text-end"
+        className="input flex items-center justify-between gap-2 text-start"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -105,7 +105,7 @@ export function SearchSelect({
           />
           <ul role="listbox" className="max-h-56 overflow-y-auto py-1">
             <li>
-              <button type="button" className="w-full px-3 py-1.5 text-end text-sm text-slate-500 hover:bg-slate-50" onClick={() => pick(null)}>
+              <button type="button" className="w-full px-3 py-1.5 text-start text-sm text-slate-500 hover:bg-slate-50" onClick={() => pick(null)}>
                 {effectiveClearLabel}
               </button>
             </li>
@@ -116,7 +116,7 @@ export function SearchSelect({
                   type="button"
                   role="option"
                   aria-selected={o.id === value}
-                  className={classNames('flex w-full items-center justify-between gap-2 px-3 py-1.5 text-end text-sm', i === active ? 'bg-brand-50' : 'hover:bg-slate-50')}
+                  className={classNames('flex w-full items-center justify-between gap-2 px-3 py-1.5 text-start text-sm', i === active ? 'bg-brand-50' : 'hover:bg-slate-50')}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(o.id)}
                 >

@@ -20,7 +20,7 @@ function Stat({ icon, value, label, tone, onClick }: { icon: React.ReactNode; va
       type="button"
       onClick={onClick}
       className={classNames(
-        'card flex min-h-[56px] items-center gap-2.5 p-2.5 text-end transition hover:shadow-pop sm:gap-3 sm:p-3',
+        'card flex min-h-[56px] items-center gap-2.5 p-2.5 text-start transition hover:shadow-pop sm:gap-3 sm:p-3',
         hot && tone === 'amber' && 'border-amber-300 bg-amber-50',
         hot && tone === 'red' && 'border-red-200 bg-red-50',
       )}
@@ -297,7 +297,7 @@ export default function Competitors() {
             <div tabIndex={0} aria-label={t('summaryByCompetitorAria')} className="card hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-end text-slate-500">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-start text-slate-500">
                     <th className="p-2.5 font-medium">{t('competitor')}</th>
                     <th className="p-2.5 font-medium">{t('records')}</th>
                     <th className="p-2.5 font-medium">{t('hospitals')}</th>

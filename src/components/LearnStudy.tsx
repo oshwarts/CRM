@@ -16,7 +16,7 @@ function shuffle<T>(list: T[]): T[] {
 }
 
 /** the content is in English: left-to-right inside the Hebrew page */
-const text = 'whitespace-pre-wrap text-start'
+const text = 'whitespace-pre-wrap text-end'
 
 /* ---------------------------------------------------------------- flashcards */
 
@@ -104,7 +104,7 @@ export function FlashStudy({ cards, progress, auto, onExit }: { cards: LearnCard
         type="button"
         onClick={() => setFlipped((f) => !f)}
         className={classNames(
-          'card flex min-h-56 w-full flex-col justify-center gap-2 p-6 text-start transition',
+          'card flex min-h-56 w-full flex-col justify-center gap-2 p-6 text-end transition',
           flipped ? 'border-emerald-300 bg-emerald-50/50' : 'hover:border-brand-300',
         )}
         dir="ltr"

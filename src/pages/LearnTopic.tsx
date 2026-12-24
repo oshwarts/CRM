@@ -191,7 +191,7 @@ export default function LearnTopic() {
               {shown.map((c) => (
                 <li key={c.id} className="card p-3" dir="ltr">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="whitespace-pre-wrap text-start text-sm font-medium text-slate-800">{c.question}</p>
+                    <p className="whitespace-pre-wrap text-end text-sm font-medium text-slate-800">{c.question}</p>
                     <span className="flex shrink-0 items-center gap-1" dir="rtl">
                       <ApprovalTag approved={c.approved} table="learn_cards" id={c.id} topicId={id} label={c.question} />
                       <span role="img" aria-label={known.has(c.id) ? t('known') : t('notKnownYet')} className={classNames('h-2.5 w-2.5 rounded-full', known.has(c.id) ? 'bg-emerald-500' : 'bg-slate-300')} title={known.has(c.id) ? t('known') : t('notKnownYet')} />
@@ -208,7 +208,7 @@ export default function LearnTopic() {
                     </span>
                   </div>
                   {c.image_path && <LearnImage path={c.image_path} className="mt-2 max-h-40" />}
-                  <p className="mt-1 whitespace-pre-wrap text-start text-sm text-slate-600">{c.answer}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-end text-sm text-slate-600">{c.answer}</p>
                 </li>
               ))}
             </ul>

@@ -299,21 +299,21 @@ export function SmartContactImport({ onClose }: { onClose: () => void }) {
               <label className="block">
                 <span className="label">טלפון</span>
                 {cur && cur.tels.length > 1 ? (
-                  <select dir="ltr" className="input text-end" value={phone} onChange={(e) => setPhone(e.target.value)}>
+                  <select dir="ltr" className="input text-start" value={phone} onChange={(e) => setPhone(e.target.value)}>
                     {cur.tels.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 ) : (
-                  <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-end" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-start" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 )}
               </label>
               <label className="block">
                 <span className="label">אימייל</span>
                 {cur && cur.emails.length > 1 ? (
-                  <select dir="ltr" className="input text-end" value={email} onChange={(e) => setEmail(e.target.value)}>
+                  <select dir="ltr" className="input text-start" value={email} onChange={(e) => setEmail(e.target.value)}>
                     {cur.emails.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                 ) : (
-                  <input dir="ltr" type="email" inputMode="email" autoCapitalize="none" autoComplete="off" className="input text-end" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input dir="ltr" type="email" inputMode="email" autoCapitalize="none" autoComplete="off" className="input text-start" value={email} onChange={(e) => setEmail(e.target.value)} />
                 )}
               </label>
             </div>

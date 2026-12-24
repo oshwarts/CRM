@@ -29,7 +29,7 @@ export function ConsumableUsageEditor() {
           <ul className="divide-y divide-slate-100">
             {(items.data ?? []).map((i) => (
               <li key={i.id} className="py-2">
-                <p dir="ltr" className="mb-1.5 text-start text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
+                <p dir="ltr" className="mb-1.5 text-end text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
                   {i.name}
                 </p>
                 <div className="grid grid-cols-3 gap-2">

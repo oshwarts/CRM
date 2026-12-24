@@ -167,7 +167,7 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
               <table className="w-full min-w-[420px] text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="p-2 text-end font-medium">{t('picking.item')}</th>
+                    <th className="p-2 text-start font-medium">{t('picking.item')}</th>
                     <th className="p-2 text-center font-medium">{t('picking.catalogNumber')}</th>
                     <th className="p-2 text-center font-medium">{t('picking.company')}</th>
                     <th className="p-2 text-center font-medium">{t('picking.calculation')}</th>

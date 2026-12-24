@@ -148,7 +148,7 @@ export default function AgentView() {
         </span>
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-semibold leading-tight text-brand-800 sm:text-3xl">{name}</h1>
-          <p dir="ltr" className="truncate text-end text-sm text-slate-500">
+          <p dir="ltr" className="truncate text-start text-sm text-slate-500">
             {agent.email}
           </p>
         </div>
@@ -390,7 +390,7 @@ export default function AgentView() {
                   const isOpen = openReview === r.id
                   return (
                     <li key={r.id} className="card p-3">
-                      <button className="flex min-h-11 w-full flex-col items-stretch gap-1 text-end" aria-expanded={isOpen} onClick={() => setOpenReview(isOpen ? null : r.id)}>
+                      <button className="flex min-h-11 w-full flex-col items-stretch gap-1 text-start" aria-expanded={isOpen} onClick={() => setOpenReview(isOpen ? null : r.id)}>
                         <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                           <span className="text-sm font-semibold text-slate-800">
                             {REVIEW_KINDS[r.kind]} · {formatDate(r.review_date)}
@@ -502,7 +502,7 @@ export default function AgentView() {
                   ].map(([k, v]) => (
                     <tr key={String(k)} className="border-b border-slate-100">
                       <td className="py-2 ps-3 text-slate-700">{k}</td>
-                      <td className="py-2 text-start font-semibold text-slate-800">{v ?? '—'}</td>
+                      <td className="py-2 text-end font-semibold text-slate-800">{v ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

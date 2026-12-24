@@ -46,7 +46,7 @@ export function MonthGrid({ anchor, items, today, onDay, onItem }: { anchor: Dat
                 <ul className="hidden space-y-0.5 lg:block">
                   {list.slice(0, 3).map((it) => (
                     <li key={it.id}>
-                      <button type="button" onClick={() => onItem(it)} className={classNames('block min-h-[24px] w-full truncate rounded border px-1 py-0.5 text-end text-[11px]', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)} title={`${it.time ? `${it.time} ` : ''}${it.title}`}>
+                      <button type="button" onClick={() => onItem(it)} className={classNames('block min-h-[24px] w-full truncate rounded border px-1 py-0.5 text-start text-[11px]', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)} title={`${it.time ? `${it.time} ` : ''}${it.title}`}>
                         {it.time && <span dir="ltr">{it.time} </span>}
                         {it.title}
                       </button>
@@ -54,7 +54,7 @@ export function MonthGrid({ anchor, items, today, onDay, onItem }: { anchor: Dat
                   ))}
                   {list.length > 3 && (
                     <li>
-                      <button type="button" onClick={() => onDay(date)} className="w-full text-end text-[11px] font-medium text-brand-700 hover:underline">
+                      <button type="button" onClick={() => onDay(date)} className="w-full text-start text-[11px] font-medium text-brand-700 hover:underline">
                         {t('more', { count: list.length - 3 })}
                       </button>
                     </li>

@@ -180,7 +180,7 @@ export function InfoDocModal({
           )
         ) : (
           <Field label={t('infoLinkFieldLabel')}>
-            <input dir="ltr" className="input text-end" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <input dir="ltr" className="input text-start" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
           </Field>
         )}
 

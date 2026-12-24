@@ -105,7 +105,7 @@ export default function Info() {
       <li key={d.id} className="flex items-stretch gap-1">
         <button
           onClick={() => open(d)}
-          className="card flex min-w-0 flex-1 items-start gap-3 p-3 text-end transition hover:border-brand-300 hover:shadow-sm"
+          className="card flex min-w-0 flex-1 items-start gap-3 p-3 text-start transition hover:border-brand-300 hover:shadow-sm"
         >
           <span className={classNames('grid h-10 w-10 shrink-0 place-items-center rounded-lg', cls)}>
             <Icon size={20} />

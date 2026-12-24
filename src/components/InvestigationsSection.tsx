@@ -63,7 +63,7 @@ function PeoplePicker({ label, options, selected, onChange }: { label: string; o
         <ul className="mt-1 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {found.map((o) => (
             <li key={o.id}>
-              <button type="button" className="flex min-h-[44px] w-full items-center gap-2 px-3 text-start text-sm hover:bg-slate-50" onClick={() => (onChange([...selected, o.id]), setQ(''))}>
+              <button type="button" className="flex min-h-[44px] w-full items-center gap-2 px-3 text-end text-sm hover:bg-slate-50" onClick={() => (onChange([...selected, o.id]), setQ(''))}>
                 <Plus size={14} aria-hidden className="text-brand-600" /> <span dir="auto">{o.label}</span>
               </button>
             </li>

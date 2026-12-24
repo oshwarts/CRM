@@ -108,7 +108,7 @@ export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: st
             {[...result.rows].sort((a, b) => b.order - a.order).map((r) => (
               <li key={r.item.id} className={classNames('rounded-xl border p-3', r.order > 0 ? 'border-red-200 bg-red-50/50' : 'border-slate-200 bg-white')}>
                 <div className="flex items-start justify-between gap-2">
-                  <div dir="ltr" className="min-w-0 text-start [overflow-wrap:anywhere]">
+                  <div dir="ltr" className="min-w-0 text-end [overflow-wrap:anywhere]">
                     <p className="font-medium text-slate-800">{r.item.name}</p>
                     {r.item.catalog_number && <p className="text-xs text-slate-500">{r.item.catalog_number}</p>}
                   </div>
@@ -128,7 +128,7 @@ export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: st
           <div tabIndex={0} className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-end text-xs text-slate-500">
+                <tr className="border-b border-slate-200 text-start text-xs text-slate-500">
                   <th className="py-1.5 font-medium">{t('forecast.col.item')}</th>
                   <th className="py-1.5 text-center font-medium">{t('forecast.col.counted')}</th>
                   <th className="py-1.5 text-center font-medium">{t('forecast.col.usedSince')}</th>
@@ -141,7 +141,7 @@ export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: st
               <tbody>
                 {result.rows.map((r) => (
                   <tr key={r.item.id} className="border-b border-slate-100">
-                    <td dir="ltr" className="py-1.5 text-start text-slate-800 [overflow-wrap:anywhere]">
+                    <td dir="ltr" className="py-1.5 text-end text-slate-800 [overflow-wrap:anywhere]">
                       {r.item.name}
                       {r.item.catalog_number && <span className="block text-xs text-slate-400">{r.item.catalog_number}</span>}
                     </td>

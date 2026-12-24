@@ -145,7 +145,7 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={i === active}
-                  className={`flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-end transition ${i === active ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
+                  className={`flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-start transition ${i === active ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => go(h)}
                 >

@@ -63,7 +63,7 @@ export function OfflineBanner() {
           ? t('changesWaitingToSend', { count: pending })
           : t('connectionRestored')
   const Icon = needsAction > 0 ? AlertTriangle : !online ? CloudOff : pending > 0 || draining ? Clock : Cloud
-  const cls = `flex w-full items-start gap-2 rounded-xl px-3 py-2 text-end text-sm text-white shadow-lg ${tone}`
+  const cls = `flex w-full items-start gap-2 rounded-xl px-3 py-2 text-start text-sm text-white shadow-lg ${tone}`
   const inner = (
     <>
       <Icon size={18} aria-hidden className="mt-0.5 shrink-0" />

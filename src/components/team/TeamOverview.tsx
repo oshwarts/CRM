@@ -77,7 +77,7 @@ function AgentsTable({ model, t }: { model: TeamModel; t: TFunction }) {
     <div tabIndex={0} role="region" aria-label={t('agentsTableAria')} className="card overflow-x-auto">
       <table className="w-full min-w-[820px] text-sm">
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50 text-end text-xs text-slate-500">
+          <tr className="border-b border-slate-200 bg-slate-50 text-start text-xs text-slate-500">
             <th className="p-2.5 font-medium">{t('agent')}</th>
             <th className="p-2.5 text-center font-medium">{t('meetingsHeld')}</th>
             <th className="p-2.5 text-center font-medium">{t('doctorsOverdueContact')}</th>

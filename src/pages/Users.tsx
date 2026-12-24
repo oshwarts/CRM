@@ -218,7 +218,7 @@ function Who({ u, sub, me }: { u: Profile; sub: string; me?: boolean }) {
         {u.full_name || '—'}
         {me && <span className="me-2 text-xs font-normal text-brand-600">{t('youParen')}</span>}
       </p>
-      <p dir="ltr" className="text-end text-xs text-slate-600 [overflow-wrap:anywhere]">
+      <p dir="ltr" className="text-start text-xs text-slate-600 [overflow-wrap:anywhere]">
         {u.email}
       </p>
       <p className="text-xs text-slate-500">{sub}</p>

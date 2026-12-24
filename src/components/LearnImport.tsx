@@ -57,7 +57,7 @@ export function LearnImport({ topicId, topicTitle, onClose }: { topicId: string;
           {cards.length > 0 && (
             <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
               <p className="mb-1 font-medium">{t('detectedQuestions', { count: cards.length })}</p>
-              <ul dir="ltr" className="space-y-1 text-start">
+              <ul dir="ltr" className="space-y-1 text-end">
                 {cards.slice(0, 3).map((c, i) => (
                   <li key={i}>
                     <b>{c.question.slice(0, 100)}</b> → {c.answer.slice(0, 100)}

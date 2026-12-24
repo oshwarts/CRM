@@ -29,7 +29,7 @@ export function Section({
       <h2 className="m-0">
         <button
           type="button"
-          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-end"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-start"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((o) => !o)}

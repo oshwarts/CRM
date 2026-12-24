@@ -312,9 +312,9 @@ export function CaseVolumesEditor(props: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="p-2 text-end font-medium">{entityLabel}</th>
-                  <th className="p-2 text-end font-medium">{t('caseVolumes.procedure')}</th>
-                  <th className="p-2 text-end font-medium">{t('caseVolumes.company')}</th>
+                  <th className="p-2 text-start font-medium">{entityLabel}</th>
+                  <th className="p-2 text-start font-medium">{t('caseVolumes.procedure')}</th>
+                  <th className="p-2 text-start font-medium">{t('caseVolumes.company')}</th>
                   <th className="p-2 text-center font-medium">{t('caseVolumes.year')}</th>
                   <th className="p-2 text-center font-medium">{t('caseVolumes.count')}</th>
                   <th className="p-2">

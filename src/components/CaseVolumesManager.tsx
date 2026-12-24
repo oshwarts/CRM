@@ -210,10 +210,10 @@ export function CaseVolumesManager() {
           <table className="w-full min-w-[680px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
-                <th className="p-2 text-end font-medium">{t('caseVolumes.doctor')}</th>
-                <th className="p-2 text-end font-medium">{t('caseVolumes.hospital')}</th>
-                <th className="p-2 text-end font-medium">{t('caseVolumes.procedure')}</th>
-                <th className="p-2 text-end font-medium">{t('caseVolumes.company')}</th>
+                <th className="p-2 text-start font-medium">{t('caseVolumes.doctor')}</th>
+                <th className="p-2 text-start font-medium">{t('caseVolumes.hospital')}</th>
+                <th className="p-2 text-start font-medium">{t('caseVolumes.procedure')}</th>
+                <th className="p-2 text-start font-medium">{t('caseVolumes.company')}</th>
                 <th className="p-2 text-center font-medium">{t('caseVolumes.year')}</th>
                 <th className="p-2 text-center font-medium">{t('caseVolumes.count')}</th>
                 <th className="p-2" />

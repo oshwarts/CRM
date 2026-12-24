@@ -46,7 +46,7 @@ export function DoctorDigest({ doctorId }: { doctorId: string }) {
 
   return (
     <section aria-label={t('whatsNewWithDoctor')} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-      <button type="button" className="flex min-h-[44px] w-full items-center justify-between gap-2 text-start" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="flex min-h-[44px] w-full items-center justify-between gap-2 text-end" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <span className="font-semibold text-slate-800">{t('whatsNewWithDoctor')}</span>
         <ChevronDown size={18} aria-hidden className={classNames('text-slate-500 transition', open && 'rotate-180')} />
       </button>

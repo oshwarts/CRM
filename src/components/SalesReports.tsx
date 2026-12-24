@@ -175,10 +175,10 @@ export function SalesReports() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs text-slate-500">
-                <th className="px-1 py-2 text-end font-medium">{t('month')}</th>
-                <th className="px-1 py-2 text-end font-medium">{t('meetings')}</th>
+                <th className="px-1 py-2 text-start font-medium">{t('month')}</th>
+                <th className="px-1 py-2 text-start font-medium">{t('meetings')}</th>
                 <th className="px-1 py-2 text-center font-medium">{t('doctors')}</th>
-                <th className="px-1 py-2 text-end font-medium">{t('surgeries')}</th>
+                <th className="px-1 py-2 text-start font-medium">{t('surgeries')}</th>
                 <th className="px-1 py-2 text-center font-medium">{t('tasks')}</th>
               </tr>
             </thead>
@@ -249,7 +249,7 @@ export function SalesReports() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="p-2 text-end font-medium">{t('hospital')}</th>
+                    <th className="p-2 text-start font-medium">{t('hospital')}</th>
                     <th className="p-2 text-center font-medium">{t('meetings')}</th>
                     <th className="p-2 text-center font-medium">{t('surgeries')}</th>
                   </tr>

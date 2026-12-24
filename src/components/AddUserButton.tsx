@@ -64,7 +64,7 @@ export function AddUserButton() {
             </label>
             <label className="block">
               <span className="mb-1 block text-slate-600">{t('email')}</span>
-              <input dir="ltr" type="email" className="input text-end" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input dir="ltr" type="email" className="input text-start" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <label className="block">
               <span className="mb-1 block text-slate-600">{t('field_role')}</span>

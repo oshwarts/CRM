@@ -56,7 +56,7 @@ function TaskLine({ t, onOpen, showArea, onStatus, selected, onSelect, last }: {
       </button>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:gap-2">
       <div className="block w-full min-w-0 sm:flex-1">
-      <button className="block min-h-8 w-full min-w-0 text-end" onClick={onOpen}>
+      <button className="block min-h-8 w-full min-w-0 text-start" onClick={onOpen}>
         <span dir="auto" className={classNames('block text-sm', t.status === 'done' ? 'text-slate-400 line-through' : 'text-slate-800')}>
           {t.description}
         </span>
@@ -825,7 +825,7 @@ function WorkingWith({ tasks, onPick }: { tasks: TaskRow[]; onPick: (key: string
             <li key={e.key} className="py-2 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <button className="text-end" onClick={() => onPick(e.key)} title={tr('showAllTasksWithContactTitle')}>
+                  <button className="text-start" onClick={() => onPick(e.key)} title={tr('showAllTasksWithContactTitle')}>
                     <span dir="auto" className="font-medium text-slate-800 hover:text-brand-600 hover:underline">
                       {e.name}
                       {e.role && <span className="font-normal text-slate-500"> · {e.role}</span>}

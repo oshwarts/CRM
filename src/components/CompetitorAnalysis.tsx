@@ -126,7 +126,7 @@ export function CompetitorAnalysis() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="p-1.5 text-end font-medium">{t('competitor')}</th>
+                    <th className="p-1.5 text-start font-medium">{t('competitor')}</th>
                     <th className="p-1.5 text-center font-medium">{t('won')}</th>
                     <th className="p-1.5 text-center font-medium">{t('lost')}</th>
                     <th className="p-1.5 text-center font-medium">{t('openStatus')}</th>
@@ -176,7 +176,7 @@ export function CompetitorAnalysis() {
                       {r.name}
                       {r.id === ours ? ` ${t('usParens')}` : ''}
                     </span>
-                    <span className="shrink-0 text-xs text-slate-600 sm:order-last sm:w-20 sm:text-start">
+                    <span className="shrink-0 text-xs text-slate-600 sm:order-last sm:w-20 sm:text-end">
                       {r.count} · {share.total ? Math.round((r.count / share.total) * 100) : 0}%
                     </span>
                   </div>
@@ -190,7 +190,7 @@ export function CompetitorAnalysis() {
                 <table className="w-full min-w-[320px] text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="p-1.5 text-end font-medium">{t('company')}</th>
+                      <th className="p-1.5 text-start font-medium">{t('company')}</th>
                       {trendYears.map((y) => (
                         <th key={y} className="p-1.5 text-center font-medium">
                           {y}
@@ -229,7 +229,7 @@ export function CompetitorAnalysis() {
                 <div className="flex items-start justify-between gap-3">
                   <p dir="auto" className="min-w-0 text-sm font-medium text-slate-800">{h.name}</p>
                   {h.cases.total > 0 && (
-                    <p className="shrink-0 text-start text-xs text-slate-600">
+                    <p className="shrink-0 text-end text-xs text-slate-600">
                       {t('nCases', { n: h.cases.total })}
                       <span className="block font-semibold text-slate-800">{t('percentOurs', { percent: Math.round((h.cases.ours / h.cases.total) * 100) })}</span>
                     </p>

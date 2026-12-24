@@ -582,7 +582,7 @@ function CoverageGapsBanner({ gaps, onOpenDate }: { gaps: CoverageGap[]; onOpenD
       <ul className="space-y-1">
         {gaps.map((g) => (
           <li key={`${g.hospitalId}-${g.date}`}>
-            <button type="button" className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start text-sm hover:bg-amber-100/60" onClick={() => onOpenDate(g.date)}>
+            <button type="button" className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-end text-sm hover:bg-amber-100/60" onClick={() => onOpenDate(g.date)}>
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-medium text-slate-800">{g.hospitalName}</span>
                 <span className="text-slate-600"> · {formatDate(g.date)} · {t('coverageGapAndNoAssignment', { reasons: g.reasons.join(', ') })}</span>
@@ -649,7 +649,7 @@ function RosterInbox({
             <li key={n.id}>
               <button
                 type="button"
-                className={classNames('flex w-full min-h-[40px] items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-slate-50', !n.read_at && 'bg-amber-50/70')}
+                className={classNames('flex w-full min-h-[40px] items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-end text-sm hover:bg-slate-50', !n.read_at && 'bg-amber-50/70')}
                 onClick={() => {
                   if (!n.read_at) markRead.mutate(n.id)
                   if (n.date) onOpenDate(n.date)
@@ -756,7 +756,7 @@ function WeekMatrix({
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr>
-              <th className="p-2 text-start text-xs font-semibold text-slate-500">{t('agentAria')}</th>
+              <th className="p-2 text-end text-xs font-semibold text-slate-500">{t('agentAria')}</th>
               {dates.map((d, i) => (
                 <th key={d} className="p-2 text-center text-xs font-semibold text-slate-500">
                   <button type="button" className="rounded-lg px-1.5 py-1 hover:bg-slate-100" onClick={() => onPick(d)}>

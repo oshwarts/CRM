@@ -102,7 +102,7 @@ export function EquipmentViewModal({ item, onClose }: { item: EquipmentItemWithC
                         <tr>
                           <th className="p-2 text-center font-medium">#</th>
                           <th className="p-2 text-center font-medium">{t('catalogNoShort')}</th>
-                          <th className="p-2 text-end font-medium">{t('description')}</th>
+                          <th className="p-2 text-start font-medium">{t('description')}</th>
                           <th className="p-2 text-center font-medium">{t('quantity')}</th>
                         </tr>
                       </thead>

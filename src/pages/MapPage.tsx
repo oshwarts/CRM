@@ -344,7 +344,7 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
                 <button
                   key={h.id}
                   onClick={() => setSelectedId(h.id)}
-                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-end text-sm hover:bg-slate-50"
+                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm hover:bg-slate-50"
                 >
                   <span className="min-w-0">
                     <span className="block break-words text-slate-700">{h.name}</span>

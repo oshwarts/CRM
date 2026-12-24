@@ -46,7 +46,7 @@ export function MyTraining() {
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <span className={classNames('block h-full', sp.done ? 'bg-emerald-500' : 'bg-brand-500')} style={{ width: `${Math.min(100, (sp.count / sp.stage.required_count) * 100)}%` }} />
                   </span>
-                  <span className="w-8 text-start text-slate-500">
+                  <span className="w-8 text-end text-slate-500">
                     {sp.count}/{sp.stage.required_count}
                   </span>
                 </li>

@@ -150,7 +150,7 @@ function MeetingScreen() {
               multiple
               inputMode="email"
               autoComplete="email"
-              className="input text-end"
+              className="input text-start"
               placeholder="name@company.co.il"
               value={mailTo}
               onChange={(e) => setMailTo(e.target.value)}
@@ -363,7 +363,7 @@ ${mail.body}`)) ? t('summaryCopied') : t('copyFailed'))}
               {m.meeting_tasks.map((t) => (
                 <li key={t.id}>
                   <button
-                    className="flex min-h-[40px] w-full items-start gap-2 rounded-lg px-1.5 py-2 text-end text-sm text-slate-800 hover:bg-slate-50"
+                    className="flex min-h-[40px] w-full items-start gap-2 rounded-lg px-1.5 py-2 text-start text-sm text-slate-800 hover:bg-slate-50"
                     onClick={() => toggleTask.mutate(t)}
                     aria-pressed={t.is_done}
                   >

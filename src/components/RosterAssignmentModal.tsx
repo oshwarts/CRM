@@ -115,7 +115,7 @@ export function RosterAssignmentModal({
               <button
                 key={s.hospitalId ?? 'none'}
                 type="button"
-                className="block w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-start text-sm hover:bg-amber-100/60"
+                className="block w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-end text-sm hover:bg-amber-100/60"
                 onClick={() => pickSuggestion(s)}
               >
                 <span className="font-medium text-slate-800">{s.hospitalName}</span>

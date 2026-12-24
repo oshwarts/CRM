@@ -64,7 +64,7 @@ export function ManagementReport({ model }: { model: TeamModel }) {
       <article id="management-report" className="card space-y-5 p-4 sm:p-8">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#00326d] pb-4">
           <BrandLogo size="lg" />
-          <div className="sm:text-start">
+          <div className="sm:text-end">
             <h2 className="text-2xl font-semibold text-brand-800">{t('teamPerformanceReport')}</h2>
             <p className="text-sm text-slate-500">{t('periodGeneratedOn', { period: model.period.label, date: formatDate(todayISO()) })}</p>
           </div>
@@ -124,7 +124,7 @@ export function ManagementReport({ model }: { model: TeamModel }) {
             </ul>
             <table className="hidden w-full text-sm sm:table print:table">
               <thead>
-                <tr className="border-b border-slate-300 text-end text-xs text-slate-500">
+                <tr className="border-b border-slate-300 text-start text-xs text-slate-500">
                   <th className="py-1.5 font-medium">{t('agent')}</th>
                   <th className="py-1.5 text-center font-medium">{t('meetings')}</th>
                   <th className="py-1.5 text-center font-medium">{t('surgeriesCovered')}</th>

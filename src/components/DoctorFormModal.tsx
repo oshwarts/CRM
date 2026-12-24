@@ -251,7 +251,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   type="tel"
                   inputMode="tel"
                   autoComplete="off"
-                  className="input text-end"
+                  className="input text-start"
                   value={data.phone}
                   onChange={(e) => patch({ phone: e.target.value })}
                   placeholder={t('enterPhonePlaceholder')}
@@ -265,7 +265,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   inputMode="email"
                   autoComplete="off"
                   autoCapitalize="none"
-                  className="input text-end"
+                  className="input text-start"
                   value={data.email}
                   onChange={(e) => patch({ email: e.target.value })}
                 />

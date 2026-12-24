@@ -143,7 +143,7 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
           <div tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-end text-slate-500">
+                <tr className="border-b border-slate-200 bg-slate-50 text-start text-slate-500">
                   <th className="p-2" />
                   <th className="p-2 font-medium">{t('infoDocNameLabel')}</th>
                   <th className="p-2 font-medium">{t('infoImportProcedureHeader')}</th>
@@ -159,7 +159,7 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
                     </td>
                     <td className="p-2">
                       <input dir="auto" className="input !py-1" value={r.title} onChange={(e) => patch(i, { title: e.target.value })} />
-                      <span dir="ltr" className="mt-0.5 block text-start text-[11px] text-slate-400">
+                      <span dir="ltr" className="mt-0.5 block text-end text-[11px] text-slate-400">
                         {r.path}
                       </span>
                       {r.note && <span className="block text-xs text-amber-600">{r.note}</span>}

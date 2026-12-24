@@ -41,7 +41,7 @@ export function QuickCreate({ onClose }: { onClose: () => void }) {
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           {OPTIONS.map((o) => (
-            <button key={o.kind} className="flex flex-col items-start gap-2 rounded-2xl border border-brand-100 bg-brand-50/50 p-4 text-end transition hover:border-brand-300 hover:bg-brand-50" onClick={() => setKind(o.kind)}>
+            <button key={o.kind} className="flex flex-col items-start gap-2 rounded-2xl border border-brand-100 bg-brand-50/50 p-4 text-start transition hover:border-brand-300 hover:bg-brand-50" onClick={() => setKind(o.kind)}>
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-brand-600 shadow-sm">{o.icon}</span>
               <span>
                 <span className="block font-semibold text-brand-800">{t(o.labelKey)}</span>

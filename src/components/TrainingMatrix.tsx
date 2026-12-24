@@ -82,7 +82,7 @@ export function TrainingMatrix() {
       <div tabIndex={0} role="region" aria-label={t('trainingTableAria')} className="card hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-end text-xs text-slate-500">
+            <tr className="border-b border-slate-200 bg-slate-50 text-start text-xs text-slate-500">
               <th className="p-2.5 font-medium">{t('agent')}</th>
               {scopes.map((sc) => (
                 <th key={sc.key} className="p-2.5 text-center font-medium">

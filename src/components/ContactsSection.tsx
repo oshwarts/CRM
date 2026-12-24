@@ -262,7 +262,7 @@ function ContactForm({
             type="tel"
             inputMode="tel"
             autoComplete="off"
-            className="input text-end"
+            className="input text-start"
             value={draft.phone}
             onChange={(e) => onChange({ ...draft, phone: e.target.value })}
           />
@@ -273,7 +273,7 @@ function ContactForm({
             type="tel"
             inputMode="tel"
             autoComplete="off"
-            className="input text-end"
+            className="input text-start"
             value={draft.office_phone}
             onChange={(e) => onChange({ ...draft, office_phone: e.target.value })}
           />
@@ -284,7 +284,7 @@ function ContactForm({
             type="email"
             inputMode="email"
             autoComplete="off"
-            className="input text-end"
+            className="input text-start"
             value={draft.email}
             onChange={(e) => onChange({ ...draft, email: e.target.value })}
           />

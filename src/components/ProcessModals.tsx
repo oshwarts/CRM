@@ -167,7 +167,7 @@ export function StartProcessModal({ templates, template: first, agentId, onClose
           <ul className="grid gap-2 sm:grid-cols-2">
             {templates.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => pick(t)} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-start hover:bg-slate-50">
+                <button type="button" onClick={() => pick(t)} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-end hover:bg-slate-50">
                   <span className="block font-semibold text-slate-800">{t.name}</span>
                   <span className="block text-xs text-slate-500">{tr('stepsCount', { count: t.steps.length })} · {KIND_LABELS[t.kind]}</span>
                   {t.description && <span dir="auto" className="mt-0.5 block text-sm text-slate-600">{t.description}</span>}

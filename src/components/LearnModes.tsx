@@ -8,7 +8,7 @@ import type { LearnCard, LearnProgress, LearnSequence } from '../lib/types'
 import { LearnImage } from './LearnMedia'
 import { classNames } from '../lib/utils'
 
-const text = 'whitespace-pre-wrap text-start'
+const text = 'whitespace-pre-wrap text-end'
 
 function Intro({ title, body, onStart, disabled, hint }: { title: string; body: string; onStart: () => void; disabled?: boolean; hint?: string }) {
   const { t } = useTranslation('learn')
@@ -346,7 +346,7 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
               type="button"
               disabled={done.has(c.id)}
               onClick={() => setLeft(c.id)}
-              className={classNames('min-h-[44px] w-full rounded-xl border p-2.5 text-start text-sm leading-snug transition', done.has(c.id) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : left === c.id ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white hover:border-brand-300')}
+              className={classNames('min-h-[44px] w-full rounded-xl border p-2.5 text-end text-sm leading-snug transition', done.has(c.id) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : left === c.id ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white hover:border-brand-300')}
             >
               {c.question}
             </button>
@@ -360,7 +360,7 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
               disabled={done.has(c.id) || !left}
               onClick={() => pickRight(c)}
               className={classNames(
-                'min-h-[44px] w-full rounded-xl border p-2.5 text-start text-sm leading-snug transition',
+                'min-h-[44px] w-full rounded-xl border p-2.5 text-end text-sm leading-snug transition',
                 done.has(c.id) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : flash === c.id ? 'border-red-400 bg-red-50' : left ? 'border-slate-200 bg-white hover:border-brand-300' : 'border-slate-100 bg-slate-50 text-slate-500',
               )}
             >
@@ -398,7 +398,7 @@ export function SequenceStudy({ sequences }: { sequences: LearnSequence[] }) {
           {sequences.map((s) => (
             <li key={s.id}>
               <button
-                className="card flex w-full items-center justify-between p-3 text-end transition hover:border-brand-300"
+                className="card flex w-full items-center justify-between p-3 text-start transition hover:border-brand-300"
                 onClick={() => {
                   // never start already in the right order
                   let order = shuffle(s.steps)

@@ -184,7 +184,7 @@ function LessonModal({ topicId, lesson, nextSort, onClose }: { topicId: string; 
                   .slice(0, 8)
                   .map((d) => (
                     <li key={d.id}>
-                      <button type="button" className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-end text-sm hover:bg-slate-100" onClick={() => { setDocIds((x) => [...x, d.id]); setFind('') }}>
+                      <button type="button" className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-start text-sm hover:bg-slate-100" onClick={() => { setDocIds((x) => [...x, d.id]); setFind('') }}>
                         <Plus size={13} className="text-brand-600" /> {d.title}
                       </button>
                     </li>
@@ -256,7 +256,7 @@ export function LessonsPanel({ topicId, topicTitle }: { topicId: string; topicTi
             return (
               <li key={l.id} className="card overflow-hidden">
                 <div className="flex flex-wrap items-center">
-                  <button className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 p-3 text-end" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : l.id)}>
+                  <button className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 p-3 text-start" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : l.id)}>
                     <span className="flex min-w-0 items-center gap-2 font-medium text-slate-800">
                       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-50 text-xs text-brand-700">{i + 1}</span>
                       <span dir="auto" className="min-w-0 break-words">{l.title}</span>
@@ -286,7 +286,7 @@ export function LessonsPanel({ topicId, topicTitle }: { topicId: string; topicTi
                             const d = (infoDocs.data ?? []).find((x) => x.id === id)
                             return d ? (
                               <span key={id} className="inline-flex max-w-full overflow-hidden rounded-lg border border-slate-200">
-                                <button className="flex min-h-[36px] min-w-0 items-center gap-1.5 bg-white px-2.5 py-1 text-end text-sm hover:bg-slate-50" onClick={() => setReader({ doc: d, lessonId: l.id })}>
+                                <button className="flex min-h-[36px] min-w-0 items-center gap-1.5 bg-white px-2.5 py-1 text-start text-sm hover:bg-slate-50" onClick={() => setReader({ doc: d, lessonId: l.id })}>
                                   <BookOpenText size={14} className="text-brand-600" /> {t('readDoc', { title: d.title })}
                                 </button>
                                 <button
@@ -513,7 +513,7 @@ function CaseCard({ c, topicId, onEdit }: { c: LearnCase; topicId: string; onEdi
             disabled={answered}
             onClick={() => setPicked(i)}
             className={classNames(
-              'flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-end text-sm transition',
+              'flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-start text-sm transition',
               !answered && 'border-slate-200 bg-white hover:border-brand-300 hover:bg-brand-50',
               answered && i === c.correct_index && 'border-emerald-400 bg-emerald-50 text-emerald-800',
               answered && i !== c.correct_index && i === picked && 'border-red-400 bg-red-50 text-red-700',

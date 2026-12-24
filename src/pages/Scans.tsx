@@ -383,7 +383,7 @@ export default function Scans() {
         <div tabIndex={0} className="card relative overflow-x-auto" role="region" aria-label={t('page.tableAria')}>
           <table className="w-full min-w-[1250px] text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-end text-slate-500">
+              <tr className="border-b border-slate-200 text-start text-slate-500">
                 <th className="p-2">
                   <input type="checkbox" className="h-4 w-4" checked={allSelected} onChange={toggleAll} title={t('page.selectAll')} aria-label={t('page.selectAll')} />
                 </th>

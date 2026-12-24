@@ -202,10 +202,10 @@ export function ScanFormModal({
               <input className="input" autoComplete="off" value={d.patient_name} onChange={(e) => set({ patient_name: e.target.value })} />
             </Field>
             <Field label={t('form.phone')} className="min-w-0">
-              <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-end" value={d.patient_phone} onChange={(e) => set({ patient_phone: e.target.value })} />
+              <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-start" value={d.patient_phone} onChange={(e) => set({ patient_phone: e.target.value })} />
             </Field>
             <Field label={t('form.idNumber')} className="min-w-0">
-              <input dir="ltr" inputMode="numeric" autoComplete="off" className="input text-end" value={d.patient_id_number} onChange={(e) => set({ patient_id_number: e.target.value })} />
+              <input dir="ltr" inputMode="numeric" autoComplete="off" className="input text-start" value={d.patient_id_number} onChange={(e) => set({ patient_id_number: e.target.value })} />
             </Field>
             <Field label={t('form.dob')} className="min-w-0">
               <input type="date" className="input" value={d.patient_dob} onChange={(e) => set({ patient_dob: e.target.value })} />

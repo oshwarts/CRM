@@ -71,7 +71,7 @@ export function TimeGrid({
               <ul className="mt-1 space-y-0.5">
                 {allDay.map((it) => (
                   <li key={it.id}>
-                    <button type="button" onClick={() => onItem(it)} className={classNames('block min-h-[28px] w-full truncate rounded-md border px-1.5 py-1 text-end text-[11px] font-medium', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)} title={`${t(KINDS[it.kind].label)}: ${it.title}`}>
+                    <button type="button" onClick={() => onItem(it)} className={classNames('block min-h-[28px] w-full truncate rounded-md border px-1.5 py-1 text-start text-[11px] font-medium', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)} title={`${t(KINDS[it.kind].label)}: ${it.title}`}>
                       {it.title}
                     </button>
                   </li>
@@ -120,7 +120,7 @@ export function TimeGrid({
                       key={it.id}
                       type="button"
                       onClick={() => onItem(it)}
-                      className={classNames('absolute overflow-hidden rounded-md border px-1 py-0.5 text-end text-[11px] leading-tight shadow-sm hover:z-10 hover:shadow-md', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)}
+                      className={classNames('absolute overflow-hidden rounded-md border px-1 py-0.5 text-start text-[11px] leading-tight shadow-sm hover:z-10 hover:shadow-md', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)}
                       style={{
                         top: ((start - range.from * 60) / 60) * HOUR_PX + 1,
                         height: Math.max((dur / 60) * HOUR_PX - 2, 24),

@@ -291,7 +291,7 @@ function EquipmentSettings() {
         <ul className="divide-y divide-slate-100">
           {shown.map((it) => (
             <li key={it.id} className="flex items-center gap-1 py-1.5 text-sm">
-              <button className="min-w-0 flex-1 py-1 text-end" onClick={() => setViewing(it)}>
+              <button className="min-w-0 flex-1 py-1 text-start" onClick={() => setViewing(it)}>
                 <span className="block font-medium text-slate-800 [overflow-wrap:anywhere] hover:underline" dir="auto">
                   {it.name}
                 </span>
@@ -498,10 +498,10 @@ function HospitalModal({ hospital, onClose }: { hospital?: HospitalListItem; onC
         </Field>
         <div className="grid grid-cols-2 gap-3 sm:col-span-2">
           <Field label={t('latitude')}>
-            <input dir="ltr" inputMode="decimal" className="input text-end" value={form.lat} onChange={(e) => setForm({ ...form, lat: e.target.value })} placeholder="31.7683" />
+            <input dir="ltr" inputMode="decimal" className="input text-start" value={form.lat} onChange={(e) => setForm({ ...form, lat: e.target.value })} placeholder="31.7683" />
           </Field>
           <Field label={t('longitude')}>
-            <input dir="ltr" inputMode="decimal" className="input text-end" value={form.lng} onChange={(e) => setForm({ ...form, lng: e.target.value })} placeholder="35.2137" />
+            <input dir="ltr" inputMode="decimal" className="input text-start" value={form.lng} onChange={(e) => setForm({ ...form, lng: e.target.value })} placeholder="35.2137" />
           </Field>
         </div>
       </div>
@@ -756,13 +756,13 @@ function ContactModal({
           </datalist>
         </Field>
         <Field label={t('phone')}>
-          <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-end" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+          <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-start" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
         </Field>
         <Field label={t('officePhone')}>
-          <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-end" value={draft.office_phone} onChange={(e) => setDraft({ ...draft, office_phone: e.target.value })} />
+          <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-start" value={draft.office_phone} onChange={(e) => setDraft({ ...draft, office_phone: e.target.value })} />
         </Field>
         <Field label={t('email')} className="sm:col-span-2">
-          <input dir="ltr" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" className="input text-end" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+          <input dir="ltr" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" className="input text-start" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
         </Field>
         <Field label={t('linkToHospital')}>
           <select className="input" value={draft.hospital_id} onChange={(e) => setDraft({ ...draft, hospital_id: e.target.value })}>

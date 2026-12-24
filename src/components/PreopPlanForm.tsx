@@ -212,7 +212,7 @@ export function PreopPlanSummary({ schema, values }: { schema: PreopSchema; valu
                       {g.planeRows.map((r) => (
                         <tr key={r.name} className="border-t border-slate-200 align-top">
                           {r.cells.map((cell, ci) => (
-                            <td key={ci} dir="rtl" className="border-e border-slate-200 p-1.5 text-end text-slate-700">
+                            <td key={ci} dir="rtl" className="border-e border-slate-200 p-1.5 text-start text-slate-700">
                               {cell.map(({ fl, text }) => (
                                 <div key={fl.key}>
                                   <span className="text-xs text-slate-400">{fl.label}: </span>

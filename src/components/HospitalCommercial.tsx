@@ -43,7 +43,7 @@ export function HospitalCommercial({ hospital: h }: { hospital: MapHospital }) {
     <section className="card p-3 sm:p-4">
       <button
         type="button"
-        className="flex min-h-[44px] w-full items-center gap-2 text-end"
+        className="flex min-h-[44px] w-full items-center gap-2 text-start"
         aria-expanded={expanded}
         aria-controls="hospital-commercial-body"
         onClick={() => setOpen((v) => !v)}

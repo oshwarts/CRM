@@ -92,7 +92,7 @@ function Kpi({ href, icon, value, label, tone, onGo }: { href: string; icon: Rea
     green: 'border-t-[#1d9a6c]',
   }
   const cls = classNames(
-    'card flex min-w-0 flex-col items-center justify-center gap-0.5 border-t-[3px] px-1 py-2.5 text-center transition hover:shadow-pop sm:flex-row sm:justify-start sm:gap-3 sm:p-3.5 sm:text-start',
+    'card flex min-w-0 flex-col items-center justify-center gap-0.5 border-t-[3px] px-1 py-2.5 text-center transition hover:shadow-pop sm:flex-row sm:justify-start sm:gap-3 sm:p-3.5 sm:text-end',
     edge[tone],
   )
   const body = (
@@ -277,7 +277,7 @@ function HomeSection({
         <SectionTitle icon={icon} title={title} to={to} linkLabel={linkLabel} />
       ) : (
         <h2 className="text-base font-semibold text-brand-800 sm:text-lg">
-          <button type="button" aria-expanded={shown} aria-controls={`${id}-body`} onClick={onToggle} className="flex min-h-[44px] w-full items-center justify-between gap-3 text-start">
+          <button type="button" aria-expanded={shown} aria-controls={`${id}-body`} onClick={onToggle} className="flex min-h-[44px] w-full items-center justify-between gap-3 text-end">
             <span className="flex min-w-0 items-center gap-2.5">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#00326d] text-white">{icon}</span>
               <span className="min-w-0">

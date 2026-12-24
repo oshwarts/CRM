@@ -74,13 +74,13 @@ export function HospitalContactModal({
             </datalist>
           </Field>
           <Field label={t('contactModal.phone')}>
-            <input type="tel" inputMode="tel" autoComplete="off" dir="ltr" className="input text-end" value={d.phone} onChange={(e) => set({ phone: e.target.value })} />
+            <input type="tel" inputMode="tel" autoComplete="off" dir="ltr" className="input text-start" value={d.phone} onChange={(e) => set({ phone: e.target.value })} />
           </Field>
           <Field label={t('contactModal.officePhone')}>
-            <input type="tel" inputMode="tel" autoComplete="off" dir="ltr" className="input text-end" value={d.office_phone} onChange={(e) => set({ office_phone: e.target.value })} />
+            <input type="tel" inputMode="tel" autoComplete="off" dir="ltr" className="input text-start" value={d.office_phone} onChange={(e) => set({ office_phone: e.target.value })} />
           </Field>
           <Field label={t('contactModal.email')}>
-            <input type="email" inputMode="email" autoComplete="off" dir="ltr" className="input text-end" value={d.email} onChange={(e) => set({ email: e.target.value })} />
+            <input type="email" inputMode="email" autoComplete="off" dir="ltr" className="input text-start" value={d.email} onChange={(e) => set({ email: e.target.value })} />
           </Field>
           <Field label={t('contactModal.notes')} className="sm:col-span-2">
             <input className="input" dir="auto" value={d.notes} onChange={(e) => set({ notes: e.target.value })} />

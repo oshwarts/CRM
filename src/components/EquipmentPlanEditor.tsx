@@ -127,7 +127,7 @@ function ProcedureEquipment({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1 text-sm">
                   {r.item ? (
-                    <button type="button" className="min-h-[40px] break-words text-end font-medium text-slate-800 hover:text-brand-600 hover:underline" onClick={() => onView(r.item as EquipmentItemWithCompany)}>
+                    <button type="button" className="min-h-[40px] break-words text-start font-medium text-slate-800 hover:text-brand-600 hover:underline" onClick={() => onView(r.item as EquipmentItemWithCompany)}>
                       {r.item.name}
                     </button>
                   ) : null}

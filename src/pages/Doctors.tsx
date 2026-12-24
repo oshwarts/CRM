@@ -709,7 +709,7 @@ export default function Doctors() {
             <div tabIndex={0} role="region" aria-label={t('doctorsTable')} className="card overflow-x-auto">
               <table className="w-full min-w-[900px] text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-end text-xs text-slate-500">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-start text-xs text-slate-500">
                     <th className="p-2.5 font-medium">{t('doctorColumn')}</th>
                     <th className="p-2.5 font-medium">{t('status')}</th>
                     <th className="p-2.5 font-medium">{t('robotAndCompanyColumn')}</th>

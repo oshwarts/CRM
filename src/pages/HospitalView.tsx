@@ -443,7 +443,7 @@ export default function HospitalView() {
 
 function Kpi({ label, value, hint, warn, onClick }: { label: string; value: string | number; hint?: string; warn?: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="card flex min-h-[52px] flex-col justify-center px-3 py-1.5 text-end transition hover:border-brand-200 sm:p-4">
+    <button type="button" onClick={onClick} className="card flex min-h-[52px] flex-col justify-center px-3 py-1.5 text-start transition hover:border-brand-200 sm:p-4">
       <span className="text-xs leading-tight text-slate-500">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className={classNames('text-base font-semibold leading-tight sm:mt-1 sm:text-xl', warn ? 'text-amber-700' : 'text-brand-800')}>{value}</span>

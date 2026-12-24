@@ -218,7 +218,7 @@ export default function Reports() {
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
-                <th className="p-3 text-end font-medium">
+                <th className="p-3 text-start font-medium">
                   {groupLabel(t)[groupBy]}
                 </th>
                 {procedures.map((p) => (

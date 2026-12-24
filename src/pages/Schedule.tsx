@@ -101,7 +101,7 @@ export default function Schedule() {
         return (
           <section key={date} aria-label={`${t('dayLabel', { day: t(DAY_NAMES[d.getDay()]) })} ${format(d, 'dd/MM')}`} className={classNames('card p-2.5', isToday && 'border-brand-400 ring-2 ring-brand-200')}>
             <h2 className={classNames('flex items-center justify-between gap-2 rounded-lg px-2 py-0.5 text-base font-semibold', isToday ? 'bg-brand-500 text-white' : list.length ? 'bg-brand-50 text-brand-800' : 'text-slate-600')}>
-              <button type="button" className="flex min-h-[40px] flex-wrap items-center gap-x-1.5 text-end" onClick={() => goDay(date)}>
+              <button type="button" className="flex min-h-[40px] flex-wrap items-center gap-x-1.5 text-start" onClick={() => goDay(date)}>
                 {t('dayLabel', { day: t(DAY_NAMES[d.getDay()]) })}
                 <span className={classNames('text-xs font-normal', isToday ? 'text-white' : 'text-slate-500')}>{format(d, 'dd/MM')}</span>
                 {isToday && <span className="rounded-full bg-white/25 px-1.5 text-xs font-medium">{t('today')}</span>}
@@ -114,7 +114,7 @@ export default function Schedule() {
               <ul className="mt-2 space-y-1.5">
                 {list.map((it) => (
                   <li key={it.id} className="flex items-stretch gap-1">
-                    <button type="button" onClick={() => openItem(it)} className={classNames('block min-w-0 flex-1 rounded-xl border px-2.5 py-2 text-end text-sm', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)}>
+                    <button type="button" onClick={() => openItem(it)} className={classNames('block min-w-0 flex-1 rounded-xl border px-2.5 py-2 text-start text-sm', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)}>
                       <span className="flex items-center justify-between gap-1">
                         <span className="font-semibold">
                           {t(KINDS[it.kind].label)}

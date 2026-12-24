@@ -96,7 +96,7 @@ export function FunnelBars({ funnel, big }: { funnel: { stage: string; count: nu
           <span className={classNames('flex-1 overflow-hidden rounded-full bg-slate-100', big ? 'h-4' : 'h-3')}>
             <span className={classNames('block h-full rounded-full', i >= funnel.length - 2 ? 'bg-emerald-500' : 'bg-brand-500')} style={{ width: `${(f.count / max) * 100}%`, minWidth: f.count > 0 ? 6 : 0 }} />
           </span>
-          <span className={classNames('w-8 shrink-0 text-start font-semibold text-brand-800', big ? 'text-xl' : 'text-sm')}>{f.count}</span>
+          <span className={classNames('w-8 shrink-0 text-end font-semibold text-brand-800', big ? 'text-xl' : 'text-sm')}>{f.count}</span>
         </li>
       ))}
     </ul>

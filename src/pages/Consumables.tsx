@@ -307,11 +307,11 @@ export default function Consumables() {
                       >
                         <div className="flex min-w-0 items-start justify-between gap-2 lg:block lg:flex-1">
                           <div className="min-w-0">
-                            <p dir="ltr" className="text-start text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
+                            <p dir="ltr" className="text-end text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
                               {nm}
                             </p>
                             {r.item.catalog_number && (
-                              <p dir="ltr" className="text-start text-xs text-slate-500">{r.item.catalog_number}</p>
+                              <p dir="ltr" className="text-end text-xs text-slate-500">{r.item.catalog_number}</p>
                             )}
                           </div>
                           <span

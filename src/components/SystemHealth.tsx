@@ -166,7 +166,7 @@ export function SystemHealth() {
         <h2 className="mb-2 text-base font-semibold text-slate-800">{t('largestTables')}</h2>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-end text-xs text-slate-500">
+            <tr className="border-b border-slate-200 text-start text-xs text-slate-500">
               <th className="py-1.5 font-medium">{t('table')}</th>
               <th className="py-1.5 text-center font-medium">{t('rows')}</th>
               <th className="py-1.5 text-center font-medium">{t('size')}</th>

@@ -211,7 +211,7 @@ export default function Hospitals() {
       onClick={onClick}
       aria-pressed={active}
       className={classNames(
-        'card flex flex-col items-start p-3 text-end transition hover:shadow-pop',
+        'card flex flex-col items-start p-3 text-start transition hover:shadow-pop',
         active && 'border-brand-500 ring-2 ring-brand-200',
         warn && value > 0 && !active && 'border-amber-300 bg-amber-50',
       )}
@@ -352,7 +352,7 @@ export default function Hospitals() {
                 <div tabIndex={0} role="region" aria-label={t('list.tableAriaLabel')} className="card overflow-x-auto">
                   <table className="w-full min-w-[860px] text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-end text-xs text-slate-500">
+                      <tr className="border-b border-slate-200 bg-slate-50 text-start text-xs text-slate-500">
                         <th className="p-2.5 font-medium">{t('list.colHospital')}</th>
                         <th className="p-2.5 font-medium">{t('list.colStatus')}</th>
                         <th className="p-2.5 font-medium">{t('list.colRobots')}</th>
