@@ -1,0 +1,19 @@
+{
+  "switchModeLabel": "Developer mode — switch to user",
+  "me": "Me ({{name}})",
+  "testUsers": "Test users (fictitious)",
+  "existingUsers": "Existing users",
+  "admin": "Admin",
+  "agent": "Agent",
+  "switchFailed": "Switching failed",
+  "confirmResetTestUser": "Delete everything the test user created (tasks, projects, meetings, doctors, scans…)?",
+  "devModePrefix": "Developer mode: ",
+  "actingAsPrefix": "Acting as ",
+  "testUserSuffix": " — fictitious user",
+  "realChangesSuffix": " — changes are saved for real and logged under your name",
+  "resetTestUser": "Reset",
+  "resetTestUserFull": " test user",
+  "resetFailed": "Reset failed",
+  "backToMe": "Back to me",
+  "failed": "Failed"
+}

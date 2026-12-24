@@ -1,23 +1,26 @@
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { Delta, MonthPoint } from '../../lib/teamStats'
 import { classNames } from '../../lib/utils'
 
 /** ▲ 12% / ▼ 5% against the period before; points for percentages that are themselves a share */
 export function DeltaBadge({ d, points, className }: { d: Pick<Delta, 'pct'> & { prev?: number | null }; points?: boolean; className?: string }) {
-  if (d.pct === null) return <span className={classNames('whitespace-nowrap text-xs text-slate-400', className)}>אין נתון להשוואה</span>
+  const { t } = useTranslation('reports')
+  if (d.pct === null) return <span className={classNames('whitespace-nowrap text-xs text-slate-400', className)}>{t('noComparisonData')}</span>
   const up = d.pct > 0
   const flat = d.pct === 0
   const Icon = flat ? Minus : up ? ArrowUp : ArrowDown
   return (
     <span className={classNames('inline-flex items-center gap-0.5 text-xs font-semibold', flat ? 'text-slate-500' : up ? 'text-emerald-600' : 'text-red-600', className)}>
       <Icon size={13} /> {Math.abs(d.pct)}
-      {points ? ' נק׳' : '%'}
+      {points ? ` ${t('points')}` : '%'}
     </span>
   )
 }
 
 export function BigNumber({ label, value, suffix, delta, points, sub, inverse }: { label: string; value: number | string | null; suffix?: string; delta?: Pick<Delta, 'pct'> & { prev?: number | null }; points?: boolean; sub?: string; inverse?: boolean }) {
-  const prevText = delta && delta.prev != null && delta.pct !== null ? `קודם: ${delta.prev}${suffix ?? ''}` : ''
+  const { t } = useTranslation('reports')
+  const prevText = delta && delta.prev != null && delta.pct !== null ? t('previousValue', { value: `${delta.prev}${suffix ?? ''}` }) : ''
   return (
     <div className={classNames('card p-4', inverse && 'border-0 bg-white/10 text-white shadow-none')}>
       <p className={classNames('text-sm font-medium', inverse ? 'text-white/80' : 'text-slate-500')}>{label}</p>
@@ -93,7 +96,7 @@ export function FunnelBars({ funnel, big }: { funnel: { stage: string; count: nu
           <span className={classNames('flex-1 overflow-hidden rounded-full bg-slate-100', big ? 'h-4' : 'h-3')}>
             <span className={classNames('block h-full rounded-full', i >= funnel.length - 2 ? 'bg-emerald-500' : 'bg-brand-500')} style={{ width: `${(f.count / max) * 100}%`, minWidth: f.count > 0 ? 6 : 0 }} />
           </span>
-          <span className={classNames('w-8 shrink-0 text-left font-semibold text-brand-800', big ? 'text-xl' : 'text-sm')}>{f.count}</span>
+          <span className={classNames('w-8 shrink-0 text-start font-semibold text-brand-800', big ? 'text-xl' : 'text-sm')}>{f.count}</span>
         </li>
       ))}
     </ul>

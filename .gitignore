@@ -34,3 +34,4 @@ exports/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+vite.config.ts.timestamp-*.mjs

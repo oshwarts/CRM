@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, CheckSquare, ChevronDown, Pencil, Plus, Swords, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import {
   shrinkImage,
   useCompetitorIntel,
@@ -27,6 +29,7 @@ const num = (v: string): number | null => {
 
 /** a stored picture (private bucket, short-lived link) */
 export function IntelPicture({ path, onRemove }: { path: string; onRemove?: () => void }) {
+  const { t } = useTranslation('reports')
   const url = useEquipmentImageUrl(path)
   return (
     <span className="relative inline-block">
@@ -38,7 +41,7 @@ export function IntelPicture({ path, onRemove }: { path: string; onRemove?: () =
         <span className="block h-20 w-20 animate-pulse rounded-lg bg-slate-100" />
       )}
       {onRemove && (
-        <button type="button" className="absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-700 text-white" onClick={onRemove} aria-label="הסר תמונה">
+        <button type="button" className="absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-700 text-white" onClick={onRemove} aria-label={t('removeImage')}>
           <X size={12} />
         </button>
       )}
@@ -56,6 +59,7 @@ export function IntelFormModal({
   defaults?: Partial<IntelFormData>
   onClose: () => void
 }) {
+  const { t } = useTranslation('reports')
   const { isAdmin } = useAuth()
   const competitors = useCompetitors()
   const doctors = useDoctors()
@@ -128,29 +132,29 @@ export function IntelFormModal({
 
   async function submit() {
     setError('')
-    if (!d.competitor.trim()) return setError('בחר או כתוב מי המתחרה')
+    if (!d.competitor.trim()) return setError(t('chooseOrWriteCompetitor'))
     if (d.outcome === 'lost' && !d.loss_reason) {
       setMore(true)
-      return setError('סמן את סיבת ההפסד')
+      return setError(t('markLossReason'))
     }
     try {
       await save.mutateAsync({ ...d, newImages: newPics.map((p) => p.blob) })
       newPics.forEach((p) => URL.revokeObjectURL(p.url))
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'השמירה נכשלה')
+      setError(e instanceof Error ? e.message : t('saveFailed'))
     }
   }
 
   return (
-    <Modal open onClose={onClose} title={intel ? 'עריכת פעילות מתחרה' : 'פעילות מתחרה חדשה'} size="md">
+    <Modal open onClose={onClose} title={intel ? t('editCompetitorActivity') : t('newCompetitorActivity')} size="md">
       <div className="space-y-3">
-        <Field label="מתחרה">
+        <Field label={t('competitor')}>
           {manual ? (
             <div className="flex gap-2">
-              <input className="input" placeholder="שם המתחרה" value={d.competitor} onChange={(e) => set({ competitor: e.target.value, competitor_id: null })} autoFocus />
+              <input className="input" placeholder={t('competitorName')} value={d.competitor} onChange={(e) => set({ competitor: e.target.value, competitor_id: null })} autoFocus />
               <button type="button" className="btn-secondary shrink-0" onClick={() => { setManual(false); set({ competitor: '', competitor_id: null }) }}>
-                מהרשימה
+                {t('fromList')}
               </button>
             </div>
           ) : (
@@ -167,52 +171,52 @@ export function IntelFormModal({
                 }
               }}
             >
-              <option value="">בחר מתחרה…</option>
+              <option value="">{t('selectCompetitor')}</option>
               {list.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-              <option value="__other">אחר (לא ברשימה)</option>
+              <option value="__other">{t('otherNotListed')}</option>
             </select>
           )}
-          {manual && <p className="mt-1 text-xs text-slate-400">{isAdmin ? 'אפשר להוסיף אותו לרשימה בעמוד "מתחרים".' : 'מנהל יוסיף אותו לרשימה.'}</p>}
+          {manual && <p className="mt-1 text-xs text-slate-400">{isAdmin ? t('addCompetitorOnCompetitorsPageHint') : t('managerWillAddToListHint')}</p>}
         </Field>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="בית חולים">
-            <SearchSelect options={(hospitals.data ?? []).map((h) => ({ id: h.id, label: h.name }))} value={d.hospital_id} onChange={(id) => set({ hospital_id: id })} placeholder="בחר בית חולים…" />
+          <Field label={t('hospital')}>
+            <SearchSelect options={(hospitals.data ?? []).map((h) => ({ id: h.id, label: h.name }))} value={d.hospital_id} onChange={(id) => set({ hospital_id: id })} placeholder={t('selectHospital')} />
           </Field>
-          <Field label="רופא (אופציונלי)">
-            <SearchSelect options={(doctors.data ?? []).map((x) => ({ id: x.id, label: `${x.title} ${x.name}`.trim() }))} value={d.doctor_id} onChange={(id) => set({ doctor_id: id })} placeholder="בחר רופא…" />
+          <Field label={t('doctorOptional')}>
+            <SearchSelect options={(doctors.data ?? []).map((x) => ({ id: x.id, label: `${x.title} ${x.name}`.trim() }))} value={d.doctor_id} onChange={(id) => set({ doctor_id: id })} placeholder={t('selectDoctor')} />
           </Field>
         </div>
 
-        <Field label="מה ראית / שמעת">
-          <textarea className="input min-h-20" dir="auto" value={d.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="במשפט או שניים" />
+        <Field label={t('whatYouSawHeard')}>
+          <textarea className="input min-h-20" dir="auto" value={d.notes} onChange={(e) => set({ notes: e.target.value })} placeholder={t('oneOrTwoSentences')} />
         </Field>
 
         <button type="button" className="flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-600" onClick={() => setMore((v) => !v)}>
-          פרטים נוספים (מוצר, תוצאה, חוזה, מחירים, תמונות)
+          {t('moreDetailsProductOutcomeContractPricesImages')}
           <ChevronDown size={16} className={classNames('transition', more && 'rotate-180')} />
         </button>
 
         {more && (
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="מוצר / רובוט / שתל">
-                <input className="input" value={d.product} onChange={(e) => set({ product: e.target.value })} placeholder={chosen?.products || 'למשל: ROSA, VELYS'} />
+              <Field label={t('productRobotImplant')}>
+                <input className="input" value={d.product} onChange={(e) => set({ product: e.target.value })} placeholder={chosen?.products || t('egRosaVelys')} />
               </Field>
-              <Field label="תאריך">
+              <Field label={t('date')}>
                 <input type="date" className="input" value={d.intel_date} onChange={(e) => set({ intel_date: e.target.value })} />
               </Field>
             </div>
-            <Field label="מה מציעים / תנאים">
-              <textarea className="input min-h-16" dir="auto" value={d.offer} onChange={(e) => set({ offer: e.target.value })} placeholder="הנחות, תנאי מימון, הדרכה, השאלת ציוד…" />
+            <Field label={t('whatTheyOfferTerms')}>
+              <textarea className="input min-h-16" dir="auto" value={d.offer} onChange={(e) => set({ offer: e.target.value })} placeholder={t('discountsFinancingTrainingEquipmentLoanHint')} />
             </Field>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="תוצאה מולנו">
+              <Field label={t('outcomeAgainstUs')}>
                 <select className="input" value={d.outcome} onChange={(e) => set({ outcome: e.target.value as IntelFormData['outcome'] })}>
                   {Object.entries(OUTCOME_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -222,9 +226,9 @@ export function IntelFormModal({
                 </select>
               </Field>
               {d.outcome === 'lost' && (
-                <Field label="סיבת ההפסד">
+                <Field label={t('lossReason')}>
                   <select className="input" value={d.loss_reason} onChange={(e) => set({ loss_reason: e.target.value })}>
-                    <option value="">בחר…</option>
+                    <option value="">{t('select')}</option>
                     {LOSS_REASONS.map((r) => (
                       <option key={r} value={r}>
                         {r}
@@ -234,9 +238,9 @@ export function IntelFormModal({
                 </Field>
               )}
               {d.doctor_id && (
-                <Field label="יחס הרופא למתחרה">
+                <Field label={t('doctorAttitudeToCompetitor')}>
                   <select className="input" value={d.loyalty} onChange={(e) => set({ loyalty: e.target.value as IntelFormData['loyalty'] })}>
-                    <option value="">לא ידוע</option>
+                    <option value="">{t('unknown')}</option>
                     {Object.entries(LOYALTY_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
                         {v}
@@ -248,33 +252,33 @@ export function IntelFormModal({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="סיום חוזה / התקשרות עם המתחרה">
+              <Field label={t('contractEndWithCompetitor')}>
                 <input type="date" className="input" value={d.contract_end ?? ''} onChange={(e) => set({ contract_end: e.target.value || null })} />
               </Field>
-              <Field label="מכרז (שם)">
+              <Field label={t('tenderName')}>
                 <input className="input" dir="auto" value={d.tender_name} onChange={(e) => set({ tender_name: e.target.value })} />
               </Field>
               {d.tender_name.trim() !== '' && (
-                <Field label="מועד הגשה / סגירת המכרז">
+                <Field label={t('tenderSubmissionCloseDate')}>
                   <input type="date" className="input" value={d.tender_due ?? ''} onChange={(e) => set({ tender_due: e.target.value || null })} />
                 </Field>
               )}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="מחיר למקרה (₪)">
+              <Field label={t('pricePerCase')}>
                 <input className="input" inputMode="decimal" dir="ltr" value={d.price_per_case ?? ''} onChange={(e) => set({ price_per_case: num(e.target.value) })} />
               </Field>
-              <Field label="מחיר שתל (₪)">
+              <Field label={t('implantPrice')}>
                 <input className="input" inputMode="decimal" dir="ltr" value={d.implant_price ?? ''} onChange={(e) => set({ implant_price: num(e.target.value) })} />
               </Field>
-              <Field label="תנאי תשלום">
+              <Field label={t('paymentTerms')}>
                 <input className="input" dir="auto" value={d.payment_terms} onChange={(e) => set({ payment_terms: e.target.value })} />
               </Field>
             </div>
 
             <div>
-              <span className="label">תמונות (מחירון, ברושור, הצעה)</span>
+              <span className="label">{t('imagesPriceListBrochureOffer')}</span>
               <div className="flex flex-wrap gap-2">
                 {d.image_paths.map((p) => (
                   <IntelPicture key={p} path={p} onRemove={() => set({ image_paths: d.image_paths.filter((x) => x !== p) })} />
@@ -282,7 +286,7 @@ export function IntelFormModal({
                 {newPics.map((p) => (
                   <span key={p.url} className="relative inline-block">
                     <img src={p.url} alt="" className="h-20 w-20 rounded-lg border border-slate-200 object-cover" />
-                    <button type="button" className="absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-700 text-white" onClick={() => setNewPics((x) => x.filter((y) => y !== p))} aria-label="הסר תמונה">
+                    <button type="button" className="absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-700 text-white" onClick={() => setNewPics((x) => x.filter((y) => y !== p))} aria-label={t('removeImage')}>
                       <X size={12} />
                     </button>
                   </span>
@@ -302,17 +306,17 @@ export function IntelFormModal({
         <div className="flex items-center justify-between border-t border-slate-200 pt-3">
           <div>
             {intel && (
-              <ConfirmButton message="למחוק את הרישום?" onConfirm={() => del.mutate(intel.id, { onSuccess: onClose })}>
-                מחיקה
+              <ConfirmButton message={t('confirmDeleteRecord')} onConfirm={() => del.mutate(intel.id, { onSuccess: onClose })}>
+                {t('delete')}
               </ConfirmButton>
             )}
           </div>
           <div className="flex gap-2">
             <button className="btn-secondary" onClick={onClose}>
-              ביטול
+              {t('cancel')}
             </button>
             <button className="btn-primary" onClick={submit} disabled={save.isPending}>
-              {save.isPending ? 'שומר…' : 'שמירה'}
+              {save.isPending ? t('saving') : t('save')}
             </button>
           </div>
         </div>
@@ -323,11 +327,12 @@ export function IntelFormModal({
 
 /** the one-line facts of a record (outcome, loyalty, contract …) as chips */
 export function IntelChips({ i }: { i: CompetitorIntelRow }) {
+  const { t } = useTranslation('reports')
   return (
     <span className="mt-1 flex flex-wrap gap-1.5">
       {i.meeting && (
         <Link to={`/meetings/${i.meeting.id}`} className="chip inline-flex min-h-[28px] items-center border-sky-200 bg-sky-50 !px-2 !py-0 text-sky-700 hover:underline">
-          מהפגישה: <span dir="auto" className="ms-1 max-w-[14rem] truncate">{i.meeting.subject}</span>
+          {t('fromMeetingColon')} <span dir="auto" className="ms-1 max-w-[14rem] truncate">{i.meeting.subject}</span>
         </Link>
       )}
       {i.outcome !== 'open' && (
@@ -337,30 +342,30 @@ export function IntelChips({ i }: { i: CompetitorIntelRow }) {
         </span>
       )}
       {i.loyalty && <span className={classNames('chip !px-2 !py-0', LOYALTY_TONE[i.loyalty])}>{LOYALTY_LABELS[i.loyalty]}</span>}
-      {i.contract_end && <span className="chip border-violet-200 bg-violet-50 !px-2 !py-0 text-violet-700">חוזה עד {formatDate(i.contract_end)}</span>}
+      {i.contract_end && <span className="chip border-violet-200 bg-violet-50 !px-2 !py-0 text-violet-700">{t('contractUntil', { date: formatDate(i.contract_end) })}</span>}
       {i.tender_name && (
         <span className="chip border-violet-200 bg-violet-50 !px-2 !py-0 text-violet-700">
-          מכרז: {i.tender_name}
-          {i.tender_due ? ` · עד ${formatDate(i.tender_due)}` : ''}
+          {t('tenderColon')} {i.tender_name}
+          {i.tender_due ? ` · ${t('untilDate', { date: formatDate(i.tender_due) })}` : ''}
         </span>
       )}
       {(i.price_per_case !== null || i.implant_price !== null) && (
         <span className="chip border-slate-200 bg-white !px-2 !py-0 text-slate-600">
-          {i.price_per_case !== null ? `למקרה ${money(i.price_per_case)}` : ''}
+          {i.price_per_case !== null ? t('perCasePrice', { price: money(i.price_per_case) }) : ''}
           {i.price_per_case !== null && i.implant_price !== null ? ' · ' : ''}
-          {i.implant_price !== null ? `שתל ${money(i.implant_price)}` : ''}
+          {i.implant_price !== null ? t('implantPriceValue', { price: money(i.implant_price) }) : ''}
         </span>
       )}
       {i.payment_terms && <span className="chip border-slate-200 bg-white !px-2 !py-0 text-slate-600">{i.payment_terms}</span>}
-      {isStale(i) && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-amber-700">לא עודכן מעל 90 יום</span>}
+      {isStale(i) && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-amber-700">{t('notUpdatedOver90Days')}</span>}
     </span>
   )
 }
 
 /** a task prepared from a record ("a counter move"), ready to adjust and save */
-export function taskFromIntel(i: CompetitorIntelRow) {
+export function taskFromIntel(i: CompetitorIntelRow, t: TFunction) {
   return {
-    description: `מענה למתחרה ${i.competitor}${i.product ? ` (${i.product})` : ''}${i.hospital ? ` — ${i.hospital.name}` : ''}`,
+    description: t('respondToCompetitorTask', { competitor: i.competitor, product: i.product ? ` (${i.product})` : '', hospital: i.hospital ? ` — ${i.hospital.name}` : '' }),
     notes: [i.offer, i.notes].filter(Boolean).join('\n'),
     doctor_id: i.doctor_id,
     hospital_id: i.hospital_id,
@@ -370,6 +375,7 @@ export function taskFromIntel(i: CompetitorIntelRow) {
 
 /** competitor activity linked to one doctor or one hospital */
 export function CompetitorSection({ doctorId, hospitalId }: { doctorId?: string; hospitalId?: string }) {
+  const { t } = useTranslation('reports')
   const intel = useCompetitorIntel()
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<CompetitorIntelRow | null>(null)
@@ -382,21 +388,21 @@ export function CompetitorSection({ doctorId, hospitalId }: { doctorId?: string;
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
-          <Swords size={14} /> פעילות מתחרים ({list.length})
+          <Swords size={14} /> {t('competitorActivityCount', { count: list.length })}
         </h2>
         <button className="btn-secondary" onClick={() => setAdding(true)}>
-          <Plus size={16} /> הוסף
+          <Plus size={16} /> {t('add')}
         </button>
       </div>
       {current && (
         <p className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600">
-          עובד כיום עם <b>{current.competitor}</b>
+          {t('currentlyWorksWith')} <b>{current.competitor}</b>
           {current.product && ` (${current.product})`}
           {current.loyalty && <span className={classNames('chip !px-2 !py-0', LOYALTY_TONE[current.loyalty])}>{LOYALTY_LABELS[current.loyalty]}</span>}
         </p>
       )}
       {list.length === 0 ? (
-        <EmptyState title="לא תועדה פעילות של מתחרים" hint="לחץ על 'הוסף' כדי לתעד מה ראית או שמעת" />
+        <EmptyState title={t('noCompetitorActivityDocumented')} hint={t('clickAddToDocumentHint')} />
       ) : (
         <ul className="space-y-2">
           {list.map((i) => (
@@ -408,10 +414,10 @@ export function CompetitorSection({ doctorId, hospitalId }: { doctorId?: string;
                   <span className="block text-xs font-normal text-slate-500">{formatDate(i.intel_date)}</span>
                 </p>
                 <div className="flex shrink-0 gap-1">
-                  <button className="btn-ghost !px-2.5" onClick={() => setTaskFor(i)} aria-label={`צור משימה מהרישום של ${i.competitor}`} title="צור משימה מהרישום">
+                  <button className="btn-ghost !px-2.5" onClick={() => setTaskFor(i)} aria-label={t('createTaskFromRecordAria', { competitor: i.competitor })} title={t('createTaskFromRecord')}>
                     <CheckSquare size={16} />
                   </button>
-                  <button className="btn-ghost !px-2.5" onClick={() => setEditing(i)} aria-label={`עריכת הרישום של ${i.competitor}`}>
+                  <button className="btn-ghost !px-2.5" onClick={() => setEditing(i)} aria-label={t('editRecordAria', { competitor: i.competitor })}>
                     <Pencil size={16} />
                   </button>
                 </div>
@@ -432,7 +438,7 @@ export function CompetitorSection({ doctorId, hospitalId }: { doctorId?: string;
       )}
       {adding && <IntelFormModal onClose={() => setAdding(false)} defaults={{ doctor_id: doctorId ?? null, hospital_id: hospitalId ?? null }} />}
       {editing && <IntelFormModal intel={editing} onClose={() => setEditing(null)} />}
-      {taskFor && <TaskFormModal onClose={() => setTaskFor(null)} defaults={taskFromIntel(taskFor)} />}
+      {taskFor && <TaskFormModal onClose={() => setTaskFor(null)} defaults={taskFromIntel(taskFor, t)} />}
     </div>
   )
 }

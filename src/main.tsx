@@ -9,6 +9,7 @@ import { CACHE_BUSTER, CACHE_MAX_AGE, idbPersister, registerServiceWorker } from
 import { queryClient } from './lib/queryClient'
 import { clearCachedProfiles } from './lib/offlineAuth'
 import { ToastHost } from './components/ToastHost'
+import './i18n'
 import './index.css'
 
 // data kept on the device for offline reading is wiped as soon as the user signs out

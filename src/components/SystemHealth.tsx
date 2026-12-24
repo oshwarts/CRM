@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Activity, AlertTriangle, CheckCircle2, DatabaseBackup, Sparkles, Trash2 } from 'lucide-react'
@@ -27,25 +28,25 @@ const STORAGE_LIMIT = 1024 * 1024 * 1024
 const mb = (n: number) => (n >= 1024 * 1024 * 100 ? `${(n / 1024 / 1024).toFixed(0)}MB` : `${(n / 1024 / 1024).toFixed(1)}MB`)
 
 function Meter({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const { t } = useTranslation('settings')
   const pct = Math.min(100, (used / limit) * 100)
   return (
     <div className="card p-4">
       <div className="mb-1 flex items-baseline justify-between text-sm">
         <span className="font-medium text-slate-700">{label}</span>
-        <span className="text-xs text-slate-500">
-          {mb(used)} מתוך {mb(limit)}
-        </span>
+        <span className="text-xs text-slate-500">{t('ofQuota', { used: mb(used), limit: mb(limit) })}</span>
       </div>
       <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
         <div className={classNames('h-full rounded-full', pct > 85 ? 'bg-red-500' : pct > 60 ? 'bg-amber-500' : 'bg-emerald-500')} style={{ width: `${Math.max(1, pct)}%` }} />
       </div>
-      <p className="mt-1 text-xs text-slate-500">{pct < 1 ? 'פחות מ-1%' : `${pct.toFixed(1)}%`} מהמכסה בתוכנית החינמית</p>
+      <p className="mt-1 text-xs text-slate-500">{t('freePlanQuota', { pct: pct < 1 ? t('lessThan1Pct') : `${pct.toFixed(1)}%` })}</p>
     </div>
   )
 }
 
 /** managers: how the system is doing — the room left, the errors people hit, the last backup, and the switch of the paid AI question generator */
 export function SystemHealth() {
+  const { t } = useTranslation('settings')
   const qc = useQueryClient()
   const health = useQuery({ queryKey: ['system-health'], queryFn: async () => {
     const { data, error } = await db.rpc('system_health')
@@ -72,7 +73,7 @@ export function SystemHealth() {
   const save = useSaveAppSetting()
 
   if (health.isLoading) return <Spinner />
-  if (health.error || !health.data) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">לא ניתן לקרוא את מצב המערכת: {health.error instanceof Error ? health.error.message : ''}</p>
+  if (health.error || !health.data) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{t('systemHealthReadFailed')}: {health.error instanceof Error ? health.error.message : ''}</p>
   const h = health.data
   const storage = h.storage.reduce((n, b) => n + b.bytes, 0)
   const files = h.storage.reduce((n, b) => n + b.files, 0)
@@ -84,47 +85,45 @@ export function SystemHealth() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 md:grid-cols-2">
-        <Meter label="מסד הנתונים" used={h.db_bytes} limit={DB_LIMIT} />
-        <Meter label={`אחסון קבצים (${files} קבצים)`} used={storage} limit={STORAGE_LIMIT} />
+        <Meter label={t('database')} used={h.db_bytes} limit={DB_LIMIT} />
+        <Meter label={t('fileStorage', { count: files })} used={storage} limit={STORAGE_LIMIT} />
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">
         <section className={classNames('card p-4', backupOld && 'border-amber-300 bg-amber-50')}>
           <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-slate-800">
-            <DatabaseBackup size={16} aria-hidden /> גיבוי
+            <DatabaseBackup size={16} aria-hidden /> {t('backup')}
           </h2>
           <p className={classNames('text-sm', backupOld ? 'font-medium text-amber-800' : 'text-slate-600')}>
-            {lastBackup ? `הגיבוי האחרון: ${formatDate(lastBackup)} (לפני ${backupDays} ימים)` : 'עוד לא נעשה גיבוי'}
+            {lastBackup ? t('lastBackup', { date: formatDate(lastBackup), days: backupDays }) : t('noBackupYet')}
           </p>
-          <p className="mt-1 text-xs text-slate-500">בתוכנית החינמית אין גיבוי אוטומטי: מומלץ להוריד גיבוי אחת לשבוע.</p>
+          <p className="mt-1 text-xs text-slate-500">{t('freePlanNoAutoBackup')}</p>
           <Link to="/users?tab=backup" className="mt-2 inline-block text-sm font-medium text-brand-600 underline">
-            להורדת גיבוי ←
+            {t('downloadBackupLink')}
           </Link>
         </section>
         <section className="card p-4">
           <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-slate-800">
-            <Activity size={16} aria-hidden /> משתמשים ויומן שינויים
+            <Activity size={16} aria-hidden /> {t('usersAndAuditLog')}
           </h2>
+          <p className="text-sm text-slate-600">{t('activeUsersOf', { active: h.users.active, total: h.users.total })}</p>
           <p className="text-sm text-slate-600">
-            {h.users.active} משתמשים פעילים מתוך {h.users.total}
+            {t('auditLogRows', { rows: h.audit.rows })}{h.audit.oldest ? t('oldestRow', { date: formatDate(h.audit.oldest.slice(0, 10)) }) : ''}
           </p>
-          <p className="text-sm text-slate-600">
-            {h.audit.rows} שורות ביומן השינויים{h.audit.oldest ? `, הישנה ${formatDate(h.audit.oldest.slice(0, 10))}` : ''}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">שורות מעל 12 חודשים נמחקות אוטומטית כל לילה.</p>
+          <p className="mt-1 text-xs text-slate-500">{t('auditLogRetention')}</p>
         </section>
         <section className="card p-4">
           <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-slate-800">
-            <Sparkles size={16} aria-hidden /> שאלות בבינה מלאכותית
+            <Sparkles size={16} aria-hidden /> {t('aiQuestions')}
           </h2>
-          <p className="text-sm text-slate-600">{aiOn ? 'פועל — כל יצירת שאלות עולה כסף.' : 'כבוי — חוסך עלויות.'}</p>
+          <p className="text-sm text-slate-600">{aiOn ? t('aiOnCostNote') : t('aiOffSavesNote')}</p>
           <button
             type="button"
             className={classNames('mt-2', aiOn ? 'btn-secondary' : 'btn-primary')}
             disabled={save.isPending}
-            onClick={() => save.mutate({ key: 'ai.enabled', value: aiOn ? '0' : '1' }, { onSuccess: () => toast(aiOn ? 'יצירת שאלות בבינה מלאכותית כובתה' : 'יצירת שאלות בבינה מלאכותית הופעלה') })}
+            onClick={() => save.mutate({ key: 'ai.enabled', value: aiOn ? '0' : '1' }, { onSuccess: () => toast(aiOn ? t('aiDisabledToast') : t('aiEnabledToast')) })}
           >
-            {aiOn ? 'כבה' : 'הפעל'}
+            {aiOn ? t('turnOff') : t('turnOn')}
           </button>
         </section>
       </div>
@@ -133,14 +132,12 @@ export function SystemHealth() {
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-semibold text-slate-800">
             {h.errors_7d === 0 ? <CheckCircle2 size={16} className="text-emerald-600" /> : <AlertTriangle size={16} className="text-amber-600" />}
-            תקלות שהמשתמשים נתקלו בהן
+            {t('userErrorsTitle')}
           </h2>
-          <span className="text-xs text-slate-500">
-            24 שעות: {h.errors_24h} · 7 ימים: {h.errors_7d}
-          </span>
+          <span className="text-xs text-slate-500">{t('errorsSummary', { h24: h.errors_24h, d7: h.errors_7d })}</span>
         </div>
         {(errors.data ?? []).length === 0 ? (
-          <p className="text-sm text-slate-500">לא נרשמו תקלות.</p>
+          <p className="text-sm text-slate-500">{t('noErrorsLogged')}</p>
         ) : (
           <>
             <ul className="divide-y divide-slate-100 text-sm">
@@ -157,32 +154,32 @@ export function SystemHealth() {
                 </li>
               ))}
             </ul>
-            <button type="button" className="btn-ghost mt-2 text-red-600" onClick={() => window.confirm('למחוק את כל התקלות שנרשמו?') && clear.mutate()}>
-              <Trash2 size={14} /> נקה
+            <button type="button" className="btn-ghost mt-2 text-red-600" onClick={() => window.confirm(t('clearErrorsConfirm')) && clear.mutate()}>
+              <Trash2 size={14} /> {t('clear')}
             </button>
           </>
         )}
-        <p className="mt-2 text-xs text-slate-500">תקלות נמחקות אוטומטית אחרי 90 יום. הכשל בחיבור לרשת אינו נרשם.</p>
+        <p className="mt-2 text-xs text-slate-500">{t('errorsRetentionNote')}</p>
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-2 text-base font-semibold text-slate-800">הטבלאות הגדולות</h2>
+        <h2 className="mb-2 text-base font-semibold text-slate-800">{t('largestTables')}</h2>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-right text-xs text-slate-500">
-              <th className="py-1.5 font-medium">טבלה</th>
-              <th className="py-1.5 text-center font-medium">שורות</th>
-              <th className="py-1.5 text-center font-medium">גודל</th>
+            <tr className="border-b border-slate-200 text-end text-xs text-slate-500">
+              <th className="py-1.5 font-medium">{t('table')}</th>
+              <th className="py-1.5 text-center font-medium">{t('rows')}</th>
+              <th className="py-1.5 text-center font-medium">{t('size')}</th>
             </tr>
           </thead>
           <tbody>
-            {h.tables.map((t) => (
-              <tr key={t.name} className="border-b border-slate-100">
+            {h.tables.map((tbl) => (
+              <tr key={tbl.name} className="border-b border-slate-100">
                 <td className="py-1 text-slate-700" dir="ltr">
-                  {t.name}
+                  {tbl.name}
                 </td>
-                <td className="py-1 text-center">{t.rows}</td>
-                <td className="py-1 text-center text-xs text-slate-500">{mb(t.bytes)}</td>
+                <td className="py-1 text-center">{tbl.rows}</td>
+                <td className="py-1 text-center text-xs text-slate-500">{mb(tbl.bytes)}</td>
               </tr>
             ))}
           </tbody>

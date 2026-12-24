@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Pencil, Plus, Stethoscope, Trash2, X } from 'lucide-react'
 import { useDeleteProcedure, useProceduresRaw, useUpsertProcedure } from '../lib/api'
 import { groupParentIds, procedureGroups, useDecideProcedureRequest, useProcedureRequests, type ProcedureRequest } from '../lib/procedures'
@@ -12,6 +13,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : typeof e === '
 
 /** the procedures: one level of sub-procedures under a parent (GMRS with its options), and the requests of the agents for new ones */
 export function ProceduresSettings() {
+  const { t } = useTranslation('settings')
   const procedures = useProceduresRaw()
   const upsert = useUpsertProcedure()
   const del = useDeleteProcedure()
@@ -22,12 +24,12 @@ export function ProceduresSettings() {
 
   function remove(p: Procedure) {
     del.mutate(p.id, {
-      onError: (e) => toast(/foreign key|violates/i.test(errText(e)) ? 'אי אפשר למחוק הליך שיש לו תתי-הליכים: קודם מוחקים או מעבירים אותם' : 'המחיקה נכשלה', { kind: 'error' }),
+      onError: (e) => toast(/foreign key|violates/i.test(errText(e)) ? t('cannotDeleteProcedureWithChildren') : t('deleteFailed'), { kind: 'error' }),
     })
   }
 
   const row = (p: Procedure, child: boolean) => (
-    <li key={p.id} className={`flex items-center gap-1 py-1.5 text-sm ${child ? 'mr-5 border-r-2 border-slate-200 pr-2' : ''}`}>
+    <li key={p.id} className={`flex items-center gap-1 py-1.5 text-sm ${child ? 'me-5 border-e-2 border-slate-200 pe-2' : ''}`}>
       <span className="min-w-0 flex-1 text-slate-800">
         <span className={`[overflow-wrap:anywhere] ${child ? '' : 'font-medium'}`}>{p.name}</span>
         <span className="block text-xs text-slate-500">
@@ -35,10 +37,10 @@ export function ProceduresSettings() {
           {p.is_mako ? ' · MAKO' : ''}
         </span>
       </span>
-      <button type="button" className="btn-ghost !px-2" aria-label={`עריכת ${p.name}`} onClick={() => setEditing(p)}>
+      <button type="button" className="btn-ghost !px-2" aria-label={t('editNamed', { name: p.name })} onClick={() => setEditing(p)}>
         <Pencil size={16} />
       </button>
-      <ConfirmButton className="btn-ghost !px-2 text-red-600" label={`מחק את ${p.name}`} onConfirm={() => remove(p)}>
+      <ConfirmButton className="btn-ghost !px-2 text-red-600" label={t('deleteNamed', { name: p.name })} onConfirm={() => remove(p)}>
         <Trash2 size={16} />
       </ConfirmButton>
     </li>
@@ -49,10 +51,10 @@ export function ProceduresSettings() {
       <ProcedureRequestsPanel />
       <div className="card space-y-4 p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-800">הליכים</h2>
-          <span className="text-sm text-slate-500">{list.length} הליכים</span>
+          <h2 className="text-base font-semibold text-slate-800">{t('procedures')}</h2>
+          <span className="text-sm text-slate-500">{t('procedureCount', { count: list.length })}</span>
         </div>
-        <p className="text-xs text-slate-500">הליך יכול לכלול תתי-הליכים (רמה אחת), לדוגמה GMRS עם האפשרויות שלו. ברופא, בסריקה ובמסמך בוחרים את תת-ההליך; סינון לפי הליך אב כולל את כל תתיו.</p>
+        <p className="text-xs text-slate-500">{t('procedureHint')}</p>
         <form
           className="grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center"
           onSubmit={(e) => {
@@ -60,13 +62,13 @@ export function ProceduresSettings() {
             if (!form.name.trim()) return
             upsert.mutate(
               { name: form.name.trim(), category: form.category, is_mako: form.is_mako, parent_id: form.parent_id || null },
-              { onSuccess: () => setForm({ ...form, name: '' }), onError: () => toast('ההוספה נכשלה', { kind: 'error' }) },
+              { onSuccess: () => setForm({ ...form, name: '' }), onError: () => toast(t('addFailed'), { kind: 'error' }) },
             )
           }}
         >
-          <input className="input" aria-label="שם ההליך" enterKeyHint="done" placeholder="שם ההליך החדש" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input className="input" aria-label={t('procedureName')} enterKeyHint="done" placeholder={t('newProcedureName')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <div className="grid grid-cols-[1fr_auto] items-center gap-2 sm:contents">
-            <select className="input" aria-label="קטגוריה" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            <select className="input" aria-label={t('field_category')} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
               {Object.entries(PROCEDURE_CATEGORY_LABELS).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
@@ -80,13 +82,13 @@ export function ProceduresSettings() {
           </div>
           <button className="btn-primary" disabled={!form.name.trim() || upsert.isPending}>
             <Plus size={16} aria-hidden />
-            הוסף הליך
+            {t('addProcedure')}
           </button>
-          <select className="input sm:col-span-4" aria-label="תת-הליך של" value={form.parent_id} onChange={(e) => setForm({ ...form, parent_id: e.target.value })}>
-            <option value="">הליך עצמאי (לא תת-הליך)</option>
+          <select className="input sm:col-span-4" aria-label={t('subProcedureOf')} value={form.parent_id} onChange={(e) => setForm({ ...form, parent_id: e.target.value })}>
+            <option value="">{t('standaloneProcedure')}</option>
             {parents.map((p) => (
               <option key={p.id} value={p.id}>
-                תת-הליך של: {p.name}
+                {t('subProcedureOfNamed', { name: p.name })}
               </option>
             ))}
           </select>
@@ -103,7 +105,7 @@ export function ProceduresSettings() {
                 </ul>
               </li>
             ))}
-            {list.length === 0 && <EmptyRow>עוד לא הוגדרו הליכים.</EmptyRow>}
+            {list.length === 0 && <EmptyRow>{t('noProceduresYet')}</EmptyRow>}
           </ul>
         )}
       </div>
@@ -113,6 +115,7 @@ export function ProceduresSettings() {
 }
 
 function ProcedureEditModal({ procedure, onClose }: { procedure: Procedure; onClose: () => void }) {
+  const { t } = useTranslation('settings')
   const procedures = useProceduresRaw()
   const upsert = useUpsertProcedure()
   const [f, setF] = useState({ name: procedure.name, category: procedure.category, is_mako: procedure.is_mako, parent_id: procedure.parent_id ?? '' })
@@ -122,12 +125,12 @@ function ProcedureEditModal({ procedure, onClose }: { procedure: Procedure; onCl
   const parents = list.filter((p) => !p.parent_id && p.id !== procedure.id)
 
   return (
-    <Modal open onClose={onClose} title="עריכת הליך" size="md">
+    <Modal open onClose={onClose} title={t('editProcedure')} size="md">
       <div className="space-y-3">
-        <Field label="שם ההליך">
+        <Field label={t('procedureName')}>
           <input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
-        <Field label="קטגוריה">
+        <Field label={t('field_category')}>
           <select className="input" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
             {Object.entries(PROCEDURE_CATEGORY_LABELS).map(([v, l]) => (
               <option key={v} value={v}>
@@ -138,11 +141,11 @@ function ProcedureEditModal({ procedure, onClose }: { procedure: Procedure; onCl
         </Field>
         <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" className="h-5 w-5" checked={f.is_mako} onChange={(e) => setF({ ...f, is_mako: e.target.checked })} />
-          הליך MAKO
+          {t('makoProcedure')}
         </label>
-        <Field label="תת-הליך של">
+        <Field label={t('subProcedureOf')}>
           <select className="input" disabled={hasChildren} value={f.parent_id} onChange={(e) => setF({ ...f, parent_id: e.target.value })}>
-            <option value="">הליך עצמאי</option>
+            <option value="">{t('standaloneProcedureShort')}</option>
             {parents.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -150,10 +153,10 @@ function ProcedureEditModal({ procedure, onClose }: { procedure: Procedure; onCl
             ))}
           </select>
         </Field>
-        {hasChildren && <p className="text-xs text-slate-500">להליך הזה יש תתי-הליכים, לכן אי אפשר להפוך אותו לתת-הליך.</p>}
+        {hasChildren && <p className="text-xs text-slate-500">{t('procedureHasChildrenNote')}</p>}
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -162,11 +165,11 @@ function ProcedureEditModal({ procedure, onClose }: { procedure: Procedure; onCl
             onClick={() =>
               upsert.mutate(
                 { id: procedure.id, name: f.name.trim(), category: f.category, is_mako: f.is_mako, parent_id: f.parent_id || null },
-                { onSuccess: onClose, onError: () => toast('השמירה נכשלה', { kind: 'error' }) },
+                { onSuccess: onClose, onError: () => toast(t('saveFailed'), { kind: 'error' }) },
               )
             }
           >
-            שמירה
+            {t('save')}
           </button>
         </div>
       </div>
@@ -176,6 +179,7 @@ function ProcedureEditModal({ procedure, onClose }: { procedure: Procedure; onCl
 
 /** managers: the requests waiting for a decision (edit the name or the parent, then approve or reject); everybody: the answers to their own */
 export function ProcedureRequestsPanel() {
+  const { t } = useTranslation('settings')
   const q = useProcedureRequests()
   const decide = useDecideProcedureRequest()
   const procedures = useProceduresRaw()
@@ -185,16 +189,16 @@ export function ProcedureRequestsPanel() {
   if (q.isLoading || pending.length === 0) return null
 
   function reject(r: ProcedureRequest) {
-    const note = window.prompt(`לדחות את הבקשה להליך "${r.name}"? אפשר לכתוב סיבה (לא חובה):`, '')
+    const note = window.prompt(t('rejectProcedureRequestPrompt', { name: r.name }), '')
     if (note === null) return
-    decide.mutate({ id: r.id, approve: false, note }, { onSuccess: () => toast('הבקשה נדחתה'), onError: () => toast('הפעולה נכשלה', { kind: 'error' }) })
+    decide.mutate({ id: r.id, approve: false, note }, { onSuccess: () => toast(t('requestRejected')), onError: () => toast(t('actionFailed'), { kind: 'error' }) })
   }
 
   return (
     <section className="card border-amber-200 p-4">
       <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-slate-800">
         <Stethoscope size={16} className="text-amber-600" aria-hidden />
-        בקשות להליך חדש ({pending.length})
+        {t('newProcedureRequests', { count: pending.length })}
       </h2>
       <ul className="divide-y divide-slate-100">
         {pending.map((r) => (
@@ -202,10 +206,10 @@ export function ProcedureRequestsPanel() {
             <div className="min-w-0 flex-1 basis-48">
               <p dir="auto" className="font-medium text-slate-800 [overflow-wrap:anywhere]">
                 {r.name}
-                {r.parent ? <span className="font-normal text-slate-500"> · תת-הליך של {r.parent.name}</span> : ''}
+                {r.parent ? <span className="font-normal text-slate-500"> · {t('subProcedureOfNamed', { name: r.parent.name })}</span> : ''}
               </p>
               <p className="text-xs text-slate-500">
-                {[r.requester?.full_name, r.doctor ? `עבור ${r.doctor.title} ${r.doctor.name}` : '', formatDate(r.created_at.slice(0, 10))].filter(Boolean).join(' · ')}
+                {[r.requester?.full_name, r.doctor ? t('forDoctorNamed', { title: r.doctor.title, name: r.doctor.name }) : '', formatDate(r.created_at.slice(0, 10))].filter(Boolean).join(' · ')}
               </p>
               {r.note && (
                 <p dir="auto" className="mt-0.5 text-xs text-slate-600 [overflow-wrap:anywhere]">
@@ -215,10 +219,10 @@ export function ProcedureRequestsPanel() {
             </div>
             <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:gap-1.5">
               <button type="button" className="btn-primary" disabled={decide.isPending} onClick={() => setDeciding(r)}>
-                <Check size={15} /> אשר
+                <Check size={15} /> {t('approve')}
               </button>
               <button type="button" className="btn-secondary" disabled={decide.isPending} onClick={() => reject(r)}>
-                <X size={15} /> דחה
+                <X size={15} /> {t('reject')}
               </button>
             </div>
           </li>
@@ -230,19 +234,23 @@ export function ProcedureRequestsPanel() {
 }
 
 function ApproveModal({ request, parents, onClose }: { request: ProcedureRequest; parents: Procedure[]; onClose: () => void }) {
+  const { t } = useTranslation('settings')
   const decide = useDecideProcedureRequest()
   const [name, setName] = useState(request.name)
   const [parent, setParent] = useState(request.parent_id ?? '')
   return (
-    <Modal open onClose={onClose} title="אישור הליך חדש" size="md">
+    <Modal open onClose={onClose} title={t('approveNewProcedure')} size="md">
       <div className="space-y-3">
-        <p className="text-sm text-slate-600">אפשר לתקן את השם ואת ההליך שתחתיו הוא יופיע לפני האישור.{request.doctor ? ` ההליך יתווסף גם ל${request.doctor.title} ${request.doctor.name}.` : ''}</p>
-        <Field label="שם ההליך">
+        <p className="text-sm text-slate-600">
+          {t('approveProcedureNote')}
+          {request.doctor ? t('procedureAlsoAddedToDoctor', { title: request.doctor.title, name: request.doctor.name }) : ''}
+        </p>
+        <Field label={t('procedureName')}>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="תת-הליך של">
+        <Field label={t('subProcedureOf')}>
           <select className="input" value={parent} onChange={(e) => setParent(e.target.value)}>
-            <option value="">הליך עצמאי</option>
+            <option value="">{t('standaloneProcedureShort')}</option>
             {parents.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -252,7 +260,7 @@ function ApproveModal({ request, parents, onClose }: { request: ProcedureRequest
         </Field>
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -261,11 +269,11 @@ function ApproveModal({ request, parents, onClose }: { request: ProcedureRequest
             onClick={() =>
               decide.mutate(
                 { id: request.id, approve: true, name: name.trim(), parent: parent || null },
-                { onSuccess: () => { toast('ההליך נוסף לרשימה'); onClose() }, onError: () => toast('האישור נכשל', { kind: 'error' }) },
+                { onSuccess: () => { toast(t('procedureAddedToList')); onClose() }, onError: () => toast(t('approvalFailed'), { kind: 'error' }) },
               )
             }
           >
-            אשר והוסף
+            {t('approveAndAdd')}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react'
 import {
   useCompanies,
@@ -79,6 +80,7 @@ function initialData(doctor?: DoctorWithRelations): DoctorFormData {
 import { usePipelineStages } from '../lib/pipeline'
 
 export function DoctorFormModal({ open, onClose, doctor }: Props) {
+  const { t } = useTranslation('doctors')
   const isEdit = !!doctor
   const [tab, setTab] = useState('general')
   const [data, setData] = useState<DoctorFormData>(() => initialData(doctor))
@@ -139,8 +141,8 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
 
   const [triedSave, setTriedSave] = useState(false)
   // a phone / e-mail that is wrong is refused; one that was already saved like that (and not touched now) does not block the save
-  const phoneError = data.phone.trim() !== base.phone.trim() && data.phone.trim() && data.phone.replace(/\D/g, '').length < 7 ? 'מספר הטלפון קצר מדי' : undefined
-  const emailError = data.email.trim() !== base.email.trim() && data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) ? 'כתובת המייל לא תקינה' : undefined
+  const phoneError = data.phone.trim() !== base.phone.trim() && data.phone.trim() && data.phone.replace(/\D/g, '').length < 7 ? t('phoneTooShort') : undefined
+  const emailError = data.email.trim() !== base.email.trim() && data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) ? t('emailInvalid') : undefined
 
   async function submit() {
     if (busy.current) return
@@ -154,7 +156,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
     }
     if (strongDup && !ackDup) {
       setAckDup(true)
-      setError('כבר יש רופא כזה במערכת. לחיצה נוספת על "שמירה" תיצור רופא חדש בכל זאת.')
+      setError(t('duplicateDoctorPressAgain'))
       return
     }
     busy.current = true
@@ -164,7 +166,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
       else await createDoctor.mutateAsync(clean)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'שמירה נכשלה')
+      setError(err instanceof Error ? err.message : t('saveFailed'))
     } finally {
       busy.current = false
     }
@@ -178,7 +180,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title={isEdit ? 'עריכת רופא' : 'הוספת רופא חדש'}
+      title={isEdit ? t('editDoctor') : t('addNewDoctor')}
       size="xl"
     >
       <form
@@ -190,14 +192,14 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
       >
         <Tabs value={tab} onChange={setTab}>
           <TabList>
-            <Tab id="general">פרטים כלליים</Tab>
-            <Tab id="hospitals">בתי חולים{data.hospitals.length > 0 ? ` (${data.hospitals.length})` : ''}</Tab>
-            <Tab id="procedures">הליכים{data.procedureIds.length > 0 ? ` (${data.procedureIds.length})` : ''}</Tab>
+            <Tab id="general">{t('generalDetails')}</Tab>
+            <Tab id="hospitals">{t('hospitals')}{data.hospitals.length > 0 ? ` (${data.hospitals.length})` : ''}</Tab>
+            <Tab id="procedures">{t('procedures')}{data.procedureIds.length > 0 ? ` (${data.procedureIds.length})` : ''}</Tab>
           </TabList>
 
           <TabPanel id="general">
             <div className="grid grid-cols-2 gap-x-3 gap-y-3.5 sm:gap-4">
-              <Field label="שם הרופא" className="col-span-2 sm:col-span-1" error={triedSave && !data.name.trim() ? 'יש להזין שם רופא' : undefined}>
+              <Field label={t('doctorNameField')} className="col-span-2 sm:col-span-1" error={triedSave && !data.name.trim() ? t('enterDoctorName') : undefined}>
                 <input
                   ref={nameRef}
                   className="input"
@@ -205,21 +207,21 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   enterKeyHint="next"
                   value={data.name}
                   onChange={(e) => patch({ name: e.target.value })}
-                  placeholder="הזן שם הרופא"
+                  placeholder={t('enterDoctorNamePlaceholder')}
                 />
               </Field>
-              <Field label="תואר" className="sm:col-span-1">
+              <Field label={t('titleField')} className="sm:col-span-1">
                 <select
                   className="input"
                   value={data.title}
                   onChange={(e) => patch({ title: e.target.value })}
                 >
-                  {titleOptions(base.title, TITLES).map((t) => (
-                    <option key={t}>{t}</option>
+                  {titleOptions(base.title, TITLES).map((ti) => (
+                    <option key={ti}>{ti}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="סטטוס">
+              <Field label={t('status')}>
                 <select
                   className="input"
                   value={data.status}
@@ -232,30 +234,30 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   ))}
                 </select>
               </Field>
-              <Field label="תפקיד" className="col-span-2">
+              <Field label={t('roleField')} className="col-span-2">
                 <input
                   className="input"
                   autoComplete="off"
                   enterKeyHint="next"
                   value={data.position}
                   onChange={(e) => patch({ position: e.target.value })}
-                  placeholder="לדוגמה: מנהל מחלקת אורתופדיה"
+                  placeholder={t('positionPlaceholder')}
                 />
               </Field>
-              <Field label="טלפון" className="col-span-2 sm:col-span-1" error={triedSave ? phoneError : undefined}>
+              <Field label={t('phoneField')} className="col-span-2 sm:col-span-1" error={triedSave ? phoneError : undefined}>
                 <input
                   ref={phoneRef}
                   dir="ltr"
                   type="tel"
                   inputMode="tel"
                   autoComplete="off"
-                  className="input text-right"
+                  className="input text-end"
                   value={data.phone}
                   onChange={(e) => patch({ phone: e.target.value })}
-                  placeholder="הזן מספר טלפון"
+                  placeholder={t('enterPhonePlaceholder')}
                 />
               </Field>
-              <Field label="אימייל" className="col-span-2 sm:col-span-1" error={triedSave ? emailError : undefined}>
+              <Field label={t('emailField')} className="col-span-2 sm:col-span-1" error={triedSave ? emailError : undefined}>
                 <input
                   ref={emailRef}
                   dir="ltr"
@@ -263,7 +265,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   inputMode="email"
                   autoComplete="off"
                   autoCapitalize="none"
-                  className="input text-right"
+                  className="input text-end"
                   value={data.email}
                   onChange={(e) => patch({ email: e.target.value })}
                 />
@@ -272,14 +274,14 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                 <div role="status" className={`col-span-2 rounded-lg border px-3 py-2 text-sm ${ackDup ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
                   <p className="mb-1 flex items-center gap-1.5 font-semibold">
                     <AlertTriangle size={14} className="shrink-0" />
-                    {ackDup ? 'לחיצה נוספת על "שמירה" תיצור רופא חדש בכל זאת' : strongDup ? 'כבר יש רופא כזה במערכת — אולי זה אותו רופא?' : 'יש במערכת רופא עם שם דומה'}
+                    {ackDup ? t('duplicateDoctorPressAgain') : strongDup ? t('duplicateDoctorExistsMaybeSame') : t('similarNameExists')}
                   </p>
                   <ul className="space-y-0.5 text-xs">
                     {dups.slice(0, 3).map(({ doctor: x, reason }) => (
                       <li key={x.id} dir="auto">
                         {x.title} {x.name}
                         {x.phone && ` · ${x.phone}`}
-                        {` — ${reason === 'phone' ? 'אותו טלפון' : reason === 'email' ? 'אותו מייל' : reason === 'name' ? 'אותו שם' : 'שם דומה'}`}
+                        {` — ${reason === 'phone' ? t('samePhone') : reason === 'email' ? t('sameEmail') : reason === 'name' ? t('sameName') : t('similarName')}`}
                       </li>
                     ))}
                   </ul>
@@ -299,9 +301,9 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
 
               {data.status === 'potential' && (
                 <div className="col-span-2 grid grid-cols-2 gap-x-3 gap-y-3.5 rounded-xl border border-amber-200 bg-amber-50/50 p-3 sm:gap-4">
-                  <Field label="שלב בתהליך" className="col-span-2 sm:col-span-1">
+                  <Field label={t('pipelineStageField')} className="col-span-2 sm:col-span-1">
                     <select className="input" value={data.pipeline_stage} onChange={(e) => patch({ pipeline_stage: e.target.value })}>
-                      <option value="">לא הוגדר</option>
+                      <option value="">{t('notDefined')}</option>
                       {(stageNames.includes(data.pipeline_stage) || !data.pipeline_stage ? stageNames : [data.pipeline_stage, ...stageNames]).map((s) => (
                         <option key={s} value={s}>
                           {s}
@@ -309,7 +311,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                       ))}
                     </select>
                   </Field>
-                  <Field label="תאריך צעד הבא" className="col-span-2 sm:col-span-1">
+                  <Field label={t('nextStepDateField')} className="col-span-2 sm:col-span-1">
                     <input
                       type="date"
                       className="input"
@@ -319,19 +321,19 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                       }
                     />
                   </Field>
-                  <Field label="הצעד הבא" className="col-span-2">
-                    <input className="input" dir="auto" enterKeyHint="next" value={data.next_step} onChange={(e) => patch({ next_step: e.target.value })} placeholder="לדוגמה: להציג את המערכת בישיבת המחלקה" />
+                  <Field label={t('nextStep')} className="col-span-2">
+                    <input className="input" dir="auto" enterKeyHint="next" value={data.next_step} onChange={(e) => patch({ next_step: e.target.value })} placeholder={t('nextStepFormPlaceholder')} />
                   </Field>
                 </div>
               )}
 
-              <Field label="קצב קשר רצוי עם הרופא" className="col-span-2 sm:col-span-1">
+              <Field label={t('desiredContactCadenceField')} className="col-span-2 sm:col-span-1">
                 <select
                   className="input"
                   value={data.contact_cadence_days ?? ''}
                   onChange={(e) => patch({ contact_cadence_days: e.target.value ? Number(e.target.value) : null })}
                 >
-                  <option value="">ללא (לא נעקב)</option>
+                  <option value="">{t('noCadenceTracked')}</option>
                   {data.contact_cadence_days && !(data.contact_cadence_days in CADENCE_LABELS) && <option value={data.contact_cadence_days}>{cadenceLabel(data.contact_cadence_days)}</option>}
                   {Object.entries(CADENCE_LABELS).map(([days, label]) => (
                     <option key={days} value={days}>
@@ -344,8 +346,8 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
               <Field
                 label={
                   data.status === 'potential'
-                    ? 'הערות מעקב (התהליך מול הרופא)'
-                    : 'הערות מעקב'
+                    ? t('trackingNotesWithProcess')
+                    : t('trackingNotes')
                 }
                 className="col-span-2"
               >
@@ -353,17 +355,17 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   className="input min-h-20"
                   value={data.tracking_notes}
                   onChange={(e) => patch({ tracking_notes: e.target.value })}
-                  placeholder="איפה עומד התהליך, מה הצעד הבא…"
+                  placeholder={t('trackingNotesPlaceholder')}
                 />
               </Field>
-              <Field label="הערות כלליות" className="col-span-2">
+              <Field label={t('generalNotesField')} className="col-span-2">
                 <textarea
                   className="input min-h-20"
                   value={data.notes}
                   onChange={(e) => patch({ notes: e.target.value })}
                 />
               </Field>
-              <Field label="חברות" className="col-span-2">
+              <Field label={t('companiesField')} className="col-span-2">
                 <MultiSelectChips
                   options={companies.data ?? []}
                   selected={data.companyIds}
@@ -371,7 +373,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   labelOf={(c) => c.name}
                 />
               </Field>
-              <Field label="רובוטיקה בשימוש" className="col-span-2">
+              <Field label={t('roboticsUsedField')} className="col-span-2">
                 <MultiSelectChips
                   options={roboticSystems.data ?? []}
                   selected={data.roboticSystemIds}
@@ -384,11 +386,11 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
 
           <TabPanel id="hospitals">
             <p className="text-sm text-slate-600">
-              לרופא יכולים להיות מספר בתי חולים (למשל ציבורי ופרטי).
+              {t('multipleHospitalsHint')}
             </p>
             <div className="space-y-3">
               {data.hospitals.length === 0 && (
-                <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">עוד לא נבחר בית חולים</p>
+                <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">{t('noHospitalChosenYet')}</p>
               )}
               {data.hospitals.map((h, i) => {
                 const sector = availableHospitals.find((o) => o.id === h.hospital_id)?.sector
@@ -396,7 +398,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                   <div key={i} className="grid gap-2.5 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
                     <select
                       className="input"
-                      aria-label={`בית חולים ${i + 1}`}
+                      aria-label={t('hospitalN', { n: i + 1 })}
                       value={h.hospital_id}
                       onChange={(e) => {
                         const next = [...data.hospitals]
@@ -404,7 +406,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                         patch({ hospitals: next })
                       }}
                     >
-                      <option value="">בחר בית חולים…</option>
+                      <option value="">{t('chooseHospitalPlaceholder')}</option>
                       {availableHospitals
                         .filter(
                           (opt) =>
@@ -420,9 +422,9 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                     </select>
                     <input
                       className="input"
-                      aria-label={`תפקיד בבית חולים ${i + 1}`}
+                      aria-label={t('roleAtHospitalN', { n: i + 1 })}
                       autoComplete="off"
-                      placeholder="תפקיד בבית החולים"
+                      placeholder={t('roleAtHospitalPlaceholder')}
                       value={h.role_at_hospital}
                       onChange={(e) => {
                         const next = [...data.hospitals]
@@ -431,9 +433,9 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                       }}
                     />
                     <div className="space-y-1.5 rounded-lg bg-slate-50 p-2">
-                      <p className="text-xs font-medium text-slate-600">ימי מרפאה בבית החולים</p>
+                      <p className="text-xs font-medium text-slate-600">{t('clinicDaysAtHospital')}</p>
                       <DayPicker
-                        label={`ימי מרפאה בבית חולים ${i + 1}`}
+                        label={t('clinicDaysAtHospitalN', { n: i + 1 })}
                         value={h.clinic_days}
                         onChange={(days) => {
                           const next = [...data.hospitals]
@@ -445,8 +447,8 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                         <div className="grid gap-1.5 sm:grid-cols-2">
                           <input
                             className="input"
-                            aria-label={`שעות המרפאה בבית חולים ${i + 1}`}
-                            placeholder="שעות (לדוגמה 8:00–13:00)"
+                            aria-label={t('clinicHoursAtHospitalN', { n: i + 1 })}
+                            placeholder={t('clinicHoursPlaceholder')}
                             value={h.clinic_hours}
                             onChange={(e) => {
                               const next = [...data.hospitals]
@@ -457,8 +459,8 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                           <input
                             className="input"
                             dir="auto"
-                            aria-label={`הערה על המרפאה בבית חולים ${i + 1}`}
-                            placeholder="הערה (לדוגמה: מרפאת ברך)"
+                            aria-label={t('clinicNoteAtHospitalN', { n: i + 1 })}
+                            placeholder={t('clinicNotePlaceholder')}
                             value={h.clinic_note}
                             onChange={(e) => {
                               const next = [...data.hospitals]
@@ -480,15 +482,15 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                               ? 'border-sky-200 bg-sky-50 text-sky-700'
                               : 'border-slate-200 bg-slate-50 text-slate-500')
                         }
-                        title="נקבע לפי בית החולים — ניתן לשינוי בהגדרות"
+                        title={t('sectorSetByHospitalHint')}
                       >
-                        {sector ? (SECTOR_LABELS[sector] ?? sector) : 'ציבורי / פרטי'}
+                        {sector ? (SECTOR_LABELS[sector] ?? sector) : t('publicOrPrivate')}
                       </span>
                       <button
                         type="button"
                         className="btn-ghost !px-2 text-red-600"
-                        aria-label={`הסר את בית חולים ${i + 1}`}
-                        title="הסר"
+                        aria-label={t('removeHospitalN', { n: i + 1 })}
+                        title={t('remove')}
                         onClick={() =>
                           patch({
                             hospitals: data.hospitals.filter((_, x) => x !== i),
@@ -496,7 +498,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                         }
                       >
                         <Trash2 size={16} />
-                        <span className="text-sm sm:hidden">הסר</span>
+                        <span className="text-sm sm:hidden">{t('remove')}</span>
                       </button>
                     </div>
                   </div>
@@ -515,21 +517,21 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
                 }
               >
                 <Plus size={16} />
-                הוסף בית חולים
+                {t('addHospital')}
               </button>
             </div>
           </TabPanel>
 
           <TabPanel id="procedures">
             <p className="text-sm text-slate-600">
-              סמן את ההליכים שהרופא מבצע. כמויות מקרים שנתיות ותכנון טרום־ניתוחי (העדפות מנתח, גישה וציוד לכל הליך) נערכים בכרטיס הרופא לאחר השמירה.
+              {t('procedureTabHint')}
             </p>
             <div className="space-y-2">
               {procedureGroups(procedures.data ?? []).map(({ parent, children }) => {
                 const row = (p: { id: string; name: string; is_mako?: boolean }, indent: boolean) => (
                   <label
                     key={p.id}
-                    className={`flex min-h-[40px] items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50${indent ? ' mr-4' : ''}`}
+                    className={`flex min-h-[40px] items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50${indent ? ' me-4' : ''}`}
                   >
                     <input type="checkbox" className="h-5 w-5 shrink-0" checked={data.procedureIds.includes(p.id)} onChange={() => toggleProcedure(p.id)} />
                     {p.name}
@@ -548,7 +550,7 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
             </div>
             <button type="button" className="btn-ghost mt-2 text-brand-700 max-sm:w-full" onClick={() => setRequesting(true)}>
               <Plus size={16} />
-              ההליך לא ברשימה? בקש הליך חדש
+              {t('procedureNotInListRequest')}
             </button>
           </TabPanel>
         </Tabs>
@@ -561,10 +563,10 @@ export function DoctorFormModal({ open, onClose, doctor }: Props) {
 
         <div className="mt-5 flex justify-end gap-2 border-t border-slate-200 pt-4">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button type="submit" className="btn-primary max-sm:flex-1" disabled={saving}>
-            {saving ? 'שומר…' : 'שמירה'}
+            {saving ? t('saving') : t('save')}
           </button>
         </div>
       </form>

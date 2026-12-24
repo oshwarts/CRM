@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '../lib/utils'
 
 /* ---------------- Modal ---------------- */
@@ -85,6 +86,7 @@ export function Modal({
   children: ReactNode
   size?: 'md' | 'lg' | 'xl'
 }) {
+  const { t } = useTranslation('common')
   const titleId = useId()
   const box = useRef<HTMLDivElement>(null)
   useDialog(open, onClose, box)
@@ -108,7 +110,7 @@ export function Modal({
       >
         <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-2xl border-b border-slate-200 bg-white px-5 py-4 max-sm:rounded-none">
           <h2 id={titleId} className="text-lg font-semibold text-slate-800">{title}</h2>
-          <button className="btn-ghost !px-2" onClick={onClose} aria-label="סגור">
+          <button className="btn-ghost !px-2" onClick={onClose} aria-label={t('close')}>
             <X size={18} />
           </button>
         </div>
@@ -222,9 +224,10 @@ export function TabPanel({ id, children }: { id: string; children: ReactNode }) 
 
 /** while data loads: grey placeholder lines in the shape of a list (or a spinner with a text when a label is given) */
 export function Spinner({ label }: { label?: string }) {
+  const { t } = useTranslation('common')
   if (label === undefined)
     return (
-      <div className="animate-pulse space-y-3 p-4" role="status" aria-label="טוען">
+      <div className="animate-pulse space-y-3 p-4" role="status" aria-label={t('loading')}>
         <div className="h-5 w-2/5 rounded-lg bg-slate-200/80" />
         <div className="h-4 w-4/5 rounded-lg bg-slate-200/60" />
         <div className="h-4 w-3/5 rounded-lg bg-slate-200/60" />
@@ -258,6 +261,7 @@ export function EmptyState({
 }
 
 export function ErrorState({ error }: { error: unknown }) {
+  const { t } = useTranslation('common')
   const real =
     error instanceof Error
       ? error.message
@@ -268,14 +272,14 @@ export function ErrorState({ error }: { error: unknown }) {
   const offline = /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(real)
   return (
     <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-      <p>{offline ? 'אין חיבור לשרת כרגע. בדוק את הרשת ונסה שוב — מה שכבר נטען נשמר במכשיר.' : 'שגיאה בטעינת הנתונים. אם זה חוזר, רענן את האפליקציה כדי לקבל את הגרסה האחרונה.'}</p>
+      <p>{offline ? t('noServerConnectionHint') : t('dataLoadErrorHint')}</p>
       {real && !offline && (
         <p dir="auto" className="text-xs text-red-500">
           {real}
         </p>
       )}
       <button className="btn-secondary" onClick={() => window.location.reload()}>
-        רענן את האפליקציה
+        {t('refreshApp')}
       </button>
     </div>
   )
@@ -341,6 +345,7 @@ export function MultiSelectChips<T extends { id: string }>({
   onToggle: (id: string) => void
   labelOf: (o: T) => string
 }) {
+  const { t } = useTranslation('common')
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((o) => {
@@ -363,7 +368,7 @@ export function MultiSelectChips<T extends { id: string }>({
         )
       })}
       {options.length === 0 && (
-        <span className="text-sm text-slate-400">אין פריטים — הוסף בהגדרות</span>
+        <span className="text-sm text-slate-400">{t('noItemsAddInSettings')}</span>
       )}
     </div>
   )
@@ -372,7 +377,7 @@ export function MultiSelectChips<T extends { id: string }>({
 export function ConfirmButton({
   onConfirm,
   children,
-  message = 'למחוק? הפעולה אינה הפיכה.',
+  message,
   className = 'btn-danger',
   label,
 }: {
@@ -380,18 +385,19 @@ export function ConfirmButton({
   children: ReactNode
   message?: string
   className?: string
-  /** the name for screen readers; by default "מחיקה" when the button holds only an icon */
+  /** the name for screen readers; by default a generic "delete" when the button holds only an icon */
   label?: string
 }) {
+  const { t } = useTranslation('common')
   const iconOnly = Children.toArray(children).every((c) => typeof c !== 'string' && typeof c !== 'number')
   return (
     <button
       type="button"
       className={className}
-      aria-label={label ?? (iconOnly ? 'מחיקה' : undefined)}
-      title={label ?? (iconOnly ? 'מחיקה' : undefined)}
+      aria-label={label ?? (iconOnly ? t('delete') : undefined)}
+      title={label ?? (iconOnly ? t('delete') : undefined)}
       onClick={() => {
-        if (window.confirm(message)) onConfirm()
+        if (window.confirm(message ?? t('confirmDeleteGeneric'))) onConfirm()
       }}
     >
       {children}

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { QuickDates } from './QuickDates'
 import { Link } from 'react-router-dom'
 import { Mail, Plus, Trash2, UserPlus } from 'lucide-react'
@@ -101,6 +102,7 @@ function DoctorPicker({
   selected: string[]
   onToggle: (id: string) => void
 }) {
+  const { t: tr } = useTranslation('meetings')
   const [q, setQ] = useState('')
   const words = normalizeHe(q).split(' ').filter(Boolean)
   const short = options.length <= 12
@@ -114,16 +116,16 @@ function DoctorPicker({
         <input
           type="search"
           className="input"
-          placeholder="הקלד שם רופא כדי להוסיף"
-          aria-label="חיפוש רופא להוספה"
+          placeholder={tr('formTypeDoctorNameToAdd')}
+          aria-label={tr('formSearchDoctorToAddAria')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
       )}
       <MultiSelectChips options={[...chosen, ...shown]} selected={selected} onToggle={onToggle} labelOf={(o) => o.label} />
-      {found.length > shown.length && <p className="text-xs text-slate-600">יש עוד {found.length - shown.length} — המשך להקליד כדי לצמצם.</p>}
-      {!short && !words.length && chosen.length === 0 && <p className="text-xs text-slate-600">לא נבחרו רופאים.</p>}
-      {!short && words.length > 0 && found.length === 0 && <p className="text-xs text-slate-600">לא נמצא רופא בשם הזה.</p>}
+      {found.length > shown.length && <p className="text-xs text-slate-600">{tr('formMoreResultsKeepTyping', { count: found.length - shown.length })}</p>}
+      {!short && !words.length && chosen.length === 0 && <p className="text-xs text-slate-600">{tr('formNoDoctorsSelected')}</p>}
+      {!short && words.length > 0 && found.length === 0 && <p className="text-xs text-slate-600">{tr('formNoDoctorFoundByName')}</p>}
     </div>
   )
 }
@@ -137,6 +139,7 @@ export function MeetingFormModal({
   defaultDate,
   defaultTime,
 }: Props) {
+  const { t: tr } = useTranslation('meetings')
   const isEdit = !!meeting
   const { user } = useAuth()
   const agents = useAgents()
@@ -175,7 +178,7 @@ export function MeetingFormModal({
   const subjectRef = useRef<HTMLInputElement>(null)
   const dirty = JSON.stringify(data) !== opened.current
   function close() {
-    if (dirty && !window.confirm('לסגור בלי לשמור? מה שהזנת יאבד.')) return
+    if (dirty && !window.confirm(tr('formConfirmCloseWithoutSaving'))) return
     onClose()
   }
 
@@ -209,10 +212,10 @@ export function MeetingFormModal({
       const clean = { ...data, subject: data.subject.trim(), location: data.location.trim() }
       if (isEdit) await updateMeeting.mutateAsync(clean)
       else await createMeeting.mutateAsync(clean)
-      toast(isEdit ? 'הפגישה עודכנה' : 'הפגישה נוספה')
+      toast(isEdit ? tr('formMeetingUpdated') : tr('formMeetingAdded'))
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : 'שמירה נכשלה')
+      setError(err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : tr('formSaveFailed'))
     } finally {
       submitting.current = false
     }
@@ -225,7 +228,7 @@ export function MeetingFormModal({
     <Modal
       open={open}
       onClose={close}
-      title={isEdit ? 'עריכת פגישה' : 'הוספת פגישה חדשה'}
+      title={isEdit ? tr('formEditMeeting') : tr('formAddNewMeeting')}
       size="xl"
     >
       <form
@@ -237,35 +240,35 @@ export function MeetingFormModal({
       >
       <Tabs value={tab} onChange={setTab}>
         <TabList>
-          <Tab id="general">פרטים כלליים</Tab>
+          <Tab id="general">{tr('formGeneralDetails')}</Tab>
           <Tab id="doctors">
-            משתתפים
+            {tr('formParticipants')}
             {data.doctorIds.length + data.agentIds.length + data.contactIds.length > 0 &&
               ` (${data.doctorIds.length + data.agentIds.length + data.contactIds.length})`}
           </Tab>
-          <Tab id="content">תוכן הפגישה</Tab>
+          <Tab id="content">{tr('formMeetingContent')}</Tab>
         </TabList>
 
         <TabPanel id="general">
           <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4">
             <Field
-              label="נושא הפגישה"
+              label={tr('formMeetingSubject')}
               className="col-span-2"
-              error={triedSave && !data.subject.trim() ? 'יש להזין נושא לפגישה' : undefined}
+              error={triedSave && !data.subject.trim() ? tr('formSubjectRequired') : undefined}
             >
               <input
                 ref={subjectRef}
                 className="input"
                 value={data.subject}
                 onChange={(e) => patch({ subject: e.target.value })}
-                placeholder="הזן נושא הפגישה"
+                placeholder={tr('formEnterMeetingSubject')}
                 enterKeyHint="done"
                 autoComplete="off"
                 required
                 aria-invalid={triedSave && !data.subject.trim()}
               />
             </Field>
-            <Field label="תאריך" className="col-span-2 min-w-0 sm:col-span-1">
+            <Field label={tr('formDate')} className="col-span-2 min-w-0 sm:col-span-1">
               <input
                 type="date"
                 className="input"
@@ -274,7 +277,7 @@ export function MeetingFormModal({
               />
               <QuickDates value={data.meeting_date} onPick={(iso) => patch({ meeting_date: iso })} />
             </Field>
-            <Field label="שעה" className="col-span-2 min-w-0 sm:col-span-1">
+            <Field label={tr('formTime')} className="col-span-2 min-w-0 sm:col-span-1">
               <input
                 type="time"
                 className="input"
@@ -282,7 +285,7 @@ export function MeetingFormModal({
                 onChange={(e) => patch({ meeting_time: e.target.value || null })}
               />
             </Field>
-            <Field label="בית חולים" className="col-span-2">
+            <Field label={tr('hospital')} className="col-span-2">
               <select
                 className="input"
                 value={data.hospitalId ?? ''}
@@ -295,7 +298,7 @@ export function MeetingFormModal({
                   patch({ hospitalId: id, contactIds: keep })
                 }}
               >
-                <option value="">— ללא / מחוץ לבית חולים —</option>
+                <option value="">{tr('formNoneOutsideHospital')}</option>
                 {(hospitals.data ?? []).map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.name}
@@ -304,7 +307,7 @@ export function MeetingFormModal({
                 ))}
               </select>
             </Field>
-            <Field label="סטטוס" className="col-span-2 sm:col-span-1">
+            <Field label={tr('formStatus')} className="col-span-2 sm:col-span-1">
               <select
                 className="input"
                 value={data.status}
@@ -317,7 +320,7 @@ export function MeetingFormModal({
                 ))}
               </select>
             </Field>
-            <Field label="סוכן אחראי" className="col-span-2 sm:col-span-1">
+            <Field label={tr('formResponsibleAgent')} className="col-span-2 sm:col-span-1">
               <select
                 className="input"
                 value={data.responsible_agent_id ?? ''}
@@ -325,7 +328,7 @@ export function MeetingFormModal({
                   patch({ responsible_agent_id: e.target.value || null })
                 }
               >
-                <option value="">— ללא —</option>
+                <option value="">{tr('formNone')}</option>
                 {(agents.data ?? []).map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.full_name || a.email}
@@ -333,17 +336,17 @@ export function MeetingFormModal({
                 ))}
               </select>
             </Field>
-            <Field label="מיקום (אופציונלי)" className="col-span-2">
+            <Field label={tr('formLocationOptional')} className="col-span-2">
               <input
                 className="input"
                 value={data.location}
                 onChange={(e) => patch({ location: e.target.value })}
-                placeholder="מיקום הפגישה"
+                placeholder={tr('formMeetingLocation')}
                 autoComplete="off"
               />
             </Field>
 
-            <Field label="תאריך מעקב הבא (אופציונלי)" className="col-span-2">
+            <Field label={tr('formNextFollowupDateOptional')} className="col-span-2">
               <input
                 type="date"
                 className="input sm:max-w-48"
@@ -354,13 +357,13 @@ export function MeetingFormModal({
               />
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 <button type="button" className={chipBtn} onClick={() => patch({ next_followup_date: plusDaysISO(7) })}>
-                  בעוד שבוע
+                  {tr('inAWeek')}
                 </button>
                 <button type="button" className={chipBtn} onClick={() => patch({ next_followup_date: plusDaysISO(14) })}>
-                  בעוד שבועיים
+                  {tr('inTwoWeeks')}
                 </button>
                 <button type="button" className={chipBtn} onClick={() => patch({ next_followup_date: plusDaysISO(30) })}>
-                  בעוד חודש
+                  {tr('formInAMonth')}
                 </button>
                 {data.next_followup_date && (
                   <button
@@ -368,7 +371,7 @@ export function MeetingFormModal({
                     className="rounded-full px-3 py-1 text-xs text-slate-600 hover:bg-slate-100 max-sm:!min-h-10"
                     onClick={() => patch({ next_followup_date: null })}
                   >
-                    נקה
+                    {tr('formClear')}
                   </button>
                 )}
               </div>
@@ -377,7 +380,7 @@ export function MeetingFormModal({
         </TabPanel>
 
         <TabPanel id="doctors">
-          <Field label="רופאים משתתפים">
+          <Field label={tr('formParticipatingDoctors')}>
             <DoctorPicker
               options={(doctors.data ?? []).map((d) => ({
                 id: d.id,
@@ -394,15 +397,15 @@ export function MeetingFormModal({
               }}
             />
             <button type="button" className="btn-secondary mt-2" onClick={() => setNewDoctor({ name: '' })}>
-              <UserPlus size={16} aria-hidden /> רופא חדש שלא ברשימה
+              <UserPlus size={16} aria-hidden /> {tr('formNewDoctorNotInList')}
             </button>
           </Field>
           {hint}
-          <Field label="סוכנים ומנהלים משתתפים">
+          <Field label={tr('formParticipatingAgentsAndManagers')}>
             <MultiSelectChips
               options={(agents.data ?? []).map((a) => ({
                 id: a.id,
-                label: `${a.full_name || a.email}${a.role === 'admin' ? ' (מנהל)' : ''}`,
+                label: `${a.full_name || a.email}${a.role === 'admin' ? ` (${tr('managerParen')})` : ''}`,
               }))}
               selected={data.agentIds}
               onToggle={(id) =>
@@ -415,7 +418,7 @@ export function MeetingFormModal({
               labelOf={(o) => o.label}
             />
           </Field>
-          <Field label="אנשי קשר משתתפים (של בית החולים)">
+          <Field label={tr('formParticipatingContacts')}>
             {data.hospitalId ? (
               hospitalContacts.length ? (
                 <MultiSelectChips
@@ -432,24 +435,24 @@ export function MeetingFormModal({
                 />
               ) : (
                 <p className="text-sm text-slate-600">
-                  אין אנשי קשר לבית החולים הזה. אפשר להוסיף בהגדרות ← אנשי קשר (למשל רכש או מכון דימות).
+                  {tr('formNoContactsForHospital')}
                 </p>
               )
             ) : (
               <p className="text-sm text-slate-600">
-                בחר בית חולים ב
+                {tr('formChooseHospitalIn')}
                 <button type="button" className="font-medium text-brand-700 underline" onClick={() => setTab('general')}>
-                  פרטים כלליים
+                  {tr('formGeneralDetails')}
                 </button>{' '}
-                כדי לבחור אנשי קשר.
+                {tr('formToChooseContacts')}
               </p>
             )}
           </Field>
-          <Field label="משתתפים נוספים (טקסט חופשי)">
+          <Field label={tr('formAdditionalParticipantsFreeText')}>
             <textarea
               className="input min-h-16"
               dir="auto"
-              placeholder="שמות של מי שאינו במערכת — למשל: ד״ר כהן (מנתח אורח), נציג חברה אחרת…"
+              placeholder={tr('formAdditionalParticipantsPlaceholder')}
               value={data.extraParticipants}
               onChange={(e) => patch({ extraParticipants: e.target.value })}
             />
@@ -457,7 +460,7 @@ export function MeetingFormModal({
         </TabPanel>
 
         <TabPanel id="content">
-          <Field label="סיכום הפגישה">
+          <Field label={tr('formMeetingSummary')}>
             <textarea
               className="input min-h-28"
               dir="auto"
@@ -466,7 +469,7 @@ export function MeetingFormModal({
             />
           </Field>
           {hint}
-          <Field label="החלטות">
+          <Field label={tr('decisionsAria')}>
             <textarea
               className="input min-h-20"
               dir="auto"
@@ -474,14 +477,14 @@ export function MeetingFormModal({
               onChange={(e) => patch({ decisions: e.target.value })}
             />
           </Field>
-          <Field label="פעילות מתחרים (אם עלתה בפגישה)">
+          <Field label={tr('formCompetitorActivityIfMentioned')}>
             <select
               className="input mb-2"
-              aria-label="איזה מתחרה"
+              aria-label={tr('formWhichCompetitor')}
               value={data.competitorId === undefined ? linkedCompetitor : (data.competitorId ?? '')}
               onChange={(e) => patch({ competitorId: e.target.value || null })}
             >
-              <option value="">איזה מתחרה? (לא חובה)</option>
+              <option value="">{tr('formWhichCompetitorOptional')}</option>
               {(competitors.data ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -491,12 +494,12 @@ export function MeetingFormModal({
             <textarea
               className="input min-h-16"
               dir="auto"
-              placeholder="מי מתחרה, מה הוא מציע, באיזה תנאים…"
+              placeholder={tr('formCompetitorNotesPlaceholder')}
               value={data.competitor_notes}
               onChange={(e) => patch({ competitor_notes: e.target.value })}
             />
           </Field>
-          <Field label="משימות להמשך">
+          <Field label={tr('followupTasksAria')}>
             <div className="space-y-2">
               {data.tasks.map((t, i) => (
                 <div key={t.id ?? `new-${i}`} className="rounded-xl border border-slate-200 bg-slate-50/60 p-2">
@@ -504,15 +507,15 @@ export function MeetingFormModal({
                     <input
                       type="checkbox"
                       className="h-7 w-7 shrink-0"
-                      aria-label={`משימה ${i + 1} בוצעה`}
+                      aria-label={tr('formTaskNDone', { n: i + 1 })}
                       checked={t.is_done}
                       onChange={(e) => patchTask(i, { is_done: e.target.checked })}
                     />
                     <input
                       className="input min-w-0 flex-1"
                       dir="auto"
-                      placeholder="תיאור המשימה"
-                      aria-label={`תיאור משימה ${i + 1}`}
+                      placeholder={tr('formTaskDescription')}
+                      aria-label={tr('formTaskNDescription', { n: i + 1 })}
                       aria-invalid={triedSave && i === badTask}
                       autoFocus={focusTask === i}
                       enterKeyHint="next"
@@ -531,8 +534,8 @@ export function MeetingFormModal({
                     <button
                       type="button"
                       className="btn-ghost !min-h-10 !px-2 text-red-600"
-                      aria-label={`הסרת משימה ${i + 1}`}
-                      title="הסרת משימה"
+                      aria-label={tr('formRemoveTaskN', { n: i + 1 })}
+                      title={tr('formRemoveTask')}
                       onClick={() => patch({ tasks: data.tasks.filter((_, x) => x !== i) })}
                     >
                       <Trash2 size={16} />
@@ -540,11 +543,11 @@ export function MeetingFormModal({
                   </div>
                   {triedSave && i === badTask && (
                     <p role="alert" className="mt-1 ps-9 text-xs font-medium text-red-600">
-                      יש להזין תיאור למשימה או להסיר אותה
+                      {tr('formTaskDescriptionOrRemove')}
                     </p>
                   )}
                   <label className="mt-1.5 flex items-center gap-2 ps-9 text-xs text-slate-600">
-                    <span className="shrink-0">תאריך יעד</span>
+                    <span className="shrink-0">{tr('dueDate')}</span>
                     <input
                       type="date"
                       className="input min-w-0 flex-1 sm:max-w-44"
@@ -565,7 +568,7 @@ export function MeetingFormModal({
                 }}
               >
                 <Plus size={16} />
-                הוסף משימה
+                {tr('formAddTask')}
               </button>
             </div>
           </Field>
@@ -576,9 +579,9 @@ export function MeetingFormModal({
         <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
           <Link to={`/meetings/${meeting.id}?mail=1`} className="inline-flex min-h-10 items-center gap-1 font-medium text-brand-700 hover:underline">
             <Mail size={14} />
-            שלח סיכום במייל
+            {tr('formSendSummaryByEmail')}
           </Link>
-          (שמור קודם את השינויים)
+          {tr('formSaveChangesFirst')}
         </p>
       )}
 
@@ -590,10 +593,10 @@ export function MeetingFormModal({
 
       <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
         <button type="button" className="btn-secondary max-sm:flex-1" onClick={close}>
-          ביטול
+          {tr('cancelButton')}
         </button>
         <button type="submit" className="btn-primary max-sm:flex-[2]" disabled={saving}>
-          {saving ? 'שומר…' : 'שמירה'}
+          {saving ? tr('saving') : tr('saveButton')}
         </button>
       </div>
       </form>

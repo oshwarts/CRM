@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Mail, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
 import {
   useContacts,
@@ -32,6 +33,7 @@ export function ContactsSection({
   hospitalId?: string
   doctorId?: string
 }) {
+  const { t } = useTranslation('doctors')
   const contacts = useContacts()
   const upsert = useUpsertContact()
   const del = useDeleteContact()
@@ -51,7 +53,7 @@ export function ContactsSection({
   async function save() {
     if (!draft || busy.current) return
     const name = draft.name.trim()
-    if (!name) return setNameError('הזן שם לאיש הקשר')
+    if (!name) return setNameError(t('enterContactName'))
     busy.current = true
     try {
       await upsert.mutateAsync({
@@ -77,14 +79,12 @@ export function ContactsSection({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 basis-48 text-sm text-slate-500">
-          {hospitalId
-            ? 'עובדי בית החולים: מזכירת רופא, אחות ראשית, אחים בחדרי ניתוח, מכון דימות, רכש…'
-            : 'אנשי קשר של הרופא — בדרך כלל המזכירה שלו'}
+          {hospitalId ? t('hospitalContactsHint') : t('doctorContactsHint')}
         </p>
         {!draft && (
           <button type="button" className="btn-secondary" onClick={() => change(emptyFor(doctorId))}>
             <Plus size={16} />
-            איש קשר
+            {t('contact')}
           </button>
         )}
       </div>
@@ -92,7 +92,7 @@ export function ContactsSection({
       {contacts.isLoading && <Spinner />}
       {contacts.error && !contacts.data && <ErrorState error={contacts.error} />}
       {list.length === 0 && !draft && !contacts.isLoading && !contacts.error && (
-        <EmptyState title="אין אנשי קשר" hint="הוסף איש קשר בכפתור 'איש קשר' למעלה" />
+        <EmptyState title={t('noContacts')} hint={t('addContactHint')} />
       )}
 
       {list.map((c) =>
@@ -149,6 +149,7 @@ function ContactCard({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const { t } = useTranslation('doctors')
   return (
     <div className="card space-y-2 p-3 sm:p-4">
       <div className="flex items-start justify-between gap-2">
@@ -157,10 +158,10 @@ function ContactCard({
           {c.role && <p dir="auto" className="break-words text-xs text-slate-500">{c.role}</p>}
         </div>
         <div className="flex shrink-0 gap-1">
-          <button type="button" className="btn-ghost !px-2.5" aria-label={`עריכת ${c.name}`} onClick={onEdit}>
+          <button type="button" className="btn-ghost !px-2.5" aria-label={t('editContact', { name: c.name })} onClick={onEdit}>
             <Pencil size={16} />
           </button>
-          <ConfirmButton className="btn-ghost !px-2.5 text-red-600" label={`מחיקת ${c.name}`} message={`למחוק את איש הקשר "${c.name}"? הפעולה אינה הפיכה.`} onConfirm={onDelete}>
+          <ConfirmButton className="btn-ghost !px-2.5 text-red-600" label={t('deleteContact', { name: c.name })} message={t('confirmDeleteContact', { name: c.name })} onConfirm={onDelete}>
             <Trash2 size={16} />
           </ConfirmButton>
         </div>
@@ -173,8 +174,8 @@ function ContactCard({
             </a>
           )}
           {c.office_phone && (
-            <a href={telHref(c.office_phone)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-brand-50 px-3 text-brand-700" dir="ltr" title="טלפון במשרד">
-              <Phone size={14} /> {c.office_phone} <span className="text-xs text-slate-500">(משרד)</span>
+            <a href={telHref(c.office_phone)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-brand-50 px-3 text-brand-700" dir="ltr" title={t('officePhoneTitle')}>
+              <Phone size={14} /> {c.office_phone} <span className="text-xs text-slate-500">({t('officePhone')})</span>
             </a>
           )}
           {c.email && (
@@ -204,6 +205,7 @@ function ContactForm({
   saving: boolean
   nameError: string
 }) {
+  const { t } = useTranslation('doctors')
   return (
     <form
       noValidate
@@ -217,7 +219,7 @@ function ContactForm({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="שם" error={nameError}>
+        <Field label={t('nameField')} error={nameError}>
           <input
             className="input"
             dir="auto"
@@ -227,11 +229,11 @@ function ContactForm({
             onChange={(e) => onChange({ ...draft, name: e.target.value })}
           />
         </Field>
-        <Field label="תפקיד">
+        <Field label={t('roleField')}>
           <input
             className="input"
             dir="auto"
-            list="contact-roles" placeholder="בחר מהרשימה או כתוב תפקיד חופשי"
+            list="contact-roles" placeholder={t('roleOrFreeTextPlaceholder')}
             value={draft.role}
             onChange={(e) => onChange({ ...draft, role: e.target.value })}
           />
@@ -253,40 +255,40 @@ function ContactForm({
             }
           />
         </div>
-        <Field label="טלפון">
+        <Field label={t('phoneField')}>
           <input
             dir="ltr"
             type="tel"
             inputMode="tel"
             autoComplete="off"
-            className="input text-right"
+            className="input text-end"
             value={draft.phone}
             onChange={(e) => onChange({ ...draft, phone: e.target.value })}
           />
         </Field>
-        <Field label="טלפון נוסף במשרד">
+        <Field label={t('additionalOfficePhoneField')}>
           <input
             dir="ltr"
             type="tel"
             inputMode="tel"
             autoComplete="off"
-            className="input text-right"
+            className="input text-end"
             value={draft.office_phone}
             onChange={(e) => onChange({ ...draft, office_phone: e.target.value })}
           />
         </Field>
-        <Field label="אימייל">
+        <Field label={t('emailField')}>
           <input
             dir="ltr"
             type="email"
             inputMode="email"
             autoComplete="off"
-            className="input text-right"
+            className="input text-end"
             value={draft.email}
             onChange={(e) => onChange({ ...draft, email: e.target.value })}
           />
         </Field>
-        <Field label="הערות" className="sm:col-span-2">
+        <Field label={t('notes')} className="sm:col-span-2">
           <input
             className="input"
             dir="auto"
@@ -297,10 +299,10 @@ function ContactForm({
       </div>
       <StickyActions>
         <button type="button" className="btn-secondary flex-1 sm:flex-none" onClick={onCancel}>
-          ביטול
+          {t('cancel')}
         </button>
         <button type="submit" className="btn-primary flex-1 sm:flex-none" disabled={saving}>
-          שמירה
+          {t('save')}
         </button>
       </StickyActions>
     </form>

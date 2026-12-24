@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addMonths, endOfMonth, format, startOfMonth } from 'date-fns'
 import { AlertTriangle, CalendarCheck, Download, ScanLine, Stethoscope, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useDoctors, useMeetings, usePatientScans, useTasks } from '../lib/api'
 import { usePipelineStages } from '../lib/pipeline'
 import { classNames, csvCell, formatDate, todayISO } from '../lib/utils'
@@ -44,6 +45,7 @@ function download(filename: string, headers: string[], rows: (string | number)[]
 
 /** sales activity of the team: visits, doctors reached, MAKO surgeries, the funnel of potential doctors, who needs attention */
 export function SalesReports() {
+  const { t } = useTranslation('reports')
   const meetings = useMeetings()
   const scans = usePatientScans()
   const doctors = useDoctors()
@@ -124,22 +126,22 @@ export function SalesReports() {
   }, [meetings.data, scans.data, doctors.data, tasks.data, monthsBack, stageNames])
 
   if ([meetings, scans, doctors].some((q) => q.isLoading)) return <Spinner />
-  if (!meetings.data && !doctors.data) return <EmptyState title="אין נתונים להצגה" />
+  if (!meetings.data && !doctors.data) return <EmptyState title={t('noDataToShow')} />
 
   const maxMeet = Math.max(1, ...model.perMonth.map((m) => m.meetings))
   const maxSurg = Math.max(1, ...model.perMonth.map((m) => m.surgeries))
   const maxFunnel = Math.max(1, ...model.funnel.map((f) => f.count), model.noStage)
-  const t = model.totals
+  const totals = model.totals
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-xs text-slate-500">ביקורים = פגישות שסומנו כבוצעו</p>
+        <p className="min-w-0 text-xs text-slate-500">{t('visitsAreHeldMeetings')}</p>
         <div className="flex shrink-0 items-center gap-2">
-          <select className="input !w-auto" value={monthsBack} onChange={(e) => setMonthsBack(Number(e.target.value))} aria-label="תקופה">
+          <select className="input !w-auto" value={monthsBack} onChange={(e) => setMonthsBack(Number(e.target.value))} aria-label={t('period')}>
             {MONTHS_OPTIONS.map((n) => (
               <option key={n} value={n}>
-                {n} חודשים
+                {t('nMonths', { n })}
               </option>
             ))}
           </select>
@@ -147,8 +149,8 @@ export function SalesReports() {
             className="btn-secondary"
             onClick={() => {
               download(
-                `דוח-פעילות-חודשי.csv`,
-                ['חודש', 'פגישות שהתקיימו', 'רופאים שנפגשו', 'ניתוחי MAKO', 'משימות שהושלמו'],
+                `${t('monthlyActivityReportFilename')}.csv`,
+                [t('month'), t('meetingsHeld'), t('doctorsMet'), t('makoSurgeries'), t('tasksCompleted')],
                 model.perMonth.map((m) => [m.label, m.meetings, m.doctors, m.surgeries, m.tasks]),
               )
             }}
@@ -160,24 +162,24 @@ export function SalesReports() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Kpi icon={<CalendarCheck size={20} />} value={t.meetings} label="פגישות שהתקיימו" />
-        <Kpi icon={<Stethoscope size={20} />} value={t.doctorsMet} label="רופאים שנפגשו" />
-        <Kpi icon={<ScanLine size={20} />} value={t.surgeries} label="ניתוחי MAKO שבוצעו" />
-        <Kpi icon={<Users size={20} />} value={t.potential} label="רופאים פוטנציאליים" />
-        <div className="col-span-2 md:col-span-1"><Kpi icon={<AlertTriangle size={20} />} value={t.notMet} label="רופאים בלי פגישה בתקופה" warn /></div>
+        <Kpi icon={<CalendarCheck size={20} />} value={totals.meetings} label={t('meetingsHeld')} />
+        <Kpi icon={<Stethoscope size={20} />} value={totals.doctorsMet} label={t('doctorsMet')} />
+        <Kpi icon={<ScanLine size={20} />} value={totals.surgeries} label={t('makoSurgeriesPerformed')} />
+        <Kpi icon={<Users size={20} />} value={totals.potential} label={t('potentialDoctors')} />
+        <div className="col-span-2 md:col-span-1"><Kpi icon={<AlertTriangle size={20} />} value={totals.notMet} label={t('doctorsNoMeetingInPeriod')} warn /></div>
       </div>
 
       <section className="card p-4">
-        <h2 className="mb-3 text-base font-semibold text-brand-800">לפי חודש</h2>
-        <div tabIndex={0} aria-label="טבלת פעילות לפי חודש" className="overflow-x-auto">
+        <h2 className="mb-3 text-base font-semibold text-brand-800">{t('byMonth')}</h2>
+        <div tabIndex={0} aria-label={t('activityByMonthTableAria')} className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs text-slate-500">
-                <th className="px-1 py-2 text-right font-medium">חודש</th>
-                <th className="px-1 py-2 text-right font-medium">פגישות</th>
-                <th className="px-1 py-2 text-center font-medium">רופאים</th>
-                <th className="px-1 py-2 text-right font-medium">ניתוחים</th>
-                <th className="px-1 py-2 text-center font-medium">משימות</th>
+                <th className="px-1 py-2 text-end font-medium">{t('month')}</th>
+                <th className="px-1 py-2 text-end font-medium">{t('meetings')}</th>
+                <th className="px-1 py-2 text-center font-medium">{t('doctors')}</th>
+                <th className="px-1 py-2 text-end font-medium">{t('surgeries')}</th>
+                <th className="px-1 py-2 text-center font-medium">{t('tasks')}</th>
               </tr>
             </thead>
             <tbody>
@@ -207,9 +209,10 @@ export function SalesReports() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card p-4">
-          <h2 className="mb-1 text-base font-semibold text-brand-800">משפך הרופאים הפוטנציאליים</h2>
+          <h2 className="mb-1 text-base font-semibold text-brand-800">{t('prospectFunnel')}</h2>
           <p className="mb-3 text-xs text-slate-500">
-            {t.potential} פוטנציאליים · {t.clients} לקוחות{model.stuck > 0 ? ` · ${model.stuck} עם "הצעד הבא" שעבר` : ''}
+            {t('potentialAndClientsSummary', { potential: totals.potential, clients: totals.clients })}
+            {model.stuck > 0 ? ` · ${t('withOverdueNextStep', { count: model.stuck })}` : ''}
           </p>
           <ul className="space-y-2">
             {model.funnel.map((f) => (
@@ -221,7 +224,7 @@ export function SalesReports() {
             ))}
             {model.noStage > 0 && (
               <li className="flex items-center gap-2 text-sm">
-                <span className="w-36 shrink-0 text-slate-400">ללא שלב</span>
+                <span className="w-36 shrink-0 text-slate-400">{t('noStage')}</span>
                 <Bar value={model.noStage} max={maxFunnel} tone="bg-slate-300" />
                 <span className="w-6 text-center font-semibold text-slate-500">{model.noStage}</span>
               </li>
@@ -231,24 +234,24 @@ export function SalesReports() {
 
         <section className="card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-brand-800">לפי בית חולים</h2>
+            <h2 className="text-base font-semibold text-brand-800">{t('byHospital')}</h2>
             <button
               className="btn-ghost !px-2 text-xs"
-              onClick={() => download('דוח-בתי-חולים.csv', ['בית חולים', 'פגישות', 'ניתוחי MAKO'], model.hospitals.map((h) => [h.name, h.meetings, h.surgeries]))}
+              onClick={() => download(`${t('hospitalsReportFilename')}.csv`, [t('hospital'), t('meetings'), t('makoSurgeries')], model.hospitals.map((h) => [h.name, h.meetings, h.surgeries]))}
             >
               <Download size={14} /> CSV
             </button>
           </div>
           {model.hospitals.length === 0 ? (
-            <p className="text-sm text-slate-400">אין פעילות בתקופה.</p>
+            <p className="text-sm text-slate-400">{t('noActivityInPeriod')}</p>
           ) : (
             <div className="max-h-80 overflow-y-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="p-2 text-right font-medium">בית חולים</th>
-                    <th className="p-2 text-center font-medium">פגישות</th>
-                    <th className="p-2 text-center font-medium">ניתוחים</th>
+                    <th className="p-2 text-end font-medium">{t('hospital')}</th>
+                    <th className="p-2 text-center font-medium">{t('meetings')}</th>
+                    <th className="p-2 text-center font-medium">{t('surgeries')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -267,10 +270,10 @@ export function SalesReports() {
       </div>
 
       <section className="card p-4">
-        <h2 className="mb-1 text-base font-semibold text-brand-800">רופאים שלא נפגשנו איתם מעל 60 יום</h2>
-        <p className="mb-3 text-xs text-slate-500">לפי פגישות שסומנו כבוצעו. {model.attention.length} רופאים.</p>
+        <h2 className="mb-1 text-base font-semibold text-brand-800">{t('doctorsNotMetOver60Days')}</h2>
+        <p className="mb-3 text-xs text-slate-500">{t('basedOnHeldMeetingsCount', { count: model.attention.length })}</p>
         {model.attention.length === 0 ? (
-          <p className="text-sm text-slate-400">כל הרופאים בקשר שוטף.</p>
+          <p className="text-sm text-slate-400">{t('allDoctorsInRegularContact')}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {model.attention.slice(0, 20).map(({ d, last }) => (
@@ -282,13 +285,13 @@ export function SalesReports() {
                     </span>
                     <span className="block truncate text-xs text-slate-500">{d.doctor_hospitals.map((h) => h.hospital?.name).filter(Boolean).join(', ') || '—'}</span>
                   </span>
-                  <span className="chip shrink-0 border-amber-200 bg-amber-50 text-amber-700">{last ? `פגישה אחרונה ${formatDate(last)}` : 'אין פגישה מתועדת'}</span>
+                  <span className="chip shrink-0 border-amber-200 bg-amber-50 text-amber-700">{last ? t('lastMeetingOn', { date: formatDate(last) }) : t('noMeetingLogged')}</span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
-        {model.attention.length > 20 && <p className="mt-2 text-xs text-slate-400">מוצגים 20 הראשונים (הוותיקים ביותר).</p>}
+        {model.attention.length > 20 && <p className="mt-2 text-xs text-slate-400">{t('showingFirst20Oldest')}</p>}
       </section>
     </div>
   )

@@ -1,5 +1,6 @@
 import { SettingsLink } from './SettingsLink'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import {
   useDeleteDoctorEquipment,
@@ -18,6 +19,7 @@ export function EquipmentPlanEditor({
   doctorId: string
   procedures: { id: string; name: string }[]
 }) {
+  const { t } = useTranslation('settings')
   const equipment = useDoctorEquipment(doctorId)
   const catalog = useEquipmentItems()
   const upsert = useUpsertDoctorEquipment(doctorId)
@@ -40,21 +42,19 @@ export function EquipmentPlanEditor({
   if (procedures.length === 0)
     return (
       <EmptyState
-        title="בחר תחילה הליכים"
-        hint="הוסף הליכים בעריכת פרטי הרופא כדי להגדיר את הציוד הנדרש לכל אחד"
+        title={t('chooseProceduresFirst')}
+        hint={t('chooseProceduresFirstHint')}
       />
     )
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-500">
-        לכל הליך – רשימת הציוד הנדרש. סמן "לפי כמות" לפריטים שכמותם גדלה עם מספר הניתוחים (שתלים, חד־פעמי); בלי הסימון הפריט הוא בכמות קבועה (מגש מכשירים).
-      </p>
+      <p className="text-sm text-slate-500">{t('equipmentPlanDescription')}</p>
 
       {catalog.data && catalog.data.length === 0 && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
-          קטלוג הציוד ריק.{' '}
-          <SettingsLink className="font-medium underline">הוסף פריטים בהגדרות → ציוד</SettingsLink>
+          {t('equipmentCatalogEmpty')}{' '}
+          <SettingsLink className="font-medium underline">{t('addItemsInEquipmentSettings')}</SettingsLink>
         </p>
       )}
 
@@ -109,6 +109,7 @@ function ProcedureEquipment({
   onDelete: (id: string) => void
   onView: (item: EquipmentItemWithCompany) => void
 }) {
+  const { t } = useTranslation('settings')
   const [toAdd, setToAdd] = useState('')
   const usedItemIds = rows.map((r) => r.item_id)
   const available = catalog.filter((c) => !usedItemIds.includes(c.id))
@@ -118,7 +119,7 @@ function ProcedureEquipment({
       <h2 className="mb-2 break-words font-semibold text-slate-800">{procedure.name}</h2>
 
       {rows.length === 0 ? (
-        <p className="mb-2 text-sm text-slate-500">לא הוגדר ציוד להליך זה</p>
+        <p className="mb-2 text-sm text-slate-500">{t('noEquipmentDefinedForProcedure')}</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {rows.map((r) => (
@@ -126,7 +127,7 @@ function ProcedureEquipment({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1 text-sm">
                   {r.item ? (
-                    <button type="button" className="min-h-[40px] break-words text-right font-medium text-slate-800 hover:text-brand-600 hover:underline" onClick={() => onView(r.item as EquipmentItemWithCompany)}>
+                    <button type="button" className="min-h-[40px] break-words text-end font-medium text-slate-800 hover:text-brand-600 hover:underline" onClick={() => onView(r.item as EquipmentItemWithCompany)}>
                       {r.item.name}
                     </button>
                   ) : null}
@@ -134,7 +135,7 @@ function ProcedureEquipment({
                     {[
                       r.item?.catalog_number,
                       r.item?.company?.name,
-                      r.item && r.item.parts?.length > 0 ? (r.item.parts.length === 1 ? 'מק״ט אחד' : `${r.item.parts.length} מק״טים`) : r.item && itemImages(r.item).length > 0 ? 'יש תמונה' : '',
+                      r.item && r.item.parts?.length > 0 ? (r.item.parts.length === 1 ? t('oneCatalogNo') : t('catalogNosCount', { count: r.item.parts.length })) : r.item && itemImages(r.item).length > 0 ? t('hasImage') : '',
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -142,8 +143,8 @@ function ProcedureEquipment({
                 </div>
                 <ConfirmButton
                   className="btn-ghost shrink-0 !px-2.5 text-red-600"
-                  label={`הסרת ${r.item?.name ?? 'הפריט'} מהתוכנית`}
-                  message={`להסיר את "${r.item?.name ?? 'הפריט'}" מתוכנית הציוד של ההליך "${procedure.name}"?`}
+                  label={t('removeFromPlan', { name: r.item?.name ?? t('theItem') })}
+                  message={t('removeFromPlanConfirm', { name: r.item?.name ?? t('theItem'), procedure: procedure.name })}
                   onConfirm={() => onDelete(r.id)}
                 >
                   <Trash2 size={16} />
@@ -151,7 +152,7 @@ function ProcedureEquipment({
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <label className="flex items-center gap-2 text-sm text-slate-600">
-                  כמות לניתוח
+                  {t('qtyPerCase')}
                   <input
                     key={`${r.id}-${r.qty_per_case}`}
                     type="number"
@@ -193,7 +194,7 @@ function ProcedureEquipment({
                       })
                     }
                   />
-                  לפי כמות
+                  {t('scalesWithCases')}
                 </label>
               </div>
             </li>
@@ -204,11 +205,11 @@ function ProcedureEquipment({
       <div className="mt-2 flex gap-2">
         <select
           className="input min-w-0 flex-1"
-          aria-label={`הוספת פריט להליך ${procedure.name}`}
+          aria-label={t('addItemToProcedure', { name: procedure.name })}
           value={toAdd}
           onChange={(e) => setToAdd(e.target.value)}
         >
-          <option value="">הוסף פריט מהקטלוג…</option>
+          <option value="">{t('addItemFromCatalog')}</option>
           {available.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -225,7 +226,7 @@ function ProcedureEquipment({
           }}
         >
           <Plus size={16} />
-          הוסף
+          {t('add')}
         </button>
       </div>
     </section>

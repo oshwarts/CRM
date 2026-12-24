@@ -23,6 +23,7 @@ import { BrandLogo } from './BrandLogo'
 import { GlobalSearch } from './GlobalSearch'
 import { QuickCreate } from './QuickCreate'
 import { ThemeToggle } from './ThemeToggle'
+import { LanguageToggle } from './LanguageToggle'
 import { usePendingSignups, useTasks } from '../lib/api'
 import { useActivityState } from '../lib/activityApi'
 import { NAV } from '../lib/navItems'
@@ -35,6 +36,8 @@ import { useErrorLog } from '../lib/errorLog'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useIdleLogout } from '../lib/idleLogout'
 import { useThemeSync } from '../lib/theme'
+import { useLangSync } from '../lib/lang'
+import { useTranslation } from 'react-i18next'
 import { useDialog } from './ui'
 
 
@@ -44,7 +47,7 @@ const TABS = ['/', '/doctors', '/tasks', '/schedule']
 // scroll position of each visited page, so that going back returns to the same place
 const scrollOf = new Map<string, number>()
 
-const VERSION = 'v178 · מצב דמו: חשבון הדגמה למנהלים עם היקף מלא, מבודד בנפרד מהדגמת ה-MBA'
+const VERSION = 'v179 · תמיכה דו-לשונית: עברית/אנגלית עם מיתוג כיווניות (RTL/LTR) מלא'
 
 // a failure of the shell itself (not of one screen) also ends in a message with a way out, never in a blank page
 export function Layout() {
@@ -77,6 +80,8 @@ function Shell() {
   useLiveUpdates(!!user)
   useErrorLog(VERSION, !!user)
   useThemeSync()
+  useLangSync()
+  const { t } = useTranslation(['nav', 'common'])
   // the app has been running for a while, so the "reload once for a new version" guards are cleared: the next deploy may reload again
   useEffect(() => {
     const t = setTimeout(() => {
@@ -185,13 +190,14 @@ function Shell() {
             <Lightbulb size={14} aria-hidden /> הצעה לשיפור המערכת
           </button>
           <DeveloperSwitcher />
+          <LanguageToggle />
           <ThemeToggle />
           <p className="text-center text-[10px] text-slate-500">{VERSION}</p>
         </div>
       )}
       <div className="flex items-center gap-1">
         <button
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1.5 py-1 text-right hover:bg-slate-100"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1.5 py-1 text-end hover:bg-slate-100"
           title="עריכת פרופיל"
           onClick={() => {
             setDrawer(false)
@@ -215,7 +221,7 @@ function Shell() {
           onClick={() => setAccountOpen((v) => !v)}
         >
           <SlidersHorizontal size={18} />
-          {isDeveloper && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" />}
+          {isDeveloper && <span className="absolute end-1 top-1 h-2 w-2 rounded-full bg-amber-500" />}
         </button>
         <button className="btn-ghost !px-2" aria-label="התנתקות" title="התנתקות" onClick={handleSignOut}>
           <LogOut size={18} />
@@ -241,9 +247,9 @@ function Shell() {
     return (
       <NavLink key={to} to={to} end={end} className={navLinkClass}>
         <Icon size={18} aria-hidden />
-        {label}
+        {t(`nav:${label}`)}
         {badge && (
-          <span className={classNames('mr-auto rounded-full px-2 py-0.5 text-xs font-semibold text-white', badge.cls)} title={badge.title} aria-label={`${badge.title}: ${badge.n}`}>
+          <span className={classNames('me-auto rounded-full px-2 py-0.5 text-xs font-semibold text-white', badge.cls)} title={badge.title} aria-label={`${badge.title}: ${badge.n}`}>
             {badge.n}
           </span>
         )}
@@ -311,19 +317,19 @@ function Shell() {
       onClick={() => setSearching(true)}
     >
       <Search size={16} />
-      <span className="flex-1 text-right">חיפוש…</span>
+      <span className="flex-1 text-end">חיפוש…</span>
       <kbd className="hidden rounded border border-slate-300 bg-white px-1.5 text-[11px] text-slate-500 md:inline">Ctrl K</kbd>
     </button>
   )
 
   return (
     <div className="flex min-h-full" style={impersonating ? ({ '--banner': '2.5rem' } as React.CSSProperties) : undefined}>
-      <a href="#main-content" className="sr-only z-[100] rounded-lg bg-white text-sm font-medium text-brand-700 shadow-pop focus:not-sr-only focus:fixed focus:right-3 focus:top-3 focus:px-4 focus:py-2">
+      <a href="#main-content" className="sr-only z-[100] rounded-lg bg-white text-sm font-medium text-brand-700 shadow-pop focus:not-sr-only focus:fixed focus:end-3 focus:top-3 focus:px-4 focus:py-2">
         דלג לתוכן הראשי
       </a>
       <DeveloperBar />
       {/* desktop sidebar */}
-      <aside className="sticky top-[var(--banner,0px)] hidden h-[calc(100dvh-var(--banner,0px))] w-64 flex-col border-l border-brand-100 bg-white md:flex">
+      <aside className="sticky top-[var(--banner,0px)] hidden h-[calc(100dvh-var(--banner,0px))] w-64 flex-col border-s border-brand-100 bg-white md:flex">
         <div className="px-5 pb-3 pt-5">{brand}</div>
         <div className="space-y-2 px-3 pb-3">
           {searchButton}
@@ -356,7 +362,7 @@ function Shell() {
       {drawer && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setDrawer(false)} />
-          <aside ref={drawerBox} role="dialog" aria-modal="true" aria-label="תפריט" tabIndex={-1} className="absolute bottom-0 right-0 top-[var(--banner,0px)] flex w-72 max-w-[85%] flex-col bg-white pt-[env(safe-area-inset-top)] shadow-xl outline-none">
+          <aside ref={drawerBox} role="dialog" aria-modal="true" aria-label="תפריט" tabIndex={-1} className="absolute bottom-0 end-0 top-[var(--banner,0px)] flex w-72 max-w-[85%] flex-col bg-white pt-[env(safe-area-inset-top)] shadow-xl outline-none">
             <div className="flex items-center justify-between px-4 py-4">
               {brand}
               <button className="btn-ghost !px-2" onClick={() => setDrawer(false)} aria-label="סגור את התפריט">
@@ -419,8 +425,8 @@ function Shell() {
                   className={({ isActive }) => classNames('relative flex flex-col items-center gap-0.5 py-2 text-xs font-medium', isActive ? 'text-brand-600' : 'text-slate-500')}
                 >
                   <Icon size={22} />
-                  {n.short}
-                  {to === '/tasks' && overdue > 0 && <span className="absolute right-[calc(50%-1.6rem)] top-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-white">{overdue}</span>}
+                  {t(`nav:${n.short}`)}
+                  {to === '/tasks' && overdue > 0 && <span className="absolute end-[calc(50%-1.6rem)] top-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-white">{overdue}</span>}
                 </NavLink>
               )
             })()

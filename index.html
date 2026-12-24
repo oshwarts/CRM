@@ -11,6 +11,11 @@
         if (z === 'compact' || z === 'large') document.documentElement.setAttribute('data-size', z)
         var t = localStorage.getItem('ami.theme') || 'system'
         if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
+        var l = localStorage.getItem('ami.lang')
+        if (l === 'en') {
+          document.documentElement.setAttribute('lang', 'en')
+          document.documentElement.setAttribute('dir', 'ltr')
+        }
       } catch (e) {}
     </script>
     <link rel="manifest" href="/manifest.webmanifest" />

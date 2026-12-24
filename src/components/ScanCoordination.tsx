@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Building2, ExternalLink, Mail, MessageCircle, Pencil, Phone, UserRound } from 'lucide-react'
 import { useAppSetting, useContacts, useHospitals } from '../lib/api'
 import { useSetHospitalCommercial } from '../lib/hospitalStats'
 import { AMI_SECRETARY_KEY, isPrivate, looksLikeEmail, parseSecretary, scanRoute, telHref, whatsappHref, type ScanRoute } from '../lib/scanCoordination'
-import { SECTOR_LABELS } from '../lib/types'
 import { classNames } from '../lib/utils'
 import { Field } from './ui'
 
@@ -19,6 +19,7 @@ function useRoute(hospitalId: string | undefined) {
 
 /** a person to approach: the name and one-tap call / e-mail */
 function Person({ name, role, phone, email }: { name: string; role?: string; phone: string; email: string }) {
+  const { t } = useTranslation('scans')
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-slate-800">
@@ -29,7 +30,7 @@ function Person({ name, role, phone, email }: { name: string; role?: string; pho
         </span>
       </span>
       {phone && (
-        <a href={telHref(phone)} className={classNames(pill, 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')} aria-label={`התקשר ל${name || 'איש הקשר'}`}>
+        <a href={telHref(phone)} className={classNames(pill, 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')} aria-label={t('coordination.callAria', { name: name || t('coordination.theContact') })}>
           <Phone size={14} aria-hidden /> <span dir="ltr">{phone}</span>
         </a>
       )}
@@ -43,19 +44,20 @@ function Person({ name, role, phone, email }: { name: string; role?: string; pho
 }
 
 function RouteView({ r }: { r: ScanRoute }) {
+  const { t } = useTranslation('scans')
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-slate-700">{r.instruction}</p>
       {r.first && <Person {...r.first} />}
       {r.mode === 'private' && (
         <div className="space-y-1.5 rounded-xl bg-slate-50 p-2.5">
-          <p className="text-xs font-semibold text-slate-500">מזכירת אמי מתאמת מול בית החולים:</p>
+          <p className="text-xs font-semibold text-slate-500">{t('coordination.amiSecretaryCoordinates')}</p>
           {r.imaging.center && (
             <p className="flex items-center gap-1.5 text-sm text-slate-700">
               <Building2 size={15} className="shrink-0 text-slate-400" aria-hidden /> <span className="[overflow-wrap:anywhere]">{r.imaging.center}</span>
             </p>
           )}
-          {r.imaging.contact && <Person name={r.imaging.contact.name || 'איש קשר'} role={r.imaging.contact.role} phone={r.imaging.contact.phone} email="" />}
+          {r.imaging.contact && <Person name={r.imaging.contact.name || t('coordination.theContact')} role={r.imaging.contact.role} phone={r.imaging.contact.phone} email="" />}
           {r.imaging.email && (
             <a href={`mailto:${r.imaging.email}`} className={classNames(pill, 'border-brand-200 bg-white text-brand-700 hover:bg-brand-50')}>
               <Mail size={14} aria-hidden /> <span dir="ltr" className="max-w-[14rem] truncate">{r.imaging.email}</span>
@@ -64,16 +66,16 @@ function RouteView({ r }: { r: ScanRoute }) {
           {(r.imaging.whatsappName || r.imaging.whatsappUrl) &&
             (r.imaging.whatsappUrl ? (
               <a href={r.imaging.whatsappUrl} target="_blank" rel="noreferrer" className={classNames(pill, 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-50')}>
-                <MessageCircle size={14} aria-hidden /> {r.imaging.whatsappName || 'קבוצת וואטסאפ'} <ExternalLink size={12} aria-hidden />
+                <MessageCircle size={14} aria-hidden /> {r.imaging.whatsappName || t('coordination.whatsappGroup')} <ExternalLink size={12} aria-hidden />
               </a>
             ) : (
               <p className="flex items-center gap-1.5 text-sm text-slate-700">
-                <MessageCircle size={15} className="shrink-0 text-slate-400" aria-hidden /> קבוצת וואטסאפ: {r.imaging.whatsappName}
+                <MessageCircle size={15} className="shrink-0 text-slate-400" aria-hidden /> {t('coordination.whatsappGroupNamed', { name: r.imaging.whatsappName })}
               </p>
             ))}
         </div>
       )}
-      {r.hours && <p className="text-sm text-slate-600">שעות זמינות: <span dir="auto" className="font-medium">{r.hours}</span></p>}
+      {r.hours && <p className="text-sm text-slate-600">{t('coordination.availableHours')} <span dir="auto" className="font-medium">{r.hours}</span></p>}
       {r.notes && <p className="whitespace-pre-line text-sm text-slate-600 [overflow-wrap:anywhere]">{r.notes}</p>}
     </div>
   )
@@ -86,6 +88,7 @@ type Draft = { contact: string; phone: string; email: string; hours: string; not
  * the AMI secretary, who works with the imaging center (contact, e-mail, WhatsApp group). Saved on the hospital, so it shows on every scan of it.
  */
 export function ScanCoordination({ hospitalId }: { hospitalId: string }) {
+  const { t } = useTranslation('scans')
   const { hospital, contacts, route } = useRoute(hospitalId)
   const save = useSetHospitalCommercial()
   const [editing, setEditing] = useState(false)
@@ -119,8 +122,8 @@ export function ScanCoordination({ hospitalId }: { hospitalId: string }) {
 
   function submit() {
     if (!d) return
-    if (d.email.trim() && !looksLikeEmail(d.email)) return setError('כתובת המייל אינה תקינה')
-    if (d.waUrl.trim() && !whatsappHref(d.waUrl)) return setError('הקישור לקבוצה צריך להתחיל ב-https://chat.whatsapp.com/ (או https://wa.me/)')
+    if (d.email.trim() && !looksLikeEmail(d.email)) return setError(t('coordination.invalidEmail'))
+    if (d.waUrl.trim() && !whatsappHref(d.waUrl)) return setError(t('coordination.invalidWhatsappLink'))
     setError('')
     save.mutate(
       {
@@ -134,7 +137,7 @@ export function ScanCoordination({ hospitalId }: { hospitalId: string }) {
         scan_whatsapp_name: d.waName.trim(),
         scan_whatsapp_url: d.waUrl.trim(),
       },
-      { onSuccess: () => setEditing(false), onError: () => setError('השמירה נכשלה, נסה שוב') },
+      { onSuccess: () => setEditing(false), onError: () => setError(t('coordination.saveFailed')) },
     )
   }
 
@@ -149,66 +152,66 @@ export function ScanCoordination({ hospitalId }: { hospitalId: string }) {
   }
 
   return (
-    <section className="col-span-2 space-y-2 rounded-2xl border border-brand-100 bg-brand-50/40 p-3 sm:col-span-3" aria-label="תיאום תור לסריקה">
+    <section className="col-span-2 space-y-2 rounded-2xl border border-brand-100 bg-brand-50/40 p-3 sm:col-span-3" aria-label={t('coordination.sectionAria')}>
       <div className="flex items-center justify-between gap-2">
         <h4 className="flex items-center gap-2 text-sm font-semibold text-brand-800">
-          תיאום תור לסריקה
-          <span className={classNames('chip', priv ? 'border-violet-200 bg-violet-50 text-violet-700' : 'border-slate-200 bg-white text-slate-600')}>{SECTOR_LABELS[hospital.sector] ?? 'ציבורי'}</span>
+          {t('coordination.title')}
+          <span className={classNames('chip', priv ? 'border-violet-200 bg-violet-50 text-violet-700' : 'border-slate-200 bg-white text-slate-600')}>{hospital.sector === 'private' ? t('sector.private') : t('sector.public')}</span>
         </h4>
         {!editing && (
-          <button type="button" className="btn-ghost !px-2 text-brand-700" onClick={open} aria-label="עריכת פרטי התיאום">
+          <button type="button" className="btn-ghost !px-2 text-brand-700" onClick={open} aria-label={t('coordination.editAria')}>
             <Pencil size={16} aria-hidden />
-            <span className="text-sm">{route.empty ? 'הוסף' : 'עריכה'}</span>
+            <span className="text-sm">{route.empty ? t('common.add') : t('common.edit')}</span>
           </button>
         )}
       </div>
 
-      {!editing && (route.empty && !priv ? <p className="text-sm text-slate-500">עוד לא הוגדר מי מתאם סריקות בבית החולים. לחץ "הוסף" כדי לבחור את המזכירה.</p> : <RouteView r={route} />)}
+      {!editing && (route.empty && !priv ? <p className="text-sm text-slate-500">{t('coordination.notSetYet')}</p> : <RouteView r={route} />)}
 
       {editing && d && (
         <div className="space-y-3" onKeyDown={enter}>
           <p className="text-xs text-slate-500">
-            {priv ? 'בית חולים פרטי: הסוכן מעביר למזכירת אמי (מוגדרת פעם אחת בהגדרות). כאן — עם מי היא מתאמת בבית החולים.' : 'בית חולים ציבורי: הסוכן מתאם ישירות מול המזכירה.'}
+            {priv ? t('coordination.privateHint') : t('coordination.publicHint')}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={priv ? 'איש קשר במכון / בבית החולים' : 'מזכירה — איש קשר מהמערכת'} className="sm:col-span-2">
+            <Field label={priv ? t('coordination.instituteContactLabel') : t('coordination.secretaryContactLabel')} className="sm:col-span-2">
               <select className="input" value={d.contact} onChange={(e) => set({ contact: e.target.value })}>
                 <option value="">—</option>
                 {list.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                     {c.role ? ` · ${c.role}` : ''}
-                    {c.hospital_id === hospitalId ? '' : c.hospital_id ? ' (בית חולים אחר)' : ''}
+                    {c.hospital_id === hospitalId ? '' : c.hospital_id ? ` ${t('coordination.otherHospital')}` : ''}
                   </option>
                 ))}
               </select>
             </Field>
             {priv && (
-              <Field label="שם מכון הדימות" className="sm:col-span-2">
+              <Field label={t('coordination.imagingCenterNameLabel')} className="sm:col-span-2">
                 <input className="input" dir="auto" autoComplete="off" value={d.center} onChange={(e) => set({ center: e.target.value })} />
               </Field>
             )}
-            <Field label="טלפון לתיאום (אם שונה)">
+            <Field label={t('coordination.phoneLabel')}>
               <input className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="off" value={d.phone} onChange={(e) => set({ phone: e.target.value })} />
             </Field>
-            <Field label="מייל לתיאום">
+            <Field label={t('coordination.emailLabel')}>
               <input className="input" type="email" inputMode="email" dir="ltr" autoComplete="off" value={d.email} onChange={(e) => set({ email: e.target.value })} />
             </Field>
             {priv && (
               <>
-                <Field label="שם קבוצת הוואטסאפ">
+                <Field label={t('coordination.whatsappNameLabel')}>
                   <input className="input" dir="auto" autoComplete="off" value={d.waName} onChange={(e) => set({ waName: e.target.value })} />
                 </Field>
-                <Field label="קישור הזמנה לקבוצה">
+                <Field label={t('coordination.whatsappLinkLabel')}>
                   <input className="input" type="url" inputMode="url" dir="ltr" autoComplete="off" placeholder="https://chat.whatsapp.com/…" value={d.waUrl} onChange={(e) => set({ waUrl: e.target.value })} />
                 </Field>
               </>
             )}
-            <Field label="שעות זמינות" className="sm:col-span-2">
-              <input className="input" dir="auto" autoComplete="off" placeholder="למשל: א׳–ה׳ עד 15:00" value={d.hours} onChange={(e) => set({ hours: e.target.value })} />
+            <Field label={t('coordination.availableHoursLabel')} className="sm:col-span-2">
+              <input className="input" dir="auto" autoComplete="off" placeholder={t('coordination.availableHoursPlaceholder')} value={d.hours} onChange={(e) => set({ hours: e.target.value })} />
             </Field>
-            <Field label="הערות לתיאום" className="sm:col-span-2">
-              <textarea className="input min-h-[72px]" dir="auto" value={d.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="איך מתאמים, מה לשלוח, כמה זמן מראש" />
+            <Field label={t('coordination.notesLabel')} className="sm:col-span-2">
+              <textarea className="input min-h-[72px]" dir="auto" value={d.notes} onChange={(e) => set({ notes: e.target.value })} placeholder={t('coordination.notesPlaceholder')} />
             </Field>
           </div>
           {error && (
@@ -218,10 +221,10 @@ export function ScanCoordination({ hospitalId }: { hospitalId: string }) {
           )}
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>
-              ביטול
+              {t('common.cancel')}
             </button>
             <button type="button" className="btn-primary" disabled={save.isPending} onClick={submit}>
-              שמירה
+              {t('common.save')}
             </button>
           </div>
         </div>
@@ -232,12 +235,13 @@ export function ScanCoordination({ hospitalId }: { hospitalId: string }) {
 
 /** one short line for the scan lists: who to approach for this hospital */
 export function ScanContactLine({ hospitalId, className }: { hospitalId: string | undefined; className?: string }) {
+  const { t } = useTranslation('scans')
   const { route } = useRoute(hospitalId)
   const f = route?.first
   if (!route || !f) return null
   return (
-    <div className={className} title="למי לפנות לתיאום הסריקה">
-      {route.mode === 'private' ? 'תיאום דרך אמי' : 'תיאום'}: {f.name}
+    <div className={className} title={t('coordination.whoToContactTitle')}>
+      {route.mode === 'private' ? t('coordination.throughAmi') : t('coordination.coordination')}: {f.name}
       {f.phone && (
         <>
           {' · '}

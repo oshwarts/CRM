@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Lightbulb, Lock } from 'lucide-react'
 import { useClearAssignment, useHospitals, useNotifyAssignmentChange, useSaveAssignment } from '../lib/api'
+// SHIFT_LABELS/WORK_TYPE_LABELS/assignmentChangeMessage stay Hebrew-only: they are pure, unit-tested functions
+// shared with roster.test.ts asserting exact Hebrew output, out of scope for this i18n pass.
 import { assignmentChangeMessage, SHIFT_LABELS, WORK_TYPES, WORK_TYPE_LABELS, type AssignmentRow, type AvailabilityStatus, type RosterShift, type Suggestion } from '../lib/roster'
 import { formatDate } from '../lib/utils'
 import { Field, Modal } from './ui'
@@ -37,6 +40,7 @@ export function RosterAssignmentModal({
   meetingOptions: LinkOption[]
   onClose: () => void
 }) {
+  const { t } = useTranslation('roster')
   const hospitals = useHospitals()
   const save = useSaveAssignment()
   const clear = useClearAssignment()
@@ -76,12 +80,12 @@ export function RosterAssignmentModal({
         notifyIfClosed(next)
         onClose()
       },
-      onError: () => setError('השמירה נכשלה, נסה שוב'),
+      onError: () => setError(t('saveFailed')),
     })
   }
 
   return (
-    <Modal open onClose={onClose} title={`שיבוץ — ${agentName}`} size="md">
+    <Modal open onClose={onClose} title={t('assignmentModalTitlePlain', { name: agentName })} size="md">
       <div className="space-y-4">
         <p className="text-sm text-slate-500">
           {formatDate(date)} · {SHIFT_LABELS[shift]}
@@ -89,7 +93,7 @@ export function RosterAssignmentModal({
 
         {isClosed && (
           <p className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            <Lock size={13} aria-hidden /> השבוע הזה כבר נסגר ופורסם. שמירה כאן עדיין אפשרית, ותשלח עדכון אישי ל{agentName}.
+            <Lock size={13} aria-hidden /> {t('weekAlreadyClosedNote', { name: agentName })}
           </p>
         )}
 
@@ -97,7 +101,7 @@ export function RosterAssignmentModal({
           <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
             <AlertTriangle size={13} className="mt-px shrink-0" aria-hidden />
             <span>
-              דיווח אי-זמינות של {agentName} למשמרת זו{availability.reason ? ` (${availability.reason})` : ''}. אפשר לשבץ בכל זאת, אך כדאי לוודא קודם.
+              {t('unavailabilityReportedNote', { name: agentName, reason: availability.reason ? ` (${availability.reason})` : '' })}
             </span>
           </p>
         )}
@@ -105,7 +109,7 @@ export function RosterAssignmentModal({
         {suggestions.length > 0 && (
           <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
-              <Lightbulb size={13} aria-hidden /> הצעות המערכת
+              <Lightbulb size={13} aria-hidden /> {t('systemSuggestions')}
             </p>
             {suggestions.map((s) => (
               <button
@@ -115,14 +119,14 @@ export function RosterAssignmentModal({
                 onClick={() => pickSuggestion(s)}
               >
                 <span className="font-medium text-slate-800">{s.hospitalName}</span>
-                <span className="mr-2 text-xs text-slate-500">{s.reasons[0]}</span>
+                <span className="me-2 text-xs text-slate-500">{s.reasons[0]}</span>
               </button>
             ))}
           </div>
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="סוג עבודה">
+          <Field label={t('workType')}>
             <select className="input" value={workType} onChange={(e) => setWorkType(e.target.value as typeof workType)}>
               {WORK_TYPES.map((w) => (
                 <option key={w} value={w}>
@@ -131,7 +135,7 @@ export function RosterAssignmentModal({
               ))}
             </select>
           </Field>
-          <Field label="בית חולים">
+          <Field label={t('hospital')}>
             <select className="input" value={hospitalId} onChange={(e) => setHospitalId(e.target.value)} disabled={workType !== 'field'}>
               <option value="">—</option>
               {(hospitals.data ?? []).map((h) => (
@@ -142,11 +146,11 @@ export function RosterAssignmentModal({
             </select>
           </Field>
           {(taskOptions.length > 0 || meetingOptions.length > 0) && (
-            <Field label="קישור למשימה / פגישה של הסוכן ביום זה" className="sm:col-span-2">
+            <Field label={t('linkTaskOrMeeting')} className="sm:col-span-2">
               <select className="input" value={link} onChange={(e) => pickLink(e.target.value)}>
-                <option value="">— ללא קישור —</option>
+                <option value="">— {t('noLink')} —</option>
                 {meetingOptions.length > 0 && (
-                  <optgroup label="פגישות">
+                  <optgroup label={t('meetings')}>
                     {meetingOptions.map((o) => (
                       <option key={`meeting:${o.id}`} value={`meeting:${o.id}`}>
                         {o.label}
@@ -155,7 +159,7 @@ export function RosterAssignmentModal({
                   </optgroup>
                 )}
                 {taskOptions.length > 0 && (
-                  <optgroup label="משימות">
+                  <optgroup label={t('tasks')}>
                     {taskOptions.map((o) => (
                       <option key={`task:${o.id}`} value={`task:${o.id}`}>
                         {o.label}
@@ -166,10 +170,10 @@ export function RosterAssignmentModal({
               </select>
             </Field>
           )}
-          <Field label="אזור / מיקום (חופשי)" className="sm:col-span-2">
-            <input className="input" dir="auto" autoComplete="off" value={area} onChange={(e) => setArea(e.target.value)} placeholder="למשל: צפון, משרד תל אביב" />
+          <Field label={t('areaOrLocation')} className="sm:col-span-2">
+            <input className="input" dir="auto" autoComplete="off" value={area} onChange={(e) => setArea(e.target.value)} placeholder={t('areaPlaceholder')} />
           </Field>
-          <Field label="הערה" className="sm:col-span-2">
+          <Field label={t('note')} className="sm:col-span-2">
             <input className="input" dir="auto" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </div>
@@ -194,22 +198,22 @@ export function RosterAssignmentModal({
                       notifyIfClosed(null)
                       onClose()
                     },
-                    onError: () => setError('המחיקה נכשלה'),
+                    onError: () => setError(t('deleteFailed')),
                   },
                 )
               }
             >
-              מחיקת שיבוץ
+              {t('deleteAssignment')}
             </button>
           ) : (
             <span />
           )}
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              ביטול
+              {t('cancel')}
             </button>
             <button type="button" className="btn-primary" disabled={save.isPending} onClick={submit}>
-              {save.isPending ? 'שומר…' : 'שמירה'}
+              {save.isPending ? t('saving') : t('save')}
             </button>
           </div>
         </div>

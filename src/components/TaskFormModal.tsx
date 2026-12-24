@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useDraft } from '../lib/useDraft'
 import { QuickDates } from './QuickDates'
 import { SearchSelect } from './SearchSelect'
@@ -42,6 +43,7 @@ export function TaskFormModal({
   defaults?: Partial<TaskFormData>
   onClose: () => void
 }) {
+  const { t } = useTranslation('tasks')
   const { user, isAdmin } = useAuth()
   const agents = useAgents()
   const doctors = useDoctors()
@@ -104,7 +106,7 @@ export function TaskFormModal({
       draft.clear()
       onClose()
     } catch (e) {
-      setError(taskError(e, 'השמירה נכשלה'))
+      setError(taskError(e, t('saveFailed')))
     } finally {
       sending.current = false
     }
@@ -114,26 +116,26 @@ export function TaskFormModal({
     set({ subtasks: d.subtasks.map((s, k) => (k === i ? { ...s, ...p } : s)) })
 
   return (
-    <Modal open onClose={onClose} title={task ? 'עריכת משימה' : 'משימה חדשה'} size="lg">
+    <Modal open onClose={onClose} title={task ? t('editTask') : t('newTask')} size="lg">
       <div className="space-y-4">
-        <Field label="המשימה" error={triedSave && !d.description.trim() ? 'כתוב מה המשימה' : undefined}>
+        <Field label={t('theTask')} error={triedSave && !d.description.trim() ? t('writeWhatTheTaskIs') : undefined}>
           <textarea
             className="input min-h-20"
             dir="auto"
             ref={descRef}
-            placeholder="מה צריך לעשות?"
+            placeholder={t('whatNeedsToBeDone')}
             value={d.description}
             onChange={(e) => set({ description: e.target.value })}
           />
           <p className="mt-1 text-xs text-slate-500">
-            אפשר להכתיב במיקרופון. למשל "לשלוח הצעה לשוחט עד יום חמישי, דחוף" — המערכת תזהה תאריך, עדיפות, רופא ובית חולים.
+            {t('dictateHint')}
           </p>
         </Field>
         {draft.restored && (
           <p className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            שוחזרה טיוטה שלא נשמרה
+            {t('draftRestored')}
             <button type="button" className="font-medium underline" onClick={() => { setD(initialData); draft.clear() }}>
-              התחל מחדש
+              {t('startOver')}
             </button>
           </p>
         )}
@@ -152,20 +154,20 @@ export function TaskFormModal({
         />
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="תאריך יעד">
+          <Field label={t('dueDate')}>
             <input type="date" className="input" value={d.due_date ?? ''} onChange={(e) => set({ due_date: e.target.value || null })} />
             <QuickDates value={d.due_date} onPick={(iso) => set({ due_date: iso })} />
           </Field>
-          <Field label="עדיפות">
+          <Field label={t('priority')}>
             <select className="input" value={d.priority} onChange={(e) => set({ priority: e.target.value as TaskFormData['priority'] })}>
-              <option value="normal">רגילה</option>
-              <option value="urgent">דחוף</option>
+              <option value="normal">{t('normal')}</option>
+              <option value="urgent">{t('urgent')}</option>
             </select>
           </Field>
         </div>
 
-        <Field label="קטגוריה">
-          <div role="radiogroup" aria-label="קטגוריה" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+        <Field label={t('category')}>
+          <div role="radiogroup" aria-label={t('categoryAria')} className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
             {TASK_CATEGORIES.map((c) => {
               const Icon = CATEGORY_ICON[c]
               return (
@@ -188,7 +190,7 @@ export function TaskFormModal({
           </div>
         </Field>
 
-        <Field label="תזכורת בטלפון (אופציונלי)">
+        <Field label={t('phoneReminderOptional')}>
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="datetime-local"
@@ -198,7 +200,7 @@ export function TaskFormModal({
               onChange={(e) => set({ reminder_at: localInputToIso(e.target.value) })}
             />
             {d.reminder_at && (
-              <button type="button" className="btn-ghost !px-2 text-slate-500" onClick={() => set({ reminder_at: null })} aria-label="הסר תזכורת">
+              <button type="button" className="btn-ghost !px-2 text-slate-500" onClick={() => set({ reminder_at: null })} aria-label={t('removeReminder')}>
                 <X size={16} />
               </button>
             )}
@@ -207,24 +209,24 @@ export function TaskFormModal({
             <p className="mt-1.5 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
               {notif === 'unsupported' ? (
                 <>
-                  <BellOff size={13} aria-hidden /> הדפדפן הזה לא תומך בהתראות פוש
+                  <BellOff size={13} aria-hidden /> {t('pushUnsupported')}
                 </>
               ) : notif === 'denied' ? (
                 <>
-                  <BellOff size={13} aria-hidden /> ההתראות חסומות בדפדפן — יש לאשר אותן בהגדרות הדפדפן כדי שהתזכורת תקפוץ
+                  <BellOff size={13} aria-hidden /> {t('pushDenied')}
                 </>
               ) : notif === 'error' ? (
                 <>
-                  <BellOff size={13} aria-hidden /> ההפעלה לא הצליחה להישמר — נסה שוב
+                  <BellOff size={13} aria-hidden /> {t('pushEnableFailed')}
                   <button type="button" className="font-medium underline" onClick={turnOnNotifications}>
-                    נסה שוב
+                    {t('tryAgain')}
                   </button>
                 </>
               ) : (
                 <>
-                  <Bell size={13} aria-hidden /> כדי שהתזכורת תקפוץ בטלפון צריך להפעיל התראות למכשיר הזה
+                  <Bell size={13} aria-hidden /> {t('pushNeedsEnabling')}
                   <button type="button" className="font-medium underline" onClick={turnOnNotifications}>
-                    הפעלת התראות
+                    {t('enableNotifications')}
                   </button>
                 </>
               )}
@@ -232,59 +234,59 @@ export function TaskFormModal({
           )}
           {d.reminder_at && notif === 'subscribed' && (
             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-emerald-700">
-              <BellRing size={13} aria-hidden /> התראות פעילות במכשיר הזה
+              <BellRing size={13} aria-hidden /> {t('pushActive')}
             </p>
           )}
         </Field>
 
-        <button type="button" className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-brand-200 bg-white px-3 text-right text-sm font-medium text-brand-700 hover:bg-brand-50" onClick={() => setMore((m) => !m)} aria-expanded={more}>
-          <span>{more ? 'פחות פרטים' : 'עוד פרטים'}</span>
-          {!more && <span className="text-xs font-normal text-slate-500">רופא, בית חולים, חזרה, מתאם, שלבים</span>}
+        <button type="button" className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-brand-200 bg-white px-3 text-end text-sm font-medium text-brand-700 hover:bg-brand-50" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+          <span>{more ? t('lessDetails') : t('moreDetails')}</span>
+          {!more && <span className="text-xs font-normal text-slate-500">{t('moreDetailsHint')}</span>}
           {more ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
         {more && (
           <div className="space-y-4 rounded-2xl border border-brand-100 bg-brand-50/30 p-3">
         <div className="grid gap-3 sm:grid-cols-1">
-          <Field label="חוזרת">
+          <Field label={t('recurring')}>
             <select className="input" value={d.recurrence} onChange={(e) => set({ recurrence: e.target.value as TaskFormData['recurrence'] })}>
-              <option value="none">לא</option>
-              <option value="weekly">כל שבוע</option>
-              <option value="monthly">כל חודש</option>
+              <option value="none">{t('no')}</option>
+              <option value="weekly">{t('everyWeek')}</option>
+              <option value="monthly">{t('everyMonth')}</option>
             </select>
           </Field>
         </div>
         {d.recurrence !== 'none' && (
-          <p className="-mt-2 text-xs text-slate-500">אחרי סימון "בוצע" תיווצר אוטומטית המשימה הבאה (דורש תאריך יעד).</p>
+          <p className="-mt-2 text-xs text-slate-500">{t('recurrenceHint')}</p>
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="רופא (אופציונלי)">
+          <Field label={t('doctorOptional')}>
             <SearchSelect
               options={(doctors.data ?? []).map((x) => ({ id: x.id, label: `${x.title} ${x.name}`.trim(), hint: x.position }))}
               value={d.doctor_id}
               onChange={(id) => set({ doctor_id: id })}
-              placeholder="בחר רופא…"
+              placeholder={t('chooseDoctor')}
             />
           </Field>
-          <Field label="בית חולים (אופציונלי)">
-            <SearchSelect options={(hospitals.data ?? []).map((x) => ({ id: x.id, label: x.name }))} value={d.hospital_id} onChange={(id) => set({ hospital_id: id })} placeholder="בחר בית חולים…" />
+          <Field label={t('hospitalOptional')}>
+            <SearchSelect options={(hospitals.data ?? []).map((x) => ({ id: x.id, label: x.name }))} value={d.hospital_id} onChange={(id) => set({ hospital_id: id })} placeholder={t('chooseHospital')} />
           </Field>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="פרויקט (אופציונלי)">
+          <Field label={t('projectOptional')}>
             <SearchSelect
               options={(projects.data ?? []).map((p) => ({ id: p.id, label: p.name }))}
               value={d.project_id}
               onChange={(id) => set({ project_id: id, area_id: id === d.project_id ? d.area_id : null })}
-              placeholder="שייך לפרויקט…"
+              placeholder={t('attachToProject')}
             />
-            <p className="mt-1 text-xs text-slate-500">המשימה תמשיך להופיע גם כאן וגם בתוך הפרויקט.</p>
+            <p className="mt-1 text-xs text-slate-500">{t('taskShowsInProjectToo')}</p>
           </Field>
           {d.project_id && (
-            <Field label="אזור בפרויקט">
+            <Field label={t('areaInProject')}>
               <select className="input" value={d.area_id ?? ''} onChange={(e) => set({ area_id: e.target.value || null })}>
-                <option value="">ללא אזור</option>
+                <option value="">{t('noArea')}</option>
                 {(projects.data?.find((p) => p.id === d.project_id)?.areas ?? []).map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -296,12 +298,12 @@ export function TaskFormModal({
         </div>
 
         {isAdmin && (
-          <Field label="סוכן אחראי">
+          <Field label={t('responsibleAgent')}>
             <select className="input" value={d.assignee_id ?? ''} onChange={(e) => set({ assignee_id: e.target.value || null })}>
               {(agents.data ?? []).map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.full_name || a.email}
-                  {a.id === user?.id ? ' (אני)' : ''}
+                  {a.id === user?.id ? ` (${t('me')})` : ''}
                 </option>
               ))}
             </select>
@@ -310,27 +312,27 @@ export function TaskFormModal({
 
         <CoordinatorField contactId={d.coordinator_contact_id ?? null} text={d.coordinator_text ?? ''} onChange={set} />
 
-        <Field label="פרטים והערות (אופציונלי)">
+        <Field label={t('detailsAndNotesOptional')}>
           <textarea className="input min-h-16" dir="auto" value={d.notes} onChange={(e) => set({ notes: e.target.value })} />
         </Field>
 
         <div>
-          <span className="label">שלבים / תתי-משימות</span>
+          <span className="label">{t('stepsSubtasks')}</span>
           <ul className="space-y-2">
             {d.subtasks.map((s, i) => (
               <li key={s.id ?? i} className="flex flex-wrap items-center gap-2">
-                <input type="checkbox" className="h-6 w-6 shrink-0 accent-emerald-600" aria-label={`שלב ${i + 1} בוצע`} checked={s.is_done} onChange={(e) => setSub(i, { is_done: e.target.checked })} />
+                <input type="checkbox" className="h-6 w-6 shrink-0 accent-emerald-600" aria-label={t('stepNDone', { n: i + 1 })} checked={s.is_done} onChange={(e) => setSub(i, { is_done: e.target.checked })} />
                 <input
                   className="input min-w-0 flex-1 !py-1.5"
                   dir="auto"
                   value={s.text}
-                  aria-label={`שלב ${i + 1}`}
+                  aria-label={t('stepN', { n: i + 1 })}
                   enterKeyHint="next"
-                  placeholder="שלב"
+                  placeholder={t('step')}
                   onChange={(e) => setSub(i, { text: e.target.value })}
                 />
-                <input type="date" className="input !w-auto !py-1.5 text-sm" aria-label={`תאריך יעד לשלב ${i + 1}`} value={s.due_date ?? ''} onChange={(e) => setSub(i, { due_date: e.target.value || null })} />
-                <button type="button" className="btn-ghost !px-2 text-slate-500" onClick={() => set({ subtasks: d.subtasks.filter((_, k) => k !== i) })} aria-label="הסר שלב">
+                <input type="date" className="input !w-auto !py-1.5 text-sm" aria-label={t('stepNDueDate', { n: i + 1 })} value={s.due_date ?? ''} onChange={(e) => setSub(i, { due_date: e.target.value || null })} />
+                <button type="button" className="btn-ghost !px-2 text-slate-500" onClick={() => set({ subtasks: d.subtasks.filter((_, k) => k !== i) })} aria-label={t('removeStep')}>
                   <X size={16} />
                 </button>
               </li>
@@ -338,7 +340,7 @@ export function TaskFormModal({
           </ul>
           <button type="button" className="btn-ghost mt-2" onClick={() => set({ subtasks: [...d.subtasks, { text: '', is_done: false }] })}>
             <Plus size={16} />
-            הוסף שלב
+            {t('addStepButton')}
           </button>
         </div>
 
@@ -351,19 +353,22 @@ export function TaskFormModal({
           <div className="me-auto">
             {task && (
               <ConfirmButton
-                message={`למחוק את המשימה "${task.description.length > 40 ? `${task.description.slice(0, 40)}…` : task.description}"${task.subtasks.length ? ` ואת ${task.subtasks.length} השלבים שלה` : ''}? הפעולה אינה הפיכה.`}
-                onConfirm={() => del.mutate(task.id, { onSuccess: onClose, onError: (e) => setError(taskError(e, 'המחיקה נכשלה')) })}
+                message={t('confirmDeleteTask', {
+                  description: task.description.length > 40 ? `${task.description.slice(0, 40)}…` : task.description,
+                  subtasksNote: task.subtasks.length ? t('andItsSteps', { count: task.subtasks.length }) : '',
+                })}
+                onConfirm={() => del.mutate(task.id, { onSuccess: onClose, onError: (e) => setError(taskError(e, t('deleteFailed'))) })}
               >
-                מחיקה
+                {t('deleteButton')}
               </ConfirmButton>
             )}
           </div>
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              ביטול
+              {t('cancelButton')}
             </button>
             <button type="button" className="btn-primary" onClick={submit} disabled={save.isPending}>
-              {save.isPending ? 'שומר…' : 'שמירה'}
+              {save.isPending ? t('saving') : t('saveButton')}
             </button>
           </div>
         </div>

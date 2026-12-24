@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Bell, Building2, CalendarDays, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, Lightbulb, Lock, LockOpen, Pencil, Sparkles, Table2, UserCog, Users } from 'lucide-react'
 import {
   useAgents,
@@ -62,6 +63,7 @@ const DOT: Record<ReturnType<typeof dayAvailability>, string> = {
 
 /** A weekly roster: every agent reports when they can work, a manager decides who works where — with the system's own suggestions. */
 export default function Roster() {
+  const { t } = useTranslation('roster')
   const { user, isAdmin } = useAuth()
   const agents = useAgents()
   const hospitals = useHospitals()
@@ -180,7 +182,7 @@ export default function Roster() {
     closeWeek.mutate({
       weekStart,
       agentIds: agentsInWeek,
-      message: `הלוז שלך לשבוע ${formatDate(dates[0]).slice(0, 5)}–${formatDate(dates[6]).slice(0, 5)} פורסם`,
+      message: t('yourScheduleWasPublished', { from: formatDate(dates[0]).slice(0, 5), to: formatDate(dates[6]).slice(0, 5) }),
     })
   }
 
@@ -196,10 +198,10 @@ export default function Roster() {
       onSuccess: (rows) => {
         const mine = rows.filter((r) => r.agent_id === myId).map((r) => ({ date: r.date, shift: r.shift as RosterShift, status: r.status as AvailabilityStatus, reason: r.reason }))
         const toCopy = availabilityToCopy(mine, dates, prevDates, (date, shift) => (availByAgentDay.get(`${myId}|${date}`) ?? []).some((r) => r.shift === shift))
-        if (toCopy.length === 0) return toast('אין מה להעתיק — כבר דיווחת על כל ימי השבוע', { kind: 'info' })
+        if (toCopy.length === 0) return toast(t('nothingToCopyAvailability'), { kind: 'info' })
         saveAvail.mutate(toCopy.map((c) => ({ agent_id: myId, ...c, note: '' })))
       },
-      onError: () => toast('ההעתקה נכשלה', { kind: 'error' }),
+      onError: () => toast(t('copyFailed'), { kind: 'error' }),
     })
   }
   function copyLastWeekAssignments() {
@@ -208,11 +210,11 @@ export default function Roster() {
       onSuccess: (rows) => {
         const typed = rows.map((r) => ({ agent_id: r.agent_id, date: r.date, shift: r.shift as RosterShift, hospital_id: r.hospital_id, area: r.area, work_type: r.work_type as AssignmentRow['work_type'], note: r.note }))
         const plan = assignmentsToCopy(typed, dates, prevDates, (agentId, date, shift) => assignByKey.has(`${agentId}|${date}|${shift}`))
-        if (plan.length === 0) return toast('אין שיבוצים חדשים להעתיק מהשבוע הקודם', { kind: 'info' })
-        if (!window.confirm(`להעתיק ${plan.length} שיבוצים מהשבוע הקודם לשבוע הנוכחי?`)) return
+        if (plan.length === 0) return toast(t('nothingToCopyAssignments'), { kind: 'info' })
+        if (!window.confirm(t('confirmCopyAssignments', { count: plan.length }))) return
         bulkAssign.mutate(plan)
       },
-      onError: () => toast('ההעתקה נכשלה', { kind: 'error' }),
+      onError: () => toast(t('copyFailed'), { kind: 'error' }),
     })
   }
   function autoFillBySuggestions() {
@@ -227,8 +229,8 @@ export default function Roster() {
           const top = suggestionsFor({ agentId: a.id, date: d, tasks: recTasks, meetings: recMeetings, scans: recScans, hospitalsOfAgent: hospitalsOfAgent.get(a.id) ?? [] })[0]
           if (top) plan.push({ agent_id: a.id, date: d, shift, hospital_id: top.hospitalId, area: '', work_type: 'field', task_id: null, meeting_id: null, note: '' })
         }
-    if (plan.length === 0) return toast('אין כרגע הצעות למשמרות פנויות', { kind: 'info' })
-    if (!window.confirm(`למלא ${plan.length} משמרות פנויות לפי ההמלצות החזקות ביותר?`)) return
+    if (plan.length === 0) return toast(t('noOpenSuggestions'), { kind: 'info' })
+    if (!window.confirm(t('confirmAutoFill', { count: plan.length }))) return
     bulkAssign.mutate(plan)
   }
 
@@ -245,11 +247,11 @@ export default function Roster() {
 
   const linkOptionsFor = (agentId: string, date: string) => {
     const taskOptions: LinkOption[] = (tasks.data ?? [])
-      .filter((t) => !t.is_done && t.assignee_id === agentId && t.due_date === date)
-      .map((t) => ({ id: t.id, label: t.description.slice(0, 60) || 'משימה', hospitalId: t.hospital?.id ?? null }))
+      .filter((tk) => !tk.is_done && tk.assignee_id === agentId && tk.due_date === date)
+      .map((tk) => ({ id: tk.id, label: tk.description.slice(0, 60) || t('task'), hospitalId: tk.hospital?.id ?? null }))
     const meetingOptions: LinkOption[] = (meetings.data ?? [])
       .filter((m) => m.status !== 'cancelled' && m.meeting_date === date && (m.responsible_agent_id === agentId || m.meeting_agents.some((a) => a.agent?.id === agentId)))
-      .map((m) => ({ id: m.id, label: m.subject.slice(0, 60) || 'פגישה', hospitalId: m.hospital?.id ?? null }))
+      .map((m) => ({ id: m.id, label: m.subject.slice(0, 60) || t('meeting'), hospitalId: m.hospital?.id ?? null }))
     return { taskOptions, meetingOptions }
   }
 
@@ -313,7 +315,7 @@ export default function Roster() {
         />
       ) : (
         <>
-          <div role="tablist" aria-label="בחירת יום" className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div role="tablist" aria-label={t('selectDayAria')} className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {dates.map((d, i) => (
               <button
                 key={d}
@@ -341,12 +343,12 @@ export default function Roster() {
                 </h2>
                 {dayStats.total > 0 && (
                   <p className="text-xs text-slate-500">
-                    {dayStats.assigned}/{dayStats.total} משמרות משובצות
-                    {dayStats.unavailable > 0 ? ` · ${dayStats.unavailable} דיווחי אי-זמינות` : ''}
+                    {t('shiftsAssigned', { assigned: dayStats.assigned, total: dayStats.total })}
+                    {dayStats.unavailable > 0 ? ` · ${t('unavailableReportsCount', { count: dayStats.unavailable })}` : ''}
                   </p>
                 )}
               </div>
-              <div role="tablist" aria-label="קיבוץ תצוגה יומית" className="flex gap-1 rounded-xl bg-slate-100 p-1">
+              <div role="tablist" aria-label={t('dailyGroupingAria')} className="flex gap-1 rounded-xl bg-slate-100 p-1">
                 <button
                   type="button"
                   role="tab"
@@ -354,7 +356,7 @@ export default function Roster() {
                   className={classNames('inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium', dayGroupBy === 'agent' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500')}
                   onClick={() => setDayGroupBy('agent')}
                 >
-                  <Users size={13} aria-hidden /> לפי סוכן
+                  <Users size={13} aria-hidden /> {t('byAgent')}
                 </button>
                 <button
                   type="button"
@@ -363,7 +365,7 @@ export default function Roster() {
                   className={classNames('inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium', dayGroupBy === 'hospital' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500')}
                   onClick={() => setDayGroupBy('hospital')}
                 >
-                  <Building2 size={13} aria-hidden /> לפי בית חולים
+                  <Building2 size={13} aria-hidden /> {t('byHospital')}
                 </button>
               </div>
             </div>
@@ -388,7 +390,7 @@ export default function Roster() {
                     </ul>
                   </section>
                 ))}
-                {dayByHospital.length === 0 && <p className="card p-4 text-center text-sm text-slate-400">אין שיבוצים ביום זה</p>}
+                {dayByHospital.length === 0 && <p className="card p-4 text-center text-sm text-slate-400">{t('noAssignmentsToday')}</p>}
               </div>
             ) : (
               <>
@@ -408,8 +410,8 @@ export default function Roster() {
                           <p className="flex items-center gap-1.5 font-medium text-slate-800">
                             {a.full_name}
                             {overloadedIds.has(a.id) && (
-                              <span className="chip border-amber-200 bg-amber-50 text-amber-700" title="עומס שטח גבוה מהממוצע השבוע">
-                                עומס
+                              <span className="chip border-amber-200 bg-amber-50 text-amber-700" title={t('highFieldLoad')}>
+                                {t('overloaded')}
                               </span>
                             )}
                           </p>
@@ -425,24 +427,24 @@ export default function Roster() {
                           )}
                           {assignmentConflicts(!!assignment, shiftRow?.status ?? 'unset') && (
                             <p className="flex items-center gap-1 text-xs font-medium text-red-600">
-                              <AlertTriangle size={11} aria-hidden /> סותר דיווח אי-זמינות
+                              <AlertTriangle size={11} aria-hidden /> {t('conflictsReport')}
                             </p>
                           )}
                           {!assignment && sugg[0] && (
                             <p className="flex items-center gap-1 text-xs text-amber-700">
-                              <Lightbulb size={11} aria-hidden /> מוצע: {sugg[0].hospitalName}
+                              <Lightbulb size={11} aria-hidden /> {t('suggested', { name: sugg[0].hospitalName })}
                             </p>
                           )}
                         </div>
                         {isAdmin && (
-                          <button type="button" className="btn-ghost !px-2" onClick={() => openEditor(a.id, a.full_name, shift)} aria-label={`שיבוץ ${a.full_name}`}>
+                          <button type="button" className="btn-ghost !px-2" onClick={() => openEditor(a.id, a.full_name, shift)} aria-label={t('assignAgent', { name: a.full_name })}>
                             <Pencil size={16} aria-hidden />
                           </button>
                         )}
                       </li>
                     )
                   })}
-                  {agentList.length === 0 && <li className="py-3 text-sm text-slate-400">אין סוכנים פעילים</li>}
+                  {agentList.length === 0 && <li className="py-3 text-sm text-slate-400">{t('noActiveAgents')}</li>}
                 </ul>
               </section>
                 ))}
@@ -508,55 +510,56 @@ function WeekHeader({
   onViewChange: (v: 'day' | 'week' | 'mine') => void
   myUnreportedCount: number
 }) {
+  const { t } = useTranslation('roster')
   const [tools, setTools] = useState(false)
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-2 text-lg font-semibold text-brand-800 sm:text-xl">
-          שבוע {formatDate(dates[0]).slice(0, 5)}–{formatDate(dates[6]).slice(0, 5)}
+          {t('weekRange', { from: formatDate(dates[0]).slice(0, 5), to: formatDate(dates[6]).slice(0, 5) })}
           {isClosed && (
-            <span className="chip border-slate-300 bg-slate-100 text-slate-600" title="הלוז לשבוע זה פורסם ונסגר">
-              <Lock size={11} aria-hidden /> סגור
+            <span className="chip border-slate-300 bg-slate-100 text-slate-600" title={t('weekClosedHint')}>
+              <Lock size={11} aria-hidden /> {t('weekClosed')}
             </span>
           )}
         </h1>
         <div className="flex items-center gap-1">
-          <button type="button" className="btn-ghost !px-2" aria-label="שבוע קודם" onClick={() => onShift(addDaysISO(dates[0], -7))}>
+          <button type="button" className="btn-ghost !px-2" aria-label={t('previousWeekLabel')} onClick={() => onShift(addDaysISO(dates[0], -7))}>
             <ChevronRight size={18} aria-hidden />
           </button>
           <button type="button" className="btn-secondary !px-3 !py-1.5 text-sm" onClick={onToday}>
-            השבוע הזה
+            {t('thisWeek')}
           </button>
-          <button type="button" className="btn-ghost !px-2" aria-label="שבוע הבא" onClick={() => onShift(addDaysISO(dates[0], 7))}>
+          <button type="button" className="btn-ghost !px-2" aria-label={t('nextWeekLabel')} onClick={() => onShift(addDaysISO(dates[0], 7))}>
             <ChevronLeft size={18} aria-hidden />
           </button>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="תצוגה" className="flex gap-1 rounded-xl bg-slate-100 p-1">
-          <ViewTab view={view} v="day" icon={CalendarDays} label="יומי" onViewChange={onViewChange} />
-          <ViewTab view={view} v="week" icon={Table2} label="שבועי" onViewChange={onViewChange} />
-          <ViewTab view={view} v="mine" icon={UserCog} label="הזמינות שלי" badge={myUnreportedCount} onViewChange={onViewChange} />
+        <div role="tablist" aria-label={t('calendarView')} className="flex gap-1 rounded-xl bg-slate-100 p-1">
+          <ViewTab view={view} v="day" icon={CalendarDays} label={t('dayView')} onViewChange={onViewChange} />
+          <ViewTab view={view} v="week" icon={Table2} label={t('weekView')} onViewChange={onViewChange} />
+          <ViewTab view={view} v="mine" icon={UserCog} label={t('myAvailability')} badge={myUnreportedCount} onViewChange={onViewChange} />
         </div>
         {isAdmin && !isClosed && (
           <div className="relative">
             <button type="button" className="btn-ghost !py-1.5 text-sm" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
-              כלי ניהול <ChevronDown size={14} className={classNames('transition', tools && 'rotate-180')} aria-hidden />
+              {t('managementTools')} <ChevronDown size={14} className={classNames('transition', tools && 'rotate-180')} aria-hidden />
             </button>
             {tools && (
-              <div className="absolute right-0 top-full z-10 mt-1 w-64 max-w-[calc(100vw-2rem)] space-y-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+              <div className="absolute end-0 top-full z-10 mt-1 w-64 max-w-[calc(100vw-2rem)] space-y-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
                 <button type="button" className="btn-ghost !w-full !justify-start text-sm" disabled={copying} onClick={onCopyLastWeek}>
-                  <ClipboardCopy size={15} aria-hidden /> {copying ? 'מעתיק…' : 'העתק שיבוצים משבוע שעבר'}
+                  <ClipboardCopy size={15} aria-hidden /> {copying ? t('copying') : t('copyLastWeekAssignments')}
                 </button>
                 <button type="button" className="btn-ghost !w-full !justify-start text-sm" disabled={filling} onClick={onAutoFill}>
-                  <Sparkles size={15} aria-hidden /> {filling ? 'ממלא…' : 'מלא לפי המלצות'}
+                  <Sparkles size={15} aria-hidden /> {filling ? t('filling') : t('fillBySuggestions')}
                 </button>
                 <ConfirmButton
                   className="btn-secondary !w-full !justify-start text-sm"
-                  message="לסגור את הלוז לשבוע זה? הוא יפורסם, וכל סוכן שיש לו משהו בשבוע הזה יקבל על כך הודעה. עריכה אחרי הסגירה עדיין אפשרית ותתריע לסוכן על כל שינוי."
+                  message={t('closeWeekConfirm')}
                   onConfirm={onClose}
                 >
-                  <LockOpen size={15} aria-hidden /> {closing ? 'סוגר…' : 'סגור שבוע'}
+                  <LockOpen size={15} aria-hidden /> {closing ? t('closing') : t('closeWeek')}
                 </ConfirmButton>
               </div>
             )}
@@ -569,11 +572,12 @@ function WeekHeader({
 
 /** hospitals with a MAKO scan or surgery today and nobody assigned there — the system's own flag that the roster still needs attention */
 function CoverageGapsBanner({ gaps, onOpenDate }: { gaps: CoverageGap[]; onOpenDate: (date: string) => void }) {
+  const { t } = useTranslation('roster')
   if (gaps.length === 0) return null
   return (
-    <section className="card space-y-1.5 border border-amber-200 bg-amber-50 p-3" aria-label="פערי כיסוי">
+    <section className="card space-y-1.5 border border-amber-200 bg-amber-50 p-3" aria-label={t('coverageGapsAria')}>
       <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-800">
-        <AlertTriangle size={15} aria-hidden /> פערי כיסוי השבוע
+        <AlertTriangle size={15} aria-hidden /> {t('coverageGapsTitle')}
       </p>
       <ul className="space-y-1">
         {gaps.map((g) => (
@@ -581,7 +585,7 @@ function CoverageGapsBanner({ gaps, onOpenDate }: { gaps: CoverageGap[]; onOpenD
             <button type="button" className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start text-sm hover:bg-amber-100/60" onClick={() => onOpenDate(g.date)}>
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-medium text-slate-800">{g.hospitalName}</span>
-                <span className="text-slate-600"> · {formatDate(g.date)} · {g.reasons.join(', ')} ואין שיבוץ</span>
+                <span className="text-slate-600"> · {formatDate(g.date)} · {t('coverageGapAndNoAssignment', { reasons: g.reasons.join(', ') })}</span>
               </span>
             </button>
           </li>
@@ -625,18 +629,19 @@ function RosterInbox({
   markRead: ReturnType<typeof useMarkNotificationRead>
   onOpenDate: (date: string) => void
 }) {
+  const { t } = useTranslation('roster')
   const [open, setOpen] = useState(false)
   if (!myId) return null
   const unread = notifications.filter((n) => !n.read_at)
   if (notifications.length === 0) return null
   return (
-    <section className="card p-3" aria-label="התראות הלוז שלי">
+    <section className="card p-3" aria-label={t('myRosterUpdatesAria')}>
       <button type="button" className="flex min-h-[40px] w-full items-center justify-between gap-2" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <span className="flex items-center gap-1.5 text-sm font-semibold text-brand-800">
-          <Bell size={15} aria-hidden /> עדכונים על הלוז שלי
-          {unread.length > 0 && <span className="chip border-red-200 bg-red-50 text-red-700">{unread.length} חדשים</span>}
+          <Bell size={15} aria-hidden /> {t('myRosterUpdates')}
+          {unread.length > 0 && <span className="chip border-red-200 bg-red-50 text-red-700">{t('newCount', { count: unread.length })}</span>}
         </span>
-        <span className="text-xs text-slate-400">{open ? 'סגור' : 'פתח'}</span>
+        <span className="text-xs text-slate-400">{open ? t('collapse') : t('expand')}</span>
       </button>
       {open && (
         <ul className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
@@ -679,6 +684,7 @@ function WeekMatrix({
   overloadedIds: Set<string>
   onPick: (date: string) => void
 }) {
+  const { t } = useTranslation('roster')
   const hospitalName = (id: string) => hospitalMap.get(id)
   const cellOf = (agentId: string, d: string) => {
     const rows = availByAgentDay.get(`${agentId}|${d}`) ?? []
@@ -694,28 +700,28 @@ function WeekMatrix({
       mShort,
       eShort,
       conflict,
-      title: [mShort && `בוקר: ${mShort}`, eShort && eShort !== mShort && `אחה״צ: ${eShort}`, conflict && 'סותר דיווח אי-זמינות'].filter(Boolean).join(' · '),
+      title: [mShort && t('morningLabel', { label: mShort }), eShort && eShort !== mShort && t('afternoonLabel', { label: eShort }), conflict && t('conflictsReport')].filter(Boolean).join(' · '),
     }
   }
 
   if (agents.length === 0)
     return (
-      <section className="card p-4 text-center text-sm text-slate-400" aria-label="תצוגה שבועית">
-        אין סוכנים פעילים
+      <section className="card p-4 text-center text-sm text-slate-400" aria-label={t('weeklyViewAria')}>
+        {t('noActiveAgents')}
       </section>
     )
 
   return (
     <>
       {/* phone: a card per agent, the week's seven days as chips that wrap — nothing to scroll sideways through */}
-      <div className="space-y-2 sm:hidden" aria-label="תצוגה שבועית">
+      <div className="space-y-2 sm:hidden" aria-label={t('weeklyViewAria')}>
         {agents.map((a) => (
           <section key={a.id} className="card space-y-2 p-3" aria-label={a.full_name}>
             <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
               {a.full_name}
               {overloadedIds.has(a.id) && (
-                <span className="chip border-amber-200 bg-amber-50 text-amber-700" title="עומס שטח גבוה מהממוצע השבוע">
-                  עומס
+                <span className="chip border-amber-200 bg-amber-50 text-amber-700" title={t('highFieldLoad')}>
+                  {t('overloaded')}
                 </span>
               )}
             </p>
@@ -746,11 +752,11 @@ function WeekMatrix({
       </div>
 
       {/* wider screens: everyone in one table */}
-      <section className="card hidden overflow-x-auto p-2 sm:block" aria-label="תצוגה שבועית">
+      <section className="card hidden overflow-x-auto p-2 sm:block" aria-label={t('weeklyViewAria')}>
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr>
-              <th className="p-2 text-start text-xs font-semibold text-slate-500">סוכן</th>
+              <th className="p-2 text-start text-xs font-semibold text-slate-500">{t('agentAria')}</th>
               {dates.map((d, i) => (
                 <th key={d} className="p-2 text-center text-xs font-semibold text-slate-500">
                   <button type="button" className="rounded-lg px-1.5 py-1 hover:bg-slate-100" onClick={() => onPick(d)}>
@@ -765,7 +771,7 @@ function WeekMatrix({
               <tr key={a.id}>
                 <td className="whitespace-nowrap p-2 font-medium text-slate-800">
                   {a.full_name}
-                  {overloadedIds.has(a.id) && <span className="mr-1 text-amber-600">●</span>}
+                  {overloadedIds.has(a.id) && <span className="me-1 text-amber-600">●</span>}
                 </td>
                 {dates.map((d) => {
                   const c = cellOf(a.id, d)
@@ -809,6 +815,7 @@ function MyAvailability({
   onCopyLastWeek: () => void
   copying: boolean
 }) {
+  const { t } = useTranslation('roster')
   const [reasonFor, setReasonFor] = useState<string | null>(null) // `${date}|${shift}` currently editing a reason
   const [reasonText, setReasonText] = useState('')
   if (!myId) return null
@@ -822,28 +829,28 @@ function MyAvailability({
   // only fills what nobody reported yet — a day already marked unavailable, with a reason, is never touched
   function markWeekAvailable() {
     const toFill = unreportedShifts(dates, (date, shift) => (availByAgentDay.get(`${myId}|${date}`) ?? []).some((r) => r.shift === shift))
-    if (toFill.length === 0) return toast('כל השבוע כבר מדווח', { kind: 'info' })
+    if (toFill.length === 0) return toast(t('allWeekAlreadyReported'), { kind: 'info' })
     saveAvail.mutate(toFill.map((s) => ({ agent_id: myId, date: s.date, shift: s.shift, status: 'available' as const, reason: '', note: '' })))
   }
 
   return (
-    <section className="card space-y-2 p-3.5 sm:p-4" aria-label="הזמינות שלי">
+    <section className="card space-y-2 p-3.5 sm:p-4" aria-label={t('myAvailability')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-brand-800">
-          הזמינות שלי
+          {t('myAvailability')}
           {locked && (
-            <span className="chip border-slate-300 bg-slate-100 text-slate-600" title="השבוע נסגר — פנה למנהל אם משהו צריך להשתנות">
-              <Lock size={11} aria-hidden /> נעול
+            <span className="chip border-slate-300 bg-slate-100 text-slate-600" title={t('lockedHint')}>
+              <Lock size={11} aria-hidden /> {t('locked')}
             </span>
           )}
         </h2>
         {!locked && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-ghost !py-1 text-xs" onClick={markWeekAvailable}>
-              <CalendarCheck size={13} aria-hidden /> כל השבוע זמין
+              <CalendarCheck size={13} aria-hidden /> {t('allWeekAvailable')}
             </button>
             <button type="button" className="btn-ghost !py-1 text-xs" disabled={copying} onClick={onCopyLastWeek}>
-              <ClipboardCopy size={13} aria-hidden /> {copying ? 'מעתיק…' : 'העתק מהשבוע שעבר'}
+              <ClipboardCopy size={13} aria-hidden /> {copying ? t('copying') : t('copyFromLastWeek')}
             </button>
           </div>
         )}
@@ -864,7 +871,7 @@ function MyAvailability({
                   className={classNames('chip min-h-[32px]', full === 'full' ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : 'border-slate-200 bg-white text-slate-600', locked && 'opacity-60')}
                   onClick={() => setWholeDay(d, 'available')}
                 >
-                  כל היום
+                  {t('wholeDay')}
                 </button>
                 {SHIFTS.map((shift) => {
                   const row = rows.find((r) => r.shift === shift)
@@ -905,11 +912,11 @@ function MyAvailability({
                     className="input !py-1 text-xs"
                     dir="auto"
                     autoFocus
-                    placeholder="סיבה (חופשה, מילואים…)"
+                    placeholder={t('reasonPlaceholder')}
                     value={reasonText}
                     onChange={(e) => setReasonText(e.target.value)}
                   />
-                  <button className="btn-secondary !px-2 !py-1 text-xs">אישור</button>
+                  <button className="btn-secondary !px-2 !py-1 text-xs">{t('confirm')}</button>
                 </form>
               )}
             </div>

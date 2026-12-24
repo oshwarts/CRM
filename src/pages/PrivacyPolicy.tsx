@@ -17,7 +17,7 @@ function Content() {
 
       <section className="space-y-1.5">
         <h2 className="text-base font-semibold text-brand-800">אילו נתונים נשמרים</h2>
-        <ul className="list-disc space-y-1 pr-5">
+        <ul className="list-disc space-y-1 pe-5">
           <li>פרטי קשר ועבודה של רופאים ואנשי קשר בבתי חולים.</li>
           <li>פרטי תיאום לוגיסטי של סריקות וניתוחים: שם מטופל ותאריך בלבד, לצורך תיאום בין הצדדים — לא נשמר מידע רפואי קליני (אבחנות, תוצאות בדיקה, היסטוריה רפואית).</li>
           <li>פרטי עובדי/סוכני AMI JR המשתמשים במערכת: שם, פרטי קשר, יומן עבודה ומערכת שעות.</li>
@@ -35,7 +35,7 @@ function Content() {
 
       <section className="space-y-1.5">
         <h2 className="text-base font-semibold text-brand-800">איך המידע מאובטח</h2>
-        <ul className="list-disc space-y-1 pr-5">
+        <ul className="list-disc space-y-1 pe-5">
           <li>הרשאות גישה ברמת מסד הנתונים, כך שכל משתמש רואה רק את מה שהוא מורשה לראות — גם אם ינסה לעקוף את הממשק.</li>
           <li>ניתוק אוטומטי ממכשיר שנשאר מחובר ללא פעילות במשך 30 דקות.</li>
           <li>תיעוד (audit log) של כל הוספה, עדכון ומחיקה של נתונים, לבקרה ולחקר אירועים.</li>

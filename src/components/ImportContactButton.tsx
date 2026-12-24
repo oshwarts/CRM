@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BookUser, FileUp } from 'lucide-react'
 import {
   canPickContacts,
@@ -15,6 +16,7 @@ export type PickedContact = { name: string; phone: string; email: string }
  *  - everywhere else (iPhone, Outlook, desktop): choose a saved contact card (.vcf).
  */
 export function ImportContactButton({ onPick }: { onPick: (c: PickedContact) => void }) {
+  const { t } = useTranslation('doctors')
   const fileRef = useRef<HTMLInputElement>(null)
   const [cands, setCands] = useState<Candidate[]>([])
   const [ci, setCi] = useState(0)
@@ -26,7 +28,7 @@ export function ImportContactButton({ onPick }: { onPick: (c: PickedContact) => 
     setMsg('')
     if (list.length === 0) {
       setCands([])
-      setMsg('לא נמצא איש קשר בבחירה.')
+      setMsg(t('noContactFoundInSelection'))
       return
     }
     const only = list[0]
@@ -73,12 +75,12 @@ export function ImportContactButton({ onPick }: { onPick: (c: PickedContact) => 
         {canPickContacts() && (
           <button type="button" className="btn-secondary max-sm:flex-1" onClick={fromDevice}>
             <BookUser size={16} />
-            בחר מאנשי הקשר בטלפון
+            {t('pickFromPhoneContacts')}
           </button>
         )}
         <button type="button" className="btn-secondary max-sm:flex-1" onClick={() => fileRef.current?.click()}>
           <FileUp size={16} />
-          מילוי מאיש קשר (vCard)
+          {t('fillFromVcard')}
         </button>
         <input
           ref={fileRef}
@@ -90,7 +92,7 @@ export function ImportContactButton({ onPick }: { onPick: (c: PickedContact) => 
       </div>
       {!canPickContacts() && (
         <p className="text-xs text-slate-500">
-          רוצה למלא טלפון ואימייל מאיש קשר שמור? באייפון / Outlook: שמור אותו כקובץ vCard (.vcf) — "שתף ← שמור בקבצים" — ובחר אותו כאן.
+          {t('vcardHint')}
         </p>
       )}
       {msg && <p role="status" className="text-xs text-amber-700">{msg}</p>}
@@ -99,7 +101,7 @@ export function ImportContactButton({ onPick }: { onPick: (c: PickedContact) => 
         <div className="space-y-3 rounded-lg bg-slate-50 p-3 text-sm">
           {cands.length > 1 && (
             <label className="block">
-              <span className="label">איש קשר</span>
+              <span className="label">{t('contact')}</span>
               <select className="input" value={ci} onChange={(e) => choose(Number(e.target.value))}>
                 {cands.map((c, i) => (
                   <option key={i} value={i}>{c.name || c.tels[0] || c.emails[0] || '—'}</option>
@@ -111,23 +113,23 @@ export function ImportContactButton({ onPick }: { onPick: (c: PickedContact) => 
 
           {cur.tels.length > 0 && (
             <fieldset>
-              <legend className="label">טלפון</legend>
-              {cur.tels.map((t) => (
-                <label key={t} className="flex min-h-[36px] items-center gap-2 py-1">
-                  <input type="radio" checked={tel === t} onChange={() => setTel(t)} />
-                  <span dir="ltr">{t}</span>
+              <legend className="label">{t('phone')}</legend>
+              {cur.tels.map((tv) => (
+                <label key={tv} className="flex min-h-[36px] items-center gap-2 py-1">
+                  <input type="radio" checked={tel === tv} onChange={() => setTel(tv)} />
+                  <span dir="ltr">{tv}</span>
                 </label>
               ))}
               <label className="flex min-h-[36px] items-center gap-2 py-1 text-slate-500">
                 <input type="radio" checked={tel === ''} onChange={() => setTel('')} />
-                ללא
+                {t('none')}
               </label>
             </fieldset>
           )}
 
           {cur.emails.length > 0 && (
             <fieldset>
-              <legend className="label">אימייל</legend>
+              <legend className="label">{t('quickContactEmail')}</legend>
               {cur.emails.map((m) => (
                 <label key={m} className="flex min-h-[36px] items-center gap-2 py-1">
                   <input type="radio" checked={mail === m} onChange={() => setMail(m)} />
@@ -136,14 +138,14 @@ export function ImportContactButton({ onPick }: { onPick: (c: PickedContact) => 
               ))}
               <label className="flex min-h-[36px] items-center gap-2 py-1 text-slate-500">
                 <input type="radio" checked={mail === ''} onChange={() => setMail('')} />
-                ללא
+                {t('none')}
               </label>
             </fieldset>
           )}
 
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={() => setCands([])}>ביטול</button>
-            <button type="button" className="btn-primary max-sm:flex-1" onClick={() => done(cur, tel, mail)}>החל</button>
+            <button type="button" className="btn-secondary" onClick={() => setCands([])}>{t('cancel')}</button>
+            <button type="button" className="btn-primary max-sm:flex-1" onClick={() => done(cur, tel, mail)}>{t('apply')}</button>
           </div>
         </div>
       )}

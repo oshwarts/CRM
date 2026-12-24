@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { UserRound } from 'lucide-react'
 import { useAppSetting, useSaveAppSetting } from '../lib/api'
 import { useAuth } from '../context/AuthProvider'
@@ -8,6 +9,7 @@ import { Field } from './ui'
 
 /** the AMI secretary who coordinates the scans of private hospitals with them (one for the whole system) */
 export function AmiSecretarySettings() {
+  const { t } = useTranslation('settings')
   const { isAdmin } = useAuth()
   const setting = useAppSetting(AMI_SECRETARY_KEY)
   const save = useSaveAppSetting()
@@ -24,17 +26,17 @@ export function AmiSecretarySettings() {
   const dirty = name.trim() !== saved.name || phone.trim() !== saved.phone || email.trim() !== saved.email
 
   function submit() {
-    if (email.trim() && !looksLikeEmail(email)) return setError('כתובת המייל אינה תקינה')
+    if (email.trim() && !looksLikeEmail(email)) return setError(t('invalidEmail'))
     setError('')
-    save.mutate({ key: AMI_SECRETARY_KEY, value: stringifySecretary({ name, phone, email }) }, { onSuccess: () => toast('נשמר'), onError: () => setError('השמירה נכשלה') })
+    save.mutate({ key: AMI_SECRETARY_KEY, value: stringifySecretary({ name, phone, email }) }, { onSuccess: () => toast(t('saved')), onError: () => setError(t('saveFailed')) })
   }
 
   return (
-    <section className="card space-y-3 p-4" aria-label="מזכירת אמי לתיאום סריקות">
+    <section className="card space-y-3 p-4" aria-label={t('amiSecretaryLabel')}>
       <h2 className="flex items-center gap-2 text-base font-semibold text-slate-800">
-        <UserRound size={16} aria-hidden /> מזכירת אמי לתיאום סריקות
+        <UserRound size={16} aria-hidden /> {t('amiSecretaryLabel')}
       </h2>
-      <p className="text-sm text-slate-500">בבית חולים פרטי הסוכן מעביר את פרטי המטופל אליה, והיא מתאמת מול בית החולים. מופיעה בטופס המטופל ובסריקות.</p>
+      <p className="text-sm text-slate-500">{t('amiSecretaryDescription')}</p>
       <form
         noValidate
         className="grid gap-3 sm:grid-cols-2"
@@ -43,13 +45,13 @@ export function AmiSecretarySettings() {
           if (isAdmin && dirty) submit()
         }}
       >
-        <Field label="שם" className="sm:col-span-2">
+        <Field label={t('name')} className="sm:col-span-2">
           <input className="input" dir="auto" autoComplete="off" disabled={!isAdmin} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="טלפון">
+        <Field label={t('phone')}>
           <input className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="off" disabled={!isAdmin} value={phone} onChange={(e) => setPhone(e.target.value)} />
         </Field>
-        <Field label="מייל">
+        <Field label={t('email')}>
           <input className="input" type="email" inputMode="email" dir="ltr" autoComplete="off" disabled={!isAdmin} value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         {error && (
@@ -61,12 +63,12 @@ export function AmiSecretarySettings() {
           dirty && (
             <div className="flex justify-end sm:col-span-2">
               <button type="submit" className="btn-primary" disabled={save.isPending}>
-                שמירה
+                {t('save')}
               </button>
             </div>
           )
         ) : (
-          <p className="text-xs text-slate-500 sm:col-span-2">רק מנהל יכול לשנות.</p>
+          <p className="text-xs text-slate-500 sm:col-span-2">{t('adminOnlyChange')}</p>
         )}
       </form>
     </section>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, ArrowDown, ArrowUp, Check, GraduationCap, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useProcedures } from '../lib/api'
 import {
@@ -27,6 +28,7 @@ export const scopeTone = (state: { started: boolean; complete: boolean; stuck: b
         : 'border-slate-200 bg-white text-slate-400'
 
 function CompletionModal({ agentId, stage, existing, onClose }: { agentId: string; stage: TrainingStage; existing: AgentTraining | null; onClose: () => void }) {
+  const { t } = useTranslation('learn')
   const save = useSaveCompletion()
   const remove = useRemoveCompletion()
   const [date, setDate] = useState(existing?.completed_on ?? todayISO())
@@ -42,7 +44,7 @@ function CompletionModal({ agentId, stage, existing, onClose }: { agentId: strin
   }
 
   return (
-    <Modal open onClose={onClose} title={`${stage.name} — ${existing ? 'עריכת השלמה' : 'השלמה חדשה'}`} size="md">
+    <Modal open onClose={onClose} title={`${stage.name} — ${existing ? t('editCompletion') : t('newCompletion')}`} size="md">
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -50,49 +52,49 @@ function CompletionModal({ agentId, stage, existing, onClose }: { agentId: strin
           setError('')
           save.mutate(
             { agent_id: agentId, stage_id: stage.id, completed_on: date, notes, file, existing, removeFile },
-            { onSuccess: onClose, onError: (er) => setError(er instanceof Error ? er.message : 'השמירה נכשלה') },
+            { onSuccess: onClose, onError: (er) => setError(er instanceof Error ? er.message : t('saveFailed')) },
           )
         }}
       >
-        <Field label="תאריך">
+        <Field label={t('date')}>
           <input type="date" className="input" required value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="הערות (מדריך, בית חולים, מקרה…)">
+        <Field label={t('fieldCompletionNotes')}>
           <textarea className="input min-h-16" dir="auto" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
-        <Field label="קובץ או אישור (תעודה, מסמך הסמכה)">
+        <Field label={t('fieldCertificateFile')}>
           {existing?.file_path && !removeFile && (
             <p className="mb-1 flex items-center gap-2 text-sm">
               <button type="button" className="inline-flex items-center gap-1 text-brand-600 hover:underline" onClick={open}>
-                <Paperclip size={14} /> {existing.file_name || 'קובץ'}
+                <Paperclip size={14} /> {existing.file_name || t('file')}
               </button>
               <button type="button" className="text-xs text-red-500 hover:underline" onClick={() => setRemoveFile(true)}>
-                הסר
+                {t('remove')}
               </button>
             </p>
           )}
           <input type="file" className="input" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          {existing?.file_path && file && !removeFile && <p className="mt-1 text-xs text-slate-400">הקובץ החדש יחליף את הקיים.</p>}
+          {existing?.file_path && file && !removeFile && <p className="mt-1 text-xs text-slate-400">{t('newFileReplacesExisting')}</p>}
         </Field>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex items-center justify-between gap-2 pt-1">
           {existing ? (
             <ConfirmButton
               className="btn-ghost text-red-500"
-              message="למחוק את ההשלמה? הקובץ המצורף יימחק."
-              onConfirm={() => remove.mutate(existing, { onSuccess: onClose, onError: (er) => setError(er instanceof Error ? er.message : 'המחיקה נכשלה') })}
+              message={t('deleteCompletionConfirm')}
+              onConfirm={() => remove.mutate(existing, { onSuccess: onClose, onError: (er) => setError(er instanceof Error ? er.message : t('deleteFailed')) })}
             >
-              <Trash2 size={14} /> מחק
+              <Trash2 size={14} /> {t('delete')}
             </ConfirmButton>
           ) : (
             <span />
           )}
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              ביטול
+              {t('cancel')}
             </button>
             <button className="btn-primary" disabled={save.isPending}>
-              {save.isPending ? 'שומר…' : 'שמור'}
+              {save.isPending ? t('saving') : t('save')}
             </button>
           </div>
         </div>
@@ -103,6 +105,7 @@ function CompletionModal({ agentId, stage, existing, onClose }: { agentId: strin
 
 /** managers: define the stages of a scope (general or one procedure): name, how many completions it needs, order */
 function StageEditorRow({ stage, prev, next }: { stage: TrainingStage; prev: TrainingStage | null; next: TrainingStage | null }) {
+  const { t } = useTranslation('learn')
   const save = useSaveStage()
   const swap = useSwapStages()
   const del = useDeleteStage()
@@ -111,9 +114,9 @@ function StageEditorRow({ stage, prev, next }: { stage: TrainingStage; prev: Tra
   const dirty = name.trim() !== stage.name || Number(count) !== stage.required_count
   return (
     <li className="flex flex-wrap items-center gap-2">
-      <input className="input !w-48 !py-1 text-sm" dir="auto" value={name} onChange={(e) => setName(e.target.value)} aria-label="שם השלב" />
+      <input className="input !w-48 !py-1 text-sm" dir="auto" value={name} onChange={(e) => setName(e.target.value)} aria-label={t('stageName')} />
       <label className="flex items-center gap-1 text-xs text-slate-500">
-        נדרשות
+        {t('required')}
         <input type="number" min={1} className="input !w-16 !py-1 text-sm" value={count} onChange={(e) => setCount(e.target.value)} />
       </label>
       {dirty && (
@@ -122,18 +125,18 @@ function StageEditorRow({ stage, prev, next }: { stage: TrainingStage; prev: Tra
           disabled={!name.trim() || save.isPending}
           onClick={() => save.mutate({ id: stage.id, procedure_id: stage.procedure_id, name, required_count: Number(count), sort: stage.sort })}
         >
-          שמור
+          {t('save')}
         </button>
       )}
-      <button className="btn-ghost !px-1.5" disabled={!prev} onClick={() => prev && swap.mutate({ a: stage, b: prev })} aria-label="למעלה">
+      <button className="btn-ghost !px-1.5" disabled={!prev} onClick={() => prev && swap.mutate({ a: stage, b: prev })} aria-label={t('moveUp')}>
         <ArrowUp size={14} />
       </button>
-      <button className="btn-ghost !px-1.5" disabled={!next} onClick={() => next && swap.mutate({ a: stage, b: next })} aria-label="למטה">
+      <button className="btn-ghost !px-1.5" disabled={!next} onClick={() => next && swap.mutate({ a: stage, b: next })} aria-label={t('moveDown')}>
         <ArrowDown size={14} />
       </button>
       <ConfirmButton
         className="btn-ghost !px-1.5 text-red-500"
-        message={`למחוק את השלב "${stage.name}"? כל ההשלמות שנרשמו בו, לכל הסוכנים, יימחקו.`}
+        message={t('deleteStageConfirm', { name: stage.name })}
         onConfirm={() => del.mutate(stage)}
       >
         <Trash2 size={14} />
@@ -143,22 +146,20 @@ function StageEditorRow({ stage, prev, next }: { stage: TrainingStage; prev: Tra
 }
 
 function StagesEditor({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('learn')
   const procedures = useProcedures()
   const stages = useTrainingStages()
   const save = useSaveStage()
   const [newName, setNewName] = useState<Record<string, string>>({})
   const all = stages.data ?? []
   const scopes: { key: string; title: string; procedureId: string | null }[] = [
-    { key: 'general', title: 'כללי (לכל הסוכנים, בלי קשר לפרוצדורה)', procedureId: null },
+    { key: 'general', title: t('generalAllAgents'), procedureId: null },
     ...(procedures.data ?? []).map((p) => ({ key: p.id, title: p.name, procedureId: p.id })),
   ]
   return (
-    <Modal open onClose={onClose} title="עריכת שלבי ההכשרה" size="xl">
+    <Modal open onClose={onClose} title={t('editTrainingStagesTitle')} size="xl">
       <div className="space-y-4">
-        <p className="text-sm text-slate-500">
-          לכל פרוצדורה אפשר להגדיר שלבים משלה, ושלבים כלליים שחלים על כל סוכן (כמו JR101 וקורס MAKO). בכל שלב קובעים כמה השלמות נדרשות — למשל 6 ניתוחי סולו.
-          שינויים משפיעים על כל הסוכנים.
-        </p>
+        <p className="text-sm text-slate-500">{t('editStagesInstructions')}</p>
         {scopes.map((sc) => {
           const list = stagesOf(all, sc.procedureId)
           return (
@@ -169,7 +170,7 @@ function StagesEditor({ onClose }: { onClose: () => void }) {
                   <StageEditorRow key={`${s.id}-${s.name}-${s.required_count}`} stage={s} prev={list[i - 1] ?? null} next={list[i + 1] ?? null} />
                 ))}
               </ul>
-              {list.length === 0 && <p className="text-xs text-slate-400">אין שלבים.</p>}
+              {list.length === 0 && <p className="text-xs text-slate-400">{t('noStages')}</p>}
               <form
                 className="mt-2 flex gap-2"
                 onSubmit={(e) => {
@@ -185,12 +186,12 @@ function StagesEditor({ onClose }: { onClose: () => void }) {
                 <input
                   className="input !w-56 !py-1 text-sm"
                   dir="auto"
-                  placeholder="שלב חדש…"
+                  placeholder={t('newStagePlaceholder')}
                   value={newName[sc.key] ?? ''}
                   onChange={(e) => setNewName((n) => ({ ...n, [sc.key]: e.target.value }))}
                 />
                 <button className="btn-secondary !py-1 text-xs" disabled={!(newName[sc.key] ?? '').trim() || save.isPending}>
-                  <Plus size={13} /> הוסף
+                  <Plus size={13} /> {t('add')}
                 </button>
               </form>
             </section>
@@ -198,7 +199,7 @@ function StagesEditor({ onClose }: { onClose: () => void }) {
         })}
         <div className="flex justify-end">
           <button className="btn-primary" onClick={onClose}>
-            סגור
+            {t('close')}
           </button>
         </div>
       </div>
@@ -208,6 +209,7 @@ function StagesEditor({ onClose }: { onClose: () => void }) {
 
 /** one agent: the general stages and every procedure's stages; the manager records each completion */
 export function TrainingPanel({ agentId }: { agentId: string }) {
+  const { t } = useTranslation('learn')
   const procedures = useProcedures()
   const stages = useTrainingStages()
   const training = useTraining()
@@ -219,7 +221,7 @@ export function TrainingPanel({ agentId }: { agentId: string }) {
   const allStages = stages.data ?? []
   const mine = (training.data ?? []).filter((r) => r.agent_id === agentId)
   const scopes = [
-    { key: 'general', title: 'כללי', procedureId: null as string | null },
+    { key: 'general', title: t('general'), procedureId: null as string | null },
     ...(procedures.data ?? []).map((p) => ({ key: p.id, title: p.name, procedureId: p.id as string | null })),
   ]
 
@@ -228,10 +230,10 @@ export function TrainingPanel({ agentId }: { agentId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-start gap-2 text-sm text-slate-600">
           <GraduationCap size={16} className="mt-0.5 shrink-0 text-brand-500" aria-hidden />
-          לכל שלב מוסיפים השלמה עם תאריך, הערות וקובץ. הכשרה שלא התקדמה {STUCK_DAYS} ימים מסומנת כתקועה. הסוכן רואה את ההתקדמות שלו בדף הבית.
+          {t('trainingPanelHint', { days: STUCK_DAYS })}
         </p>
         <button className="btn-secondary" onClick={() => setEditing(true)}>
-          <Pencil size={14} /> עריכת שלבים
+          <Pencil size={14} /> {t('editStages')}
         </button>
       </div>
       <ul className="space-y-2">
@@ -246,10 +248,10 @@ export function TrainingPanel({ agentId }: { agentId: string }) {
                 <span className="flex items-center gap-2 text-xs">
                   {st.stuck && (
                     <span className="inline-flex items-center gap-1 text-red-600">
-                      <AlertTriangle size={12} /> תקועה {st.daysSince} ימים
+                      <AlertTriangle size={12} /> {t('stuckForDays', { days: st.daysSince })}
                     </span>
                   )}
-                  {st.complete ? <span className="font-medium text-emerald-700">הושלם</span> : <span className="text-slate-600">{st.doneCount}/{st.total} שלבים</span>}
+                  {st.complete ? <span className="font-medium text-emerald-700">{t('completed')}</span> : <span className="text-slate-600">{t('stepsOf', { done: st.doneCount, total: st.total })}</span>}
                 </span>
               </div>
               <ul className="space-y-2">
@@ -265,7 +267,7 @@ export function TrainingPanel({ agentId }: { agentId: string }) {
                           {sp.count}/{sp.stage.required_count}
                         </span>
                         <button className="btn-secondary !px-3 !py-1 text-xs" onClick={() => setModal({ stage: sp.stage, existing: null })}>
-                          <Plus size={12} /> השלמה
+                          <Plus size={12} /> {t('completion')}
                         </button>
                       </span>
                     </div>
@@ -278,7 +280,7 @@ export function TrainingPanel({ agentId }: { agentId: string }) {
                           <button
                             key={r.id}
                             className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-700 hover:bg-slate-100"
-                            title={r.notes || 'עריכה'}
+                            title={r.notes || t('edit')}
                             onClick={() => setModal({ stage: sp.stage, existing: r })}
                           >
                             {formatDate(r.completed_on)}
@@ -294,7 +296,7 @@ export function TrainingPanel({ agentId }: { agentId: string }) {
           )
         })}
       </ul>
-      {allStages.length === 0 && <p className="text-sm text-slate-600">עדיין לא הוגדרו שלבי הכשרה. לחץ על "עריכת שלבים".</p>}
+      {allStages.length === 0 && <p className="text-sm text-slate-600">{t('noTrainingStagesYet')}</p>}
       {modal && <CompletionModal agentId={agentId} stage={modal.stage} existing={modal.existing} onClose={() => setModal(null)} />}
       {editing && <StagesEditor onClose={() => setEditing(false)} />}
     </div>

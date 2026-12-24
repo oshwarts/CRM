@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { ArrowDown, ArrowUp, GripVertical, LayoutList, Plus, RotateCcw, Star, Trash2, X } from 'lucide-react'
 import { Spinner } from '../components/ui'
 import { useSaveAppSetting } from '../lib/api'
@@ -9,21 +11,26 @@ import { useMenu } from '../lib/useMenu'
 import { classNames } from '../lib/utils'
 
 const copy = (groups: MenuGroup[]) => groups.map((g) => ({ ...g, paths: [...g.paths] }))
-const labelOf = (path: string) => NAV.find((n) => n.to === path)?.label ?? path
+const labelOf = (path: string, t: TFunction) => {
+  const key = NAV.find((n) => n.to === path)?.label
+  return key ? t(`nav:${key}`) : path
+}
 const iconOf = (path: string) => NAV.find((n) => n.to === path)?.icon
 
 function PageName({ path }: { path: string }) {
+  const { t } = useTranslation('nav')
   const Icon = iconOf(path)
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       {Icon && <Icon size={16} className="shrink-0 text-brand-500" />}
-      <span className="truncate">{labelOf(path)}</span>
+      <span className="truncate">{labelOf(path, t)}</span>
     </span>
   )
 }
 
 /** everybody: which pages are shown at the top of the menu, and in which order (kept on this device) */
 function Favorites() {
+  const { t } = useTranslation('nav')
   const { navItems, favorites, setFavorites } = useMenu()
   const available = navItems.map((n) => n.to).filter((p) => p !== '/')
   const mine = favorites.filter((p) => available.includes(p))
@@ -58,13 +65,13 @@ function Favorites() {
         {mine.map((p, i) => (
           <li key={p} className="flex items-center gap-1 rounded-xl bg-slate-50 px-3 py-2 text-sm">
             <PageName path={p} />
-            <button type="button" className="rounded-lg p-2 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p)} למעלה`} disabled={i === 0} onClick={() => nudge(i, -1)}>
+            <button type="button" className="rounded-lg p-2 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p, t)} למעלה`} disabled={i === 0} onClick={() => nudge(i, -1)}>
               <ArrowUp size={16} />
             </button>
-            <button type="button" className="rounded-lg p-2 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p)} למטה`} disabled={i === mine.length - 1} onClick={() => nudge(i, 1)}>
+            <button type="button" className="rounded-lg p-2 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p, t)} למטה`} disabled={i === mine.length - 1} onClick={() => nudge(i, 1)}>
               <ArrowDown size={16} />
             </button>
-            <button type="button" className="rounded-lg p-2 text-red-500 hover:bg-red-50" aria-label={`הסר את ${labelOf(p)} מהמועדפים`} onClick={() => setFavorites((f) => f.filter((x) => x !== p))}>
+            <button type="button" className="rounded-lg p-2 text-red-500 hover:bg-red-50" aria-label={`הסר את ${labelOf(p, t)} מהמועדפים`} onClick={() => setFavorites((f) => f.filter((x) => x !== p))}>
               <X size={16} />
             </button>
           </li>
@@ -87,7 +94,7 @@ function Favorites() {
                 >
                   <Plus size={14} />
                   {Icon && <Icon size={14} />}
-                  {labelOf(p)}
+                  {labelOf(p, t)}
                 </button>
               )
             })}
@@ -100,6 +107,7 @@ function Favorites() {
 
 /** managers: the groups of the menu for everybody — names, which page sits where, the order */
 function Structure({ saved }: { saved: MenuGroup[] }) {
+  const { t } = useTranslation('nav')
   const { navItems } = useMenu()
   const save = useSaveAppSetting()
   const [draft, setDraft] = useState<MenuGroup[]>(() => copy(saved))
@@ -234,15 +242,15 @@ function Structure({ saved }: { saved: MenuGroup[] }) {
                 >
                   <GripVertical size={16} className="hidden shrink-0 cursor-grab text-slate-500 sm:block" aria-hidden />
                   <PageName path={p} />
-                  <button type="button" className="rounded-lg p-1.5 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p)} למעלה`} disabled={pi === 0} onClick={() => nudge(g.id, p, -1)}>
+                  <button type="button" className="rounded-lg p-1.5 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p, t)} למעלה`} disabled={pi === 0} onClick={() => nudge(g.id, p, -1)}>
                     <ArrowUp size={15} />
                   </button>
-                  <button type="button" className="rounded-lg p-1.5 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p)} למטה`} disabled={pi === g.paths.length - 1} onClick={() => nudge(g.id, p, 1)}>
+                  <button type="button" className="rounded-lg p-1.5 hover:bg-slate-200 disabled:opacity-30" aria-label={`הזז את ${labelOf(p, t)} למטה`} disabled={pi === g.paths.length - 1} onClick={() => nudge(g.id, p, 1)}>
                     <ArrowDown size={15} />
                   </button>
                   <select
                     className="input order-last basis-full !py-1 text-xs sm:order-none sm:!w-auto sm:basis-auto sm:max-w-[7.5rem]"
-                    aria-label={`העבר את ${labelOf(p)} לקטגוריה`}
+                    aria-label={`העבר את ${labelOf(p, t)} לקטגוריה`}
                     value={g.id}
                     onChange={(e) => place(p, e.target.value, null)}
                   >

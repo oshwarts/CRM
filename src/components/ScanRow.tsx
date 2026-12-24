@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ScanContactLine } from './ScanCoordination'
 import { CalendarClock, CalendarPlus, Pencil, Trash2 } from 'lucide-react'
 import { ConfirmButton } from './ui'
@@ -7,7 +8,7 @@ import { PendingMark } from './PendingMark'
 import { deleteMessage, type ScanActions } from './ScanCard'
 import { rowFlags } from '../lib/scanAlerts'
 import { implantSummary } from '../lib/scanExport'
-import { SCAN_PROCEDURE_LABELS, SCAN_STATUS_LABELS, type ImplantField, type PatientScanRow } from '../lib/types'
+import { type ImplantField, type PatientScanRow } from '../lib/types'
 import { classNames, formatDate, formatTime } from '../lib/utils'
 
 /** one row of the table of scans (desktop). Drawn again only when its own scan, selection or the day changes. */
@@ -26,6 +27,7 @@ export const ScanRow = memo(function ScanRow({
   today: string
   actions: ScanActions
 }) {
+  const { t } = useTranslation('scans')
   const { overdueRow, soon, noCtSoon, noDiskSoon, missing, rescanKind, hasEvents } = rowFlags(s)
   return (
     <tr
@@ -43,18 +45,18 @@ export const ScanRow = memo(function ScanRow({
       )}
     >
       <td className="p-2">
-        <input type="checkbox" className="h-4 w-4" checked={selected} onChange={() => actions.toggle(s.id)} aria-label={`בחר את ${s.patient_name}`} />
+        <input type="checkbox" className="h-4 w-4" checked={selected} onChange={() => actions.toggle(s.id)} aria-label={t('row.selectPatient', { patientName: s.patient_name })} />
       </td>
       <td className="whitespace-nowrap p-2 text-slate-500">
         {formatDate(s.surgery_date)}
         {noCtSoon && (
-          <span title="ניתוח בשבוע הקרוב — אין תאריך CT מתואם" className="ms-1 chip border-fuchsia-200 bg-fuchsia-100 text-fuchsia-700">
-            אין CT
+          <span title={t('row.noCtTitle')} className="ms-1 chip border-fuchsia-200 bg-fuchsia-100 text-fuchsia-700">
+            {t('row.noCt')}
           </span>
         )}
         {!noCtSoon && noDiskSoon && (
-          <span title="ניתוח בשבוע הקרוב — הדיסק לא הועלה" className="ms-1 chip border-orange-200 bg-orange-100 text-orange-700">
-            אין דיסק
+          <span title={t('row.noDiskTitle')} className="ms-1 chip border-orange-200 bg-orange-100 text-orange-700">
+            {t('row.noDisk')}
           </span>
         )}
       </td>
@@ -69,7 +71,7 @@ export const ScanRow = memo(function ScanRow({
       <td className="whitespace-nowrap p-2 text-slate-500" dir="ltr">{s.patient_phone}</td>
       <td className="whitespace-nowrap p-2 text-slate-500">{s.health_fund}</td>
       <td className="whitespace-nowrap p-2 text-slate-600">{s.surgeon ? `${s.surgeon.title} ${s.surgeon.name}` : '—'}</td>
-      <td className="whitespace-nowrap p-2 text-slate-600">{SCAN_PROCEDURE_LABELS[s.procedure_type]}</td>
+      <td className="whitespace-nowrap p-2 text-slate-600">{t(`procedureType.${s.procedure_type}`)}</td>
       <td className="whitespace-nowrap p-2 text-slate-600">{s.side || '—'}</td>
       <td className="p-2 text-slate-600">
         <div className="whitespace-nowrap">
@@ -90,50 +92,50 @@ export const ScanRow = memo(function ScanRow({
               s.rescan_done ? 'border-slate-200 bg-slate-50 text-slate-500' : 'border-rose-200 bg-rose-100 text-rose-700',
             )}
           >
-            {s.rescan_done ? 'סריקה חוזרת בוצעה' : `סריקה חוזרת ${s.rescan_date ? formatDate(s.rescan_date) : '— ללא תאריך'}`}
+            {s.rescan_done ? t('row.rescanDone') : t('row.rescanPending', { date: s.rescan_date ? formatDate(s.rescan_date) : t('row.noDate') })}
           </div>
         )}
       </td>
       <td className="max-w-[160px] p-2 text-xs text-slate-500">{s.anaesthesia_note || '—'}</td>
       <td className="p-2 text-center">
-        <input type="checkbox" className="h-4 w-4" aria-label={`${s.patient_name}: נסרק`} checked={s.scanned}
+        <input type="checkbox" className="h-4 w-4" aria-label={t('row.scannedCheckbox', { patientName: s.patient_name })} checked={s.scanned}
           onChange={(e) => actions.patch(s.id, { scanned: e.target.checked })} />
       </td>
       <td className="p-2 text-center">
-        <input type="checkbox" className="h-4 w-4" aria-label={`${s.patient_name}: הועלה דיסק`} checked={s.disk_collected}
+        <input type="checkbox" className="h-4 w-4" aria-label={t('row.diskCheckbox', { patientName: s.patient_name })} checked={s.disk_collected}
           onChange={(e) => actions.patch(s.id, { disk_collected: e.target.checked })} />
       </td>
       <td className="p-2 text-center">
-        <input type="checkbox" className="h-4 w-4" aria-label={`${s.patient_name}: תוכנית מוכנה`} checked={s.plan_ready}
+        <input type="checkbox" className="h-4 w-4" aria-label={t('row.planCheckbox', { patientName: s.patient_name })} checked={s.plan_ready}
           onChange={(e) => actions.patch(s.id, { plan_ready: e.target.checked })} />
       </td>
       <td className="max-w-[180px] p-2 text-xs text-slate-500">{implantSummary(s, implantRows) || '—'}</td>
       <td className="whitespace-nowrap p-2">
         <span className={classNames('chip', s.status === 'postponed' ? 'border-amber-300 bg-amber-100 text-amber-800' : s.status === 'cancelled' ? 'border-red-200 bg-red-50 text-red-600' : 'border-slate-200 bg-slate-50 text-slate-600')}>
-          {SCAN_STATUS_LABELS[s.status]}
+          {t(`status.${s.status}`)}
         </span>
       </td>
       <td className="whitespace-nowrap p-2">
         <div className="flex gap-1">
           <button
             className="btn-ghost !px-2 disabled:opacity-30"
-            title="זימון Outlook (קובץ .ics)"
-            aria-label={`זימון Outlook: ${s.patient_name}`}
+            title={t('row.outlookInviteTitle')}
+            aria-label={t('row.outlookInviteAria', { patientName: s.patient_name })}
             disabled={!hasEvents}
             onClick={() => actions.invite(s)}
           >
             <CalendarPlus size={14} />
           </button>
-          <button className="btn-ghost !px-2" onClick={() => actions.status(s)} aria-label={`נדחה, בוטל או בוצע: ${s.patient_name}`} title="נדחה / בוטל / בוצע">
+          <button className="btn-ghost !px-2" onClick={() => actions.status(s)} aria-label={t('row.statusAria', { patientName: s.patient_name })} title={t('row.statusTitle')}>
             <CalendarClock size={14} />
           </button>
-          <button className="btn-ghost !px-2" onClick={() => actions.edit(s)} aria-label={`עריכת ${s.patient_name}`} title="עריכה">
+          <button className="btn-ghost !px-2" onClick={() => actions.edit(s)} aria-label={t('row.editAria', { patientName: s.patient_name })} title={t('common.edit')}>
             <Pencil size={14} />
           </button>
           <ConfirmButton
             className="btn-ghost !px-2 text-red-500"
-            label={`מחיקת ${s.patient_name}`}
-            message={deleteMessage(s.patient_name)}
+            label={t('row.deleteAria', { patientName: s.patient_name })}
+            message={deleteMessage(s.patient_name, t)}
             onConfirm={() => actions.remove(s)}
           >
             <Trash2 size={14} />

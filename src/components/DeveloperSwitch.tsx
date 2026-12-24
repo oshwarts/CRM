@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { FlaskConical } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthProvider'
 import { useSwitchableUsers } from '../lib/api'
 import { supabase } from '../lib/supabase'
@@ -10,6 +11,7 @@ const msgOf = (e: unknown, fallback: string) => (typeof e === 'object' && e && '
 
 /** developer account only: switch to an existing user to see and try the system exactly as that user does */
 export function DeveloperSwitcher() {
+  const { t } = useTranslation('dev')
   const { isDeveloper, realProfile, impersonating, switchUser } = useAuth()
   const users = useSwitchableUsers()
   const [busy, setBusy] = useState(false)
@@ -23,7 +25,7 @@ export function DeveloperSwitcher() {
     try {
       await switchUser(id || null)
     } catch (e) {
-      setError(msgOf(e, 'ההחלפה נכשלה'))
+      setError(msgOf(e, t('switchFailed')))
       setBusy(false)
     }
   }
@@ -31,11 +33,11 @@ export function DeveloperSwitcher() {
   return (
     <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
       <label htmlFor={selectId} className="flex items-center gap-1 text-[11px] font-medium text-amber-800">
-        <FlaskConical size={12} /> מצב מפתח — עבור למשתמש
+        <FlaskConical size={12} /> {t('switchModeLabel')}
       </label>
       <select id={selectId} className="input mt-1 min-h-[40px] !py-1 text-xs" value={impersonating?.id ?? ''} disabled={busy} onChange={(e) => void change(e.target.value)}>
-        <option value="">אני ({realProfile?.full_name || realProfile?.email})</option>
-        <optgroup label="משתמשי בדיקה (פיקטיביים)">
+        <option value="">{t('me', { name: realProfile?.full_name || realProfile?.email })}</option>
+        <optgroup label={t('testUsers')}>
           {(users.data ?? [])
             .filter((u) => u.is_test)
             .map((u) => (
@@ -44,12 +46,12 @@ export function DeveloperSwitcher() {
               </option>
             ))}
         </optgroup>
-        <optgroup label="משתמשים קיימים">
+        <optgroup label={t('existingUsers')}>
           {(users.data ?? [])
             .filter((u) => u.active && !u.is_test && u.id !== realProfile?.id)
             .map((u) => (
               <option key={u.id} value={u.id}>
-                {u.full_name || u.email} · {u.role === 'admin' ? 'מנהל' : 'סוכן'}
+                {u.full_name || u.email} · {u.role === 'admin' ? t('admin') : t('agent')}
               </option>
             ))}
         </optgroup>
@@ -64,8 +66,8 @@ export function DeveloperSwitcher() {
 }
 
 /** deletes everything the fictitious user created, after a confirmation */
-async function resetTestUser(id: string): Promise<void> {
-  if (!window.confirm('למחוק את כל מה שמשתמש הבדיקה יצר (משימות, פרויקטים, פגישות, רופאים, סריקות…)?')) return
+async function resetTestUser(id: string, confirmMsg: string): Promise<void> {
+  if (!window.confirm(confirmMsg)) return
   const { error } = await supabase.rpc('reset_test_user', { p_target: id })
   if (error) throw error
   await queryClient.invalidateQueries()
@@ -73,6 +75,7 @@ async function resetTestUser(id: string): Promise<void> {
 
 /** the warning strip shown at the very top while switched to another user */
 export function DeveloperBar() {
+  const { t } = useTranslation('dev')
   const { impersonating, switchUser } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -87,11 +90,9 @@ export function DeveloperBar() {
       <FlaskConical size={14} aria-hidden className="shrink-0" />
       {/* on a phone only the name fits: the explanation is for wider screens */}
       <span className="min-w-0 flex-1 truncate">
-        {impersonating.is_test ? 'מצב מפתח: ' : 'פועל כ-'}
+        {impersonating.is_test ? t('devModePrefix') : t('actingAsPrefix')}
         <b>{impersonating.full_name || impersonating.email}</b>
-        <span className="hidden sm:inline">
-          {impersonating.is_test ? ' — משתמש פיקטיבי' : ' — השינויים נשמרים באמת ומתועדים על שמך'}
-        </span>
+        <span className="hidden sm:inline">{impersonating.is_test ? t('testUserSuffix') : t('realChangesSuffix')}</span>
       </span>
       {impersonating.is_test && (
         <button
@@ -101,14 +102,15 @@ export function DeveloperBar() {
             setBusy(true)
             setError('')
             try {
-              await resetTestUser(impersonating.id)
+              await resetTestUser(impersonating.id, t('confirmResetTestUser'))
             } catch (e) {
-              setError(msgOf(e, 'האיפוס נכשל'))
+              setError(msgOf(e, t('resetFailed')))
             }
             setBusy(false)
           }}
         >
-          איפוס<span className="hidden sm:inline"> משתמש בדיקה</span>
+          {t('resetTestUser')}
+          <span className="hidden sm:inline">{t('resetTestUserFull')}</span>
         </button>
       )}
       <button
@@ -120,12 +122,12 @@ export function DeveloperBar() {
           try {
             await switchUser(null)
           } catch (e) {
-            setError(msgOf(e, 'נכשל'))
+            setError(msgOf(e, t('failed')))
             setBusy(false)
           }
         }}
       >
-        חזרה אליי
+        {t('backToMe')}
       </button>
       {error && (
         <span role="alert" className="max-w-[40%] truncate pe-2 text-amber-50">

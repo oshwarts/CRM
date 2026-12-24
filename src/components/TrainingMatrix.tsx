@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
 import { useAgents, useProcedures } from '../lib/api'
 import { useTraining, useTrainingStages } from '../lib/agentsApi'
@@ -9,21 +10,22 @@ import { classNames, formatDate, todayISO } from '../lib/utils'
 
 /** managers: all agents against the general stages and every procedure — who completed what and where each one stands */
 export function TrainingMatrix() {
+  const { t } = useTranslation('learn')
   const agents = useAgents()
   const procedures = useProcedures()
   const stages = useTrainingStages()
   const training = useTraining()
   if (agents.isLoading || procedures.isLoading || stages.isLoading || training.isLoading) return <Spinner />
   const list = (agents.data ?? []).filter((a) => a.role === 'agent')
-  if (list.length === 0) return <EmptyState title="אין סוכנים" />
+  if (list.length === 0) return <EmptyState title={t('noAgents')} />
   const today = todayISO()
   const allStages = stages.data ?? []
   const all = training.data ?? []
   const scopes = [
-    { key: 'general', title: 'כללי', procedureId: null as string | null },
+    { key: 'general', title: t('general'), procedureId: null as string | null },
     ...(procedures.data ?? []).map((p) => ({ key: p.id, title: p.name, procedureId: p.id as string | null })),
   ].filter((sc) => stagesOf(allStages, sc.procedureId).length > 0)
-  if (scopes.length === 0) return <EmptyState title="לא הוגדרו שלבי הכשרה" hint="פתח כרטיס סוכן ← הכשרות ← עריכת שלבים" />
+  if (scopes.length === 0) return <EmptyState title={t('noTrainingStagesDefined')} hint={t('noTrainingStagesHint')} />
 
   const cells = list.map((a) => {
     const mine = all.filter((r) => r.agent_id === a.id)
@@ -36,7 +38,7 @@ export function TrainingMatrix() {
       {stuck.length > 0 && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           <p className="mb-1 flex items-center gap-1.5 font-semibold">
-            <AlertTriangle size={15} aria-hidden /> {stuck.length} הכשרות תקועות
+            <AlertTriangle size={15} aria-hidden /> {t('stuckTrainingsCount', { count: stuck.length })}
           </p>
           <ul className="space-y-0.5 text-sm">
             {stuck.map(({ a, sc, st }) => (
@@ -44,7 +46,7 @@ export function TrainingMatrix() {
                 <Link to={`/agents/${a.id}`} className="inline-flex min-h-8 items-center font-medium underline">
                   {a.full_name || a.email}
                 </Link>{' '}
-                — {sc.title}: {st.current ? `"${st.current.stage.name}" ${st.current.count}/${st.current.stage.required_count}` : ''} (אחרון {formatDate(st.last!)}), {st.daysSince} ימים בלי התקדמות
+                — {sc.title}: {t('stuckTrainingDetail', { stage: st.current ? `"${st.current.stage.name}" ${st.current.count}/${st.current.stage.required_count}` : '', date: formatDate(st.last!), days: st.daysSince })}
               </li>
             ))}
           </ul>
@@ -68,8 +70,8 @@ export function TrainingMatrix() {
                     )}
                   </span>
                   <span className={classNames('shrink-0 rounded-lg border px-2.5 py-1 text-xs font-medium', scopeTone(st))}>
-                    {st.complete ? 'הושלם' : st.started ? `${st.doneCount}/${st.total}` : 'לא התחיל'}
-                    {st.stuck && ' ⚠ תקועה'}
+                    {st.complete ? t('completed') : st.started ? `${st.doneCount}/${st.total}` : t('notStarted')}
+                    {st.stuck && ` ⚠ ${t('stuck')}`}
                   </span>
                 </li>
               ))}
@@ -77,11 +79,11 @@ export function TrainingMatrix() {
           </li>
         ))}
       </ul>
-      <div tabIndex={0} role="region" aria-label="טבלת הכשרות, גלילה לצדדים" className="card hidden overflow-x-auto sm:block">
+      <div tabIndex={0} role="region" aria-label={t('trainingTableAria')} className="card hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-right text-xs text-slate-500">
-              <th className="p-2.5 font-medium">סוכן</th>
+            <tr className="border-b border-slate-200 bg-slate-50 text-end text-xs text-slate-500">
+              <th className="p-2.5 font-medium">{t('agent')}</th>
               {scopes.map((sc) => (
                 <th key={sc.key} className="p-2.5 text-center font-medium">
                   {sc.title}
@@ -101,9 +103,9 @@ export function TrainingMatrix() {
                   <td key={sc.key} className="p-1.5 text-center">
                     <span
                       className={classNames('inline-block min-w-24 rounded-lg border px-2 py-1 text-xs', scopeTone(st))}
-                      title={st.last ? `אחרון: ${formatDate(st.last)}` : 'לא התחיל'}
+                      title={st.last ? t('lastOn', { date: formatDate(st.last) }) : t('notStarted')}
                     >
-                      {st.complete ? 'הושלם' : st.started ? `${st.doneCount}/${st.total}` : '—'}
+                      {st.complete ? t('completed') : st.started ? `${st.doneCount}/${st.total}` : '—'}
                       {st.stuck && ' ⚠'}
                       {!st.complete && st.started && st.current && (
                         <span className="block text-[10px] opacity-80">
@@ -118,7 +120,7 @@ export function TrainingMatrix() {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-slate-600">הטבלה מראה כמה שלבים הושלמו בכל תחום ואיפה הסוכן עומד כרגע. לחץ על סוכן כדי לעדכן השלמות ולערוך שלבים.</p>
+      <p className="text-xs text-slate-600">{t('trainingMatrixFooter')}</p>
     </div>
   )
 }

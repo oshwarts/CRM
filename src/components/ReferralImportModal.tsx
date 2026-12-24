@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileUp, Sparkles } from 'lucide-react'
 import { useDoctors, useMakoHospitals, usePatientScans } from '../lib/api'
 import { analyzeReferral } from '../lib/referral'
@@ -13,6 +14,7 @@ export function ReferralImportModal({
   onClose: () => void
   onResult: (draft: Partial<ScanDraft>, notices: string[]) => void
 }) {
+  const { t } = useTranslation('doctors')
   const doctors = useDoctors()
   const hospitals = useMakoHospitals()
   const scans = usePatientScans()
@@ -43,7 +45,7 @@ export function ReferralImportModal({
       })
       onResult(draft, notices)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'הניתוח נכשל')
+      setError(e instanceof Error ? e.message : t('analysisFailed'))
     } finally {
       setBusy(false)
       setStatus('')
@@ -51,35 +53,32 @@ export function ReferralImportModal({
   }
 
   return (
-    <Modal open onClose={onClose} title="ייבוא הפנייה למטופל" size="lg">
+    <Modal open onClose={onClose} title={t('importReferral')} size="lg">
       <div className="space-y-4">
-        <p className="text-sm text-slate-500">
-          הדבק את ההודעה מהווטסאפ ו/או צרף את קובץ ההפנייה (PDF, Word או צילום תמונה). המערכת תקרא את הפרטים ותציג טופס
-          ממולא לבדיקה — שום דבר לא נשמר עד שתאשר.
-        </p>
+        <p className="text-sm text-slate-500">{t('importReferralHint')}</p>
 
         <label className="block">
-          <span className="label">הודעה מהווטסאפ</span>
+          <span className="label">{t('whatsappMessage')}</span>
           <textarea
             className="input min-h-32"
-            placeholder="הדבק כאן את הטקסט שהמזכירה שלחה…"
+            placeholder={t('whatsappMessagePlaceholder')}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
         </label>
 
         <div>
-          <span className="label">קובץ הפנייה</span>
+          <span className="label">{t('referralFile')}</span>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
               <FileUp size={16} />
-              {file ? 'החלף קובץ' : 'בחר קובץ או תמונה'}
+              {file ? t('replaceFile') : t('chooseFileOrImage')}
             </button>
             {file && (
               <span className="text-sm text-slate-600">
                 {file.name}{' '}
                 <button type="button" className="inline-flex min-h-[32px] items-center text-red-600 underline" onClick={() => setFile(null)}>
-                  הסר
+                  {t('remove')}
                 </button>
               </span>
             )}
@@ -97,49 +96,43 @@ export function ReferralImportModal({
         </div>
 
         <div className="rounded-lg border border-slate-200 p-3">
-          <span className="label">כתוב בכתב יד על ההפנייה? (אופציונלי)</span>
-          <p className="mb-2 text-xs text-slate-500">
-            כתב יד (למשל "LT TKR", תאריך הניתוח והמספר המעוגל) לא נקרא אוטומטית — מלא כאן ונוסיף לטופס.
-          </p>
+          <span className="label">{t('handwrittenOnReferral')}</span>
+          <p className="mb-2 text-xs text-slate-500">{t('handwrittenHint')}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <select className="input min-w-0" aria-label="סוג ניתוח" value={hProc} onChange={(e) => setHProc(e.target.value as typeof hProc)}>
-              <option value="">סוג ניתוח</option>
-              <option value="knee">ברך מלאה (TKR)</option>
-              <option value="uni">ברך חלקית (יוני)</option>
-              <option value="hip">ירך (THR)</option>
+            <select className="input min-w-0" aria-label={t('procedureType')} value={hProc} onChange={(e) => setHProc(e.target.value as typeof hProc)}>
+              <option value="">{t('procedureType')}</option>
+              <option value="knee">{t('procedureKnee')}</option>
+              <option value="uni">{t('procedureUni')}</option>
+              <option value="hip">{t('procedureHip')}</option>
             </select>
-            <select className="input min-w-0" aria-label="צד הניתוח" value={hSide} onChange={(e) => setHSide(e.target.value as typeof hSide)}>
-              <option value="">צד</option>
-              <option value="שמאל">שמאל (LT)</option>
-              <option value="ימין">ימין (RT)</option>
+            <select className="input min-w-0" aria-label={t('procedureSide')} value={hSide} onChange={(e) => setHSide(e.target.value as typeof hSide)}>
+              <option value="">{t('side')}</option>
+              <option value="שמאל">{t('sideLeft')}</option>
+              <option value="ימין">{t('sideRight')}</option>
             </select>
-            <input type="date" className="input min-w-0" value={hDate} onChange={(e) => setHDate(e.target.value)} aria-label="תאריך ניתוח" />
+            <input type="date" className="input min-w-0" value={hDate} onChange={(e) => setHDate(e.target.value)} aria-label={t('procedureDate')} />
             <input
               type="number"
               inputMode="numeric"
               min={1}
               className="input"
-              placeholder="ניתוח מס׳ ביום" aria-label="מספר הניתוח ביום"
+              placeholder={t('procedureOrderOfDay')} aria-label={t('procedureOrderOfDay')}
               value={hOrder}
               onChange={(e) => setHOrder(e.target.value)}
             />
           </div>
         </div>
 
-        <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-          הקריאה נעשית בתוך המערכת, בלי שירות חיצוני ובלי עלות. הקובץ לא נשמר. הפרטים נאספים משם הקובץ,
-          מההודעה ומתוכן המסמך. תמונות נקראות בטלפון עצמו (זיהוי טקסט) ולא נשלחות לשום מקום — עובד הכי טוב על
-          צילום ישר וחד של מסמך מודפס; כתב יד לא נקרא טוב.
-        </p>
+        <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">{t('referralReadingPrivacyNote')}</p>
 
         {busy && status && file && isImageFile(file) && <p className="text-sm text-slate-500">{status}</p>}
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-          <button className="btn-secondary" onClick={onClose}>ביטול</button>
+          <button className="btn-secondary" onClick={onClose}>{t('cancel')}</button>
           <button className="btn-primary" onClick={run} disabled={busy || (!text.trim() && !file)}>
             <Sparkles size={16} />
-            {busy ? 'קורא הפנייה…' : 'קרא הפנייה'}
+            {busy ? t('readingReferral') : t('readReferral')}
           </button>
         </div>
       </div>

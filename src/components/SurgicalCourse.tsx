@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, ListChecks, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import {
   useCreateCourse,
@@ -34,6 +35,7 @@ function move<T>(list: T[], i: number, dir: -1 | 1): T[] {
 /* ---------------- checklist (view) ---------------- */
 
 function Checklist({ course }: { course: Course }) {
+  const { t } = useTranslation('doctors')
   const [checked, setChecked] = useState(() => loadChecked(course.id))
 
   function toggle(id: string) {
@@ -63,18 +65,18 @@ function Checklist({ course }: { course: Course }) {
   const done = course.stages.reduce((n, s) => n + s.items.filter((i) => checked.has(i.id)).length, 0)
 
   if (total === 0)
-    return <p className="text-sm text-slate-400">עוד לא הוזנו שורות במהלך הזה — לחץ "עריכה" כדי למלא.</p>
+    return <p className="text-sm text-slate-400">{t('courseNoRowsHint')}</p>
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
         <span>
-          סומנו {done} מתוך {total}
+          {t('checkedOfTotal', { done, total })}
         </span>
         {done > 0 && (
           <button className="inline-flex items-center gap-1 text-brand-600 hover:underline" onClick={reset}>
             <RotateCcw size={14} />
-            אפס סימונים
+            {t('resetChecks')}
           </button>
         )}
       </div>
@@ -92,7 +94,7 @@ function Checklist({ course }: { course: Course }) {
               )}
             </h3>
             {st.items.length === 0 ? (
-              <p className="px-3 py-2 text-sm text-slate-500">אין שורות בשלב הזה</p>
+              <p className="px-3 py-2 text-sm text-slate-500">{t('noRowsInStage')}</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {st.items.map((it) => (
@@ -138,6 +140,7 @@ function Editor({
   onSaved: () => void
   doctorId: string
 }) {
+  const { t } = useTranslation('doctors')
   const save = useSaveCourse(doctorId)
   const [draft, setDraft] = useState<CourseDraft>(() =>
     course.stages.map((s) => ({ title: s.title, items: s.items.map((i) => i.text) })),
@@ -161,7 +164,7 @@ function Editor({
       }
       onSaved()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'השמירה נכשלה')
+      setError(e instanceof Error ? e.message : t('saveFailed'))
     } finally {
       busy.current = false
     }
@@ -174,22 +177,22 @@ function Editor({
           <div className="flex items-center gap-1">
             <input
               className="input min-w-0 flex-1 font-semibold"
-              placeholder="שם השלב"
-              aria-label={`שם שלב ${i + 1}`}
+              placeholder={t('stageNameField')}
+              aria-label={t('stageNameN', { n: i + 1 })}
               value={st.title}
               onChange={(e) => setStage(i, { title: e.target.value })}
             />
-            <button type="button" className="btn-ghost !px-2" onClick={() => setDraft((d) => move(d, i, -1))} aria-label={`הזז שלב ${i + 1} למעלה`}>
+            <button type="button" className="btn-ghost !px-2" onClick={() => setDraft((d) => move(d, i, -1))} aria-label={t('moveStageUp', { n: i + 1 })}>
               <ArrowUp size={16} />
             </button>
-            <button type="button" className="btn-ghost !px-2" onClick={() => setDraft((d) => move(d, i, 1))} aria-label={`הזז שלב ${i + 1} למטה`}>
+            <button type="button" className="btn-ghost !px-2" onClick={() => setDraft((d) => move(d, i, 1))} aria-label={t('moveStageDown', { n: i + 1 })}>
               <ArrowDown size={16} />
             </button>
             <button
               type="button"
               className="btn-ghost !px-2 text-red-600"
               onClick={() => setDraft((d) => d.filter((_, x) => x !== i))}
-              aria-label={`מחק שלב ${i + 1}`}
+              aria-label={t('deleteStageN', { n: i + 1 })}
             >
               <Trash2 size={16} />
             </button>
@@ -200,25 +203,25 @@ function Editor({
               <textarea
                 dir="auto"
                 className="input min-h-10 w-full"
-                aria-label={`שורה ${k + 1} בשלב ${i + 1}`}
+                aria-label={t('rowNInStageN', { row: k + 1, stage: i + 1 })}
                 rows={Math.min(5, Math.max(1, Math.ceil(text.length / 40)))}
                 value={text}
                 onChange={(e) => setStage(i, { items: st.items.map((t, x) => (x === k ? e.target.value : t)) })}
               />
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs text-slate-500">שורה {k + 1}</span>
+                <span className="text-xs text-slate-500">{t('rowN', { n: k + 1 })}</span>
                 <div className="flex gap-1">
-                  <button type="button" className="btn-ghost !px-2.5" onClick={() => setStage(i, { items: move(st.items, k, -1) })} aria-label={`שורה ${k + 1} למעלה`}>
+                  <button type="button" className="btn-ghost !px-2.5" onClick={() => setStage(i, { items: move(st.items, k, -1) })} aria-label={t('rowNUp', { n: k + 1 })}>
                     <ArrowUp size={15} />
                   </button>
-                  <button type="button" className="btn-ghost !px-2.5" onClick={() => setStage(i, { items: move(st.items, k, 1) })} aria-label={`שורה ${k + 1} למטה`}>
+                  <button type="button" className="btn-ghost !px-2.5" onClick={() => setStage(i, { items: move(st.items, k, 1) })} aria-label={t('rowNDown', { n: k + 1 })}>
                     <ArrowDown size={15} />
                   </button>
                   <button
                     type="button"
                     className="btn-ghost !px-2.5 text-red-600"
                     onClick={() => setStage(i, { items: st.items.filter((_, x) => x !== k) })}
-                    aria-label={`מחק שורה ${k + 1}`}
+                    aria-label={t('deleteRowN', { n: k + 1 })}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -229,23 +232,23 @@ function Editor({
 
           <button type="button" className="btn-secondary" onClick={() => setStage(i, { items: [...st.items, ''] })}>
             <Plus size={15} />
-            הוסף שורה
+            {t('addRow')}
           </button>
         </section>
       ))}
 
       <button type="button" className="btn-secondary" onClick={() => setDraft((d) => [...d, { title: '', items: [''] }])}>
         <Plus size={16} />
-        הוסף שלב
+        {t('addStage')}
       </button>
 
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
       <StickyActions>
         <button type="button" className="btn-secondary flex-1 sm:flex-none" onClick={onCancel}>
-          ביטול
+          {t('cancel')}
         </button>
         <button type="button" className="btn-primary flex-1 sm:flex-none" onClick={submit} disabled={save.isPending}>
-          {save.isPending ? 'שומר…' : 'שמירה'}
+          {save.isPending ? t('saving') : t('save')}
         </button>
       </StickyActions>
     </div>
@@ -255,6 +258,7 @@ function Editor({
 /* ---------------- doctor tab ---------------- */
 
 export function SurgicalCourseSection({ doctorId }: { doctorId: string }) {
+  const { t } = useTranslation('doctors')
   const courses = useDoctorCourses(doctorId)
   const procedures = useProcedures()
   const create = useCreateCourse(doctorId)
@@ -278,7 +282,7 @@ export function SurgicalCourseSection({ doctorId }: { doctorId: string }) {
       const id = await create.mutateAsync(pick)
       setEditingId(id)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'יצירת המהלך נכשלה')
+      setError(e instanceof Error ? e.message : t('courseCreateFailed'))
     }
   }
 
@@ -286,9 +290,9 @@ export function SurgicalCourseSection({ doctorId }: { doctorId: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-slate-300 p-3">
         <label className="block min-w-48 flex-1">
-          <span className="label">הוספת מהלך ניתוחי לפרוצדורה</span>
+          <span className="label">{t('addCourseForProcedure')}</span>
           <select className="input" value={pick} onChange={(e) => setPick(e.target.value)} disabled={free.length === 0}>
-            {free.length === 0 && <option value="">{(procedures.data ?? []).length === 0 ? 'אין פרוצדורות במערכת' : 'כל הפרוצדורות כבר מוגדרות'}</option>}
+            {free.length === 0 && <option value="">{(procedures.data ?? []).length === 0 ? t('noProceduresInSystem') : t('allProceduresDefined')}</option>}
             {free.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -298,17 +302,17 @@ export function SurgicalCourseSection({ doctorId }: { doctorId: string }) {
         </label>
         <button className="btn-primary" onClick={add} disabled={!pick || create.isPending}>
           <Plus size={16} />
-          הוסף מהלך
+          {t('addCourse')}
         </button>
         <p className="w-full text-xs text-slate-400">
-          המהלך נפתח עם שלבי התבנית של הפרוצדורה (ניתנת לשינוי בהגדרות ← מהלך ניתוחי), ואפשר לערוך אותם לרופא הזה בלבד.
+          {t('courseOpensWithTemplateHint')}
         </p>
       </div>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
       {courses.isLoading && <Spinner />}
       {courses.data && courses.data.length === 0 && (
-        <EmptyState title="עוד לא הוגדר מהלך ניתוחי לרופא" hint="בחר פרוצדורה למעלה ולחץ 'הוסף מהלך'" />
+        <EmptyState title={t('noCourseDefinedYet')} hint={t('pickProcedureAndAddCourseHint')} />
       )}
 
       {(courses.data ?? []).map((c) => (
@@ -316,18 +320,18 @@ export function SurgicalCourseSection({ doctorId }: { doctorId: string }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-semibold text-slate-800">
               <ListChecks size={18} className="text-brand-500" />
-              {c.procedure?.name ?? 'פרוצדורה'}
+              {c.procedure?.name ?? t('procedure')}
             </h2>
             <div className="flex gap-1">
               {editingId !== c.id && (
-                <button className="btn-ghost !px-2" onClick={() => setEditingId(c.id)} aria-label={`עריכת המהלך: ${c.procedure?.name ?? 'פרוצדורה'}`}>
+                <button className="btn-ghost !px-2" onClick={() => setEditingId(c.id)} aria-label={t('editCourseLabel', { name: c.procedure?.name ?? t('procedure') })}>
                   <Pencil size={16} />
                 </button>
               )}
               <ConfirmButton
                 className="btn-ghost !px-2 text-red-600"
-                label={`מחיקת המהלך: ${c.procedure?.name ?? 'פרוצדורה'}`}
-                message={`למחוק את המהלך הניתוחי "${c.procedure?.name ?? 'פרוצדורה'}" של הרופא? כל השלבים והשורות שהוזנו יימחקו.`}
+                label={t('deleteCourseLabel', { name: c.procedure?.name ?? t('procedure') })}
+                message={t('confirmDeleteCourse', { name: c.procedure?.name ?? t('procedure') })}
                 onConfirm={() => del.mutate(c.id)}
               >
                 <Trash2 size={16} />

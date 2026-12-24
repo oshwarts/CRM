@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft, ArrowRight, Camera, Plus, Trash2, X } from 'lucide-react'
 import { findDefaultCompany, shrinkImage, useCompanies, useEquipmentImageUrl, useSaveEquipmentItem, type EquipmentPartInput } from '../lib/api'
 import { itemImages, type EquipmentItemWithCompany } from '../lib/types'
@@ -22,26 +23,27 @@ function parsePasted(text: string): EquipmentPartInput[] {
 }
 
 type Pic = { id: string; path?: string; blob?: Blob; url?: string; label: string }
-const PIC_LABELS = ['מגש עליון', 'מגש תחתון']
+const PIC_LABEL_KEYS = ['upperTray', 'lowerTray']
 
 /** a picture of the item: a stored one (private link) or a new one still on this device */
 function PicTile({ pic, index, total, onLabel, onMove, onRemove }: { pic: Pic; index: number; total: number; onLabel: (v: string) => void; onMove: (by: number) => void; onRemove: () => void }) {
+  const { t } = useTranslation('settings')
   const stored = useEquipmentImageUrl(pic.path)
   const src = pic.url ?? stored.data
   return (
     <div className="w-36 space-y-1 rounded-xl border border-slate-200 p-1.5">
       <div className="relative">
         {src ? <img src={src} alt="" className="h-28 w-full rounded-lg object-cover" /> : <div className="h-28 w-full animate-pulse rounded-lg bg-slate-100" />}
-        <button type="button" className="absolute -left-1.5 -top-1.5 grid h-8 w-8 place-items-center rounded-full bg-slate-700 text-white" onClick={onRemove} aria-label="הסר תמונה">
+        <button type="button" className="absolute -left-1.5 -top-1.5 grid h-8 w-8 place-items-center rounded-full bg-slate-700 text-white" onClick={onRemove} aria-label={t('removeImage')}>
           <X size={12} />
         </button>
       </div>
-      <input className="input !py-1 text-xs" dir="auto" list="eq-pic-labels" placeholder="שם (למשל מגש עליון)" value={pic.label} onChange={(e) => onLabel(e.target.value)} />
+      <input className="input !py-1 text-xs" dir="auto" list="eq-pic-labels" placeholder={t('picLabelPlaceholder')} value={pic.label} onChange={(e) => onLabel(e.target.value)} />
       <div className="flex justify-between">
-        <button type="button" className="btn-ghost !px-1.5 !py-0.5 disabled:opacity-30" disabled={index === 0} onClick={() => onMove(-1)} aria-label="הקדם">
+        <button type="button" className="btn-ghost !px-1.5 !py-0.5 disabled:opacity-30" disabled={index === 0} onClick={() => onMove(-1)} aria-label={t('bringForward')}>
           <ArrowRight size={14} />
         </button>
-        <button type="button" className="btn-ghost !px-1.5 !py-0.5 disabled:opacity-30" disabled={index === total - 1} onClick={() => onMove(1)} aria-label="אחר">
+        <button type="button" className="btn-ghost !px-1.5 !py-0.5 disabled:opacity-30" disabled={index === total - 1} onClick={() => onMove(1)} aria-label={t('sendBackward')}>
           <ArrowLeft size={14} />
         </button>
       </div>
@@ -51,6 +53,7 @@ function PicTile({ pic, index, total, onLabel, onMove, onRemove }: { pic: Pic; i
 
 /** create / edit a catalog item: name, pictures (a set can be two trays) and the parts inside it */
 export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWithCompany | null; onClose: () => void }) {
+  const { t } = useTranslation('settings')
   const companies = useCompanies()
   const save = useSaveEquipmentItem()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -75,7 +78,7 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
 
   async function submit() {
     setError('')
-    if (!name.trim()) return setError('כתוב שם למגש / לציוד')
+    if (!name.trim()) return setError(t('writeNameForTrayOrEquipment'))
     try {
       await save.mutateAsync({
         id: item?.id,
@@ -87,21 +90,21 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
       })
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'השמירה נכשלה')
+      setError(e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : t('saveFailed'))
     }
   }
 
   return (
-    <Modal open onClose={onClose} title={item ? 'עריכת ציוד' : 'ציוד חדש'} size="xl">
+    <Modal open onClose={onClose} title={item ? t('editEquipment') : t('newEquipment')} size="xl">
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="שם הציוד / המגש" className="sm:col-span-2">
-            <input className="input" dir="auto" value={name} onChange={(e) => setName(e.target.value)} placeholder="למשל: Knee array / balancing instrument kit — Upper tray" autoFocus />
+          <Field label={t('equipmentOrTrayName')} className="sm:col-span-2">
+            <input className="input" dir="auto" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('equipmentNamePlaceholder')} autoFocus />
           </Field>
-          <Field label="מק״ט המגש (אם יש)">
-            <input className="input text-right" dir="ltr" value={catalog} onChange={(e) => setCatalog(e.target.value)} />
+          <Field label={t('trayCatalogNoIfAny')}>
+            <input className="input text-end" dir="ltr" value={catalog} onChange={(e) => setCatalog(e.target.value)} />
           </Field>
-          <Field label="חברה">
+          <Field label={t('company')}>
             <select className="input" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
               <option value="">—</option>
               {(companies.data ?? []).map((c) => (
@@ -114,8 +117,8 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
         </div>
 
         <div>
-          <span className="label">תמונות של הציוד ({pics.length})</span>
-          <p className="mb-2 text-xs text-slate-400">ציוד שמורכב משני מגשים (עליון ותחתון) — העלה תמונה לכל מגש ותן לכל אחת שם.</p>
+          <span className="label">{t('equipmentImagesCount', { count: pics.length })}</span>
+          <p className="mb-2 text-xs text-slate-400">{t('equipmentImagesHint')}</p>
           <div className="flex flex-wrap items-start gap-2">
             {pics.map((pic, i) => (
               <PicTile
@@ -139,13 +142,13 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
             <button type="button" className="grid h-[9.5rem] w-36 place-items-center rounded-xl border border-dashed border-slate-300 text-slate-500 hover:bg-slate-50" onClick={() => fileRef.current?.click()}>
               <span className="flex flex-col items-center gap-1 text-sm">
                 <Camera size={22} />
-                {pics.length ? 'הוסף תמונה' : 'צלם / בחר תמונה'}
+                {pics.length ? t('addImage') : t('photographOrPickImage')}
               </span>
             </button>
           </div>
           <datalist id="eq-pic-labels">
-            {PIC_LABELS.map((l) => (
-              <option key={l} value={l} />
+            {PIC_LABEL_KEYS.map((k) => (
+              <option key={k} value={t(k)} />
             ))}
           </datalist>
           <input
@@ -168,16 +171,16 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
         </div>
 
         <div>
-          <span className="label">מק״טים שנמצאים בציוד ({parts.length})</span>
+          <span className="label">{t('catalogNosInEquipmentCount', { count: parts.length })}</span>
           {parts.length > 0 && (
             <div tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-sm max-sm:block sm:min-w-[520px]">
                 <thead className="max-sm:hidden">
                   <tr className="text-xs text-slate-400">
                     <th className="w-14 p-1 text-center font-medium">#</th>
-                    <th className="w-36 p-1 text-center font-medium">מק״ט</th>
-                    <th className="p-1 text-right font-medium">תיאור</th>
-                    <th className="w-16 p-1 text-center font-medium">כמות</th>
+                    <th className="w-36 p-1 text-center font-medium">{t('catalogNoShort')}</th>
+                    <th className="p-1 text-end font-medium">{t('description')}</th>
+                    <th className="w-16 p-1 text-center font-medium">{t('quantity')}</th>
                     <th className="w-8" />
                   </tr>
                 </thead>
@@ -185,19 +188,19 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
                   {parts.map((p, i) => (
                     <tr key={i} className="max-sm:mb-2 max-sm:grid max-sm:grid-cols-[3.5rem_1fr_3.5rem_auto] max-sm:items-center max-sm:gap-1.5 max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:p-2">
                       <td className="p-1 max-sm:p-0">
-                        <input type="number" min={1} aria-label={`מספר סידורי, שורה ${i + 1}`} placeholder="#" className="input !py-1 text-center" value={p.position ?? ''} onChange={(e) => setPart(i, { position: e.target.value ? Number(e.target.value) : null })} />
+                        <input type="number" min={1} aria-label={t('serialNoRow', { row: i + 1 })} placeholder="#" className="input !py-1 text-center" value={p.position ?? ''} onChange={(e) => setPart(i, { position: e.target.value ? Number(e.target.value) : null })} />
                       </td>
                       <td className="p-1 max-sm:p-0">
-                        <input aria-label={`מק״ט, שורה ${i + 1}`} placeholder="מק״ט" className="input !py-1 text-center font-mono" dir="ltr" value={p.catalog_no} onChange={(e) => setPart(i, { catalog_no: e.target.value })} />
+                        <input aria-label={t('catalogNoRow', { row: i + 1 })} placeholder={t('catalogNoShort')} className="input !py-1 text-center font-mono" dir="ltr" value={p.catalog_no} onChange={(e) => setPart(i, { catalog_no: e.target.value })} />
                       </td>
                       <td className="p-1 max-sm:order-last max-sm:col-span-4 max-sm:p-0">
-                        <input aria-label={`תיאור, שורה ${i + 1}`} placeholder="תיאור" className="input !py-1" dir="auto" value={p.description} onChange={(e) => setPart(i, { description: e.target.value })} />
+                        <input aria-label={t('descriptionRow', { row: i + 1 })} placeholder={t('description')} className="input !py-1" dir="auto" value={p.description} onChange={(e) => setPart(i, { description: e.target.value })} />
                       </td>
                       <td className="p-1 max-sm:p-0">
-                        <input type="number" min={1} aria-label={`כמות, שורה ${i + 1}`} placeholder="כמות" className="input !py-1 text-center" value={p.qty} onChange={(e) => setPart(i, { qty: Math.max(1, Number(e.target.value) || 1) })} />
+                        <input type="number" min={1} aria-label={t('quantityRow', { row: i + 1 })} placeholder={t('quantity')} className="input !py-1 text-center" value={p.qty} onChange={(e) => setPart(i, { qty: Math.max(1, Number(e.target.value) || 1) })} />
                       </td>
                       <td className="p-1 max-sm:p-0">
-                        <button type="button" className="btn-ghost !px-2 text-red-600" onClick={() => setParts((x) => x.filter((_, k) => k !== i))} aria-label={`הסר שורה ${i + 1}`}>
+                        <button type="button" className="btn-ghost !px-2 text-red-600" onClick={() => setParts((x) => x.filter((_, k) => k !== i))} aria-label={t('removeRow', { row: i + 1 })}>
                           <Trash2 size={14} />
                         </button>
                       </td>
@@ -209,12 +212,12 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
           )}
           <button type="button" className="btn-ghost mt-1" onClick={() => setParts((x) => [...x, { position: x.length + 1, catalog_no: '', description: '', qty: 1 }])}>
             <Plus size={16} />
-            הוסף מק״ט
+            {t('addCatalogNo')}
           </button>
 
           <details className="mt-2 rounded-lg border border-slate-200 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-brand-600">הדבקת רשימה (מהירה)</summary>
-            <p className="mt-2 text-xs text-slate-500">שורה לכל פריט: מספר, מק״ט ותיאור (למשל "1 110730 End effector array"), או רק מק״ט ותיאור. אפשר להדביק מ-Excel או מ-Word.</p>
+            <summary className="cursor-pointer text-sm font-medium text-brand-600">{t('pasteListFast')}</summary>
+            <p className="mt-2 text-xs text-slate-500">{t('pasteListHint')}</p>
             <textarea className="input mt-2 min-h-24 font-mono text-xs" dir="ltr" value={paste} onChange={(e) => setPaste(e.target.value)} />
             <button
               type="button"
@@ -225,7 +228,7 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
                 setPaste('')
               }}
             >
-              הוסף לרשימה
+              {t('addToList')}
             </button>
           </details>
         </div>
@@ -237,10 +240,10 @@ export function EquipmentItemModal({ item, onClose }: { item?: EquipmentItemWith
             </p>
           )}
           <button className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button className="btn-primary" onClick={submit} disabled={save.isPending}>
-            {save.isPending ? 'שומר…' : 'שמירה'}
+            {save.isPending ? t('saving') : t('save')}
           </button>
         </div>
       </div>

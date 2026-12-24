@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CalendarDays, CheckSquare, MapPinned, Navigation, Scissors, UserPlus } from 'lucide-react'
 import type { Hospital } from '../lib/types'
 import { classNames } from '../lib/utils'
@@ -27,6 +28,7 @@ const tile =
 
 /** Waze / Google Maps as two small buttons (the hospital page header) */
 export function NavButtons({ hospital }: { hospital: NavHospital }) {
+  const { t } = useTranslation('hospitals')
   const nav = hospitalNavLinks(hospital)
   const pill = 'inline-flex min-h-[40px] items-center gap-1 rounded-full border border-brand-200 bg-white px-3 text-sm font-medium text-brand-700 hover:bg-brand-50'
   return (
@@ -35,7 +37,7 @@ export function NavButtons({ hospital }: { hospital: NavHospital }) {
         <Navigation size={15} /> Waze
       </a>
       <a href={nav.google} target="_blank" rel="noreferrer" className={pill}>
-        <MapPinned size={15} /> גוגל מפות
+        <MapPinned size={15} /> {t('actions.googleMaps')}
       </a>
     </div>
   )
@@ -58,6 +60,7 @@ export function HospitalActions({
   header?: boolean
   className?: string
 }) {
+  const { t } = useTranslation('hospitals')
   const [open, setOpen] = useState<null | 'meeting' | 'task' | 'surgery' | 'contact'>(null)
   const nav = hospitalNavLinks(hospital)
   const close = () => setOpen(null)
@@ -67,16 +70,16 @@ export function HospitalActions({
       {header ? (
         <div className={classNames('grid grid-cols-4 gap-2', className)}>
           <button className={classNames(tile, '!bg-brand-600 !text-white hover:!bg-brand-700')} onClick={() => setOpen('meeting')}>
-            <CalendarDays size={18} /> פגישה
+            <CalendarDays size={18} /> {t('actions.meeting')}
           </button>
           <button className={tile} onClick={() => setOpen('task')}>
-            <CheckSquare size={18} /> משימה
+            <CheckSquare size={18} /> {t('actions.task')}
           </button>
           <button className={tile} onClick={() => setOpen('surgery')}>
-            <Scissors size={18} /> ניתוח
+            <Scissors size={18} /> {t('actions.surgery')}
           </button>
           <button className={tile} onClick={() => setOpen('contact')}>
-            <UserPlus size={18} /> איש קשר
+            <UserPlus size={18} /> {t('actions.contact')}
           </button>
         </div>
       ) : (
@@ -85,19 +88,19 @@ export function HospitalActions({
             <Navigation size={18} /> Waze
           </a>
           <a href={nav.google} target="_blank" rel="noreferrer" className={tile}>
-            <MapPinned size={18} /> גוגל מפות
+            <MapPinned size={18} /> {t('actions.googleMaps')}
           </a>
           <button className={tile} onClick={() => setOpen('meeting')}>
-            <CalendarDays size={18} /> פגישה
+            <CalendarDays size={18} /> {t('actions.meeting')}
           </button>
           <button className={tile} onClick={() => setOpen('task')}>
-            <CheckSquare size={18} /> משימה
+            <CheckSquare size={18} /> {t('actions.task')}
           </button>
           <button className={tile} onClick={() => setOpen('surgery')}>
-            <Scissors size={18} /> ניתוח
+            <Scissors size={18} /> {t('actions.surgery')}
           </button>
           <button className={tile} onClick={() => setOpen('contact')}>
-            <UserPlus size={18} /> איש קשר
+            <UserPlus size={18} /> {t('actions.contact')}
           </button>
         </div>
       )}

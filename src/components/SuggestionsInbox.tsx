@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Eye, X } from 'lucide-react'
 import { SUGGESTION_KIND_LABELS, SUGGESTION_STATUS_LABELS, useAnswerSuggestion, useSuggestions, type Suggestion, type SuggestionStatus } from '../lib/suggestions'
 import { toast } from '../lib/toast'
@@ -6,15 +7,16 @@ import { classNames, formatDate } from '../lib/utils'
 import { EmptyState, Spinner } from './ui'
 
 const FILTERS: [SuggestionStatus | 'all', string][] = [
-  ['new', 'חדשות'],
-  ['seen', 'נקראו'],
-  ['done', 'טופלו'],
-  ['declined', 'לא תיושם'],
-  ['all', 'הכול'],
+  ['new', 'suggestionFilterNew'],
+  ['seen', 'suggestionFilterSeen'],
+  ['done', 'suggestionFilterDone'],
+  ['declined', 'suggestionFilterDeclined'],
+  ['all', 'suggestionFilterAll'],
 ]
 
 /** the developer's inbox: every suggestion of every user, with a status and a short answer that the sender sees */
 export function SuggestionsInbox() {
+  const { t } = useTranslation('common')
   const q = useSuggestions()
   const answer = useAnswerSuggestion()
   const [filter, setFilter] = useState<SuggestionStatus | 'all'>('new')
@@ -25,13 +27,13 @@ export function SuggestionsInbox() {
   const count = (st: SuggestionStatus | 'all') => (st === 'all' ? all.length : all.filter((s) => s.status === st).length)
 
   function set(s: Suggestion, status: SuggestionStatus) {
-    answer.mutate({ id: s.id, status, dev_note: notes[s.id] ?? s.dev_note }, { onSuccess: () => toast('עודכן'), onError: () => toast('העדכון נכשל', { kind: 'error' }) })
+    answer.mutate({ id: s.id, status, dev_note: notes[s.id] ?? s.dev_note }, { onSuccess: () => toast(t('updated')), onError: () => toast(t('updateFailed'), { kind: 'error' }) })
   }
 
   return (
     <div className="space-y-3">
-      <div role="group" aria-label="סינון הצעות" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-        {FILTERS.map(([k, label]) => (
+      <div role="group" aria-label={t('suggestionFilterLabel')} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {FILTERS.map(([k, labelKey]) => (
           <button
             key={k}
             type="button"
@@ -39,12 +41,12 @@ export function SuggestionsInbox() {
             onClick={() => setFilter(k)}
             className={classNames('chip shrink-0', filter === k ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-200 bg-white text-slate-600')}
           >
-            {label} {count(k)}
+            {t(labelKey)} {count(k)}
           </button>
         ))}
       </div>
       {shown.length === 0 ? (
-        <EmptyState title="אין הצעות" hint="הצעות שמשתמשים שולחים מופיעות כאן" />
+        <EmptyState title={t('suggestionInboxEmptyTitle')} hint={t('suggestionInboxEmptyHint')} />
       ) : (
         <ul className="space-y-2">
           {shown.map((s) => (
@@ -62,20 +64,20 @@ export function SuggestionsInbox() {
               <input
                 className="input"
                 dir="auto"
-                aria-label="תשובה קצרה לשולח (לא חובה)"
-                placeholder="תשובה קצרה לשולח (לא חובה)"
+                aria-label={t('suggestionReplyPlaceholder')}
+                placeholder={t('suggestionReplyPlaceholder')}
                 value={notes[s.id] ?? s.dev_note}
                 onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })}
               />
               <div className="grid grid-cols-3 gap-2 sm:flex">
                 <button type="button" className="btn-secondary" disabled={answer.isPending} onClick={() => set(s, 'seen')}>
-                  <Eye size={15} /> נקראה
+                  <Eye size={15} /> {t('suggestionMarkSeen')}
                 </button>
                 <button type="button" className="btn-primary" disabled={answer.isPending} onClick={() => set(s, 'done')}>
-                  <Check size={15} /> טופלה
+                  <Check size={15} /> {t('suggestionMarkDone')}
                 </button>
                 <button type="button" className="btn-secondary" disabled={answer.isPending} onClick={() => set(s, 'declined')}>
-                  <X size={15} /> לא תיושם
+                  <X size={15} /> {t('suggestionMarkDeclined')}
                 </button>
               </div>
             </li>

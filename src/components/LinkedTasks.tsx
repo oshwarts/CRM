@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Flame, ListChecks, Plus, Repeat, User } from 'lucide-react'
 import { useSetTaskDone, useTasks } from '../lib/api'
 import { useAuth } from '../context/AuthProvider'
@@ -17,6 +18,7 @@ export function useLinkedTasks(opts: { doctorId?: string; hospitalId?: string })
 }
 
 export function LinkedTasks({ doctorId, hospitalId }: { doctorId?: string; hospitalId?: string }) {
+  const { t: tr } = useTranslation('tasks')
   const { user, isAdmin } = useAuth()
   const { list, open, isLoading, error, data } = useLinkedTasks({ doctorId, hospitalId })
   const setDone = useSetTaskDone()
@@ -31,17 +33,17 @@ export function LinkedTasks({ doctorId, hospitalId }: { doctorId?: string; hospi
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-1 text-xs font-medium uppercase text-slate-400">
-          <ListChecks size={12} /> משימות ({open.length})
+          <ListChecks size={12} /> {tr('tasksCount', { count: open.length })}
         </p>
         <button type="button" className="inline-flex min-h-[40px] items-center gap-1 px-2 text-sm font-medium text-brand-600 hover:underline" onClick={() => setAdding(true)}>
-          <Plus size={14} aria-hidden /> משימה
+          <Plus size={14} aria-hidden /> {tr('taskShort')}
         </button>
       </div>
 
       {isLoading ? null : error && !data ? (
         <ErrorState error={error} />
       ) : shown.length === 0 ? (
-        <p className="text-sm text-slate-500">אין משימות פתוחות</p>
+        <p className="text-sm text-slate-500">{tr('noOpenTasksLinked')}</p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-100">
           {shown.map((t) => {
@@ -55,28 +57,28 @@ export function LinkedTasks({ doctorId, hospitalId }: { doctorId?: string; hospi
                     className="h-5 w-5 cursor-pointer accent-emerald-600"
                     checked={t.is_done}
                     onChange={(e) => setDone.mutate({ task: t, done: e.target.checked })}
-                    aria-label={`סמן כבוצע: ${t.description}`}
+                    aria-label={tr('markDone', { description: t.description })}
                   />
                 </label>
-                <button type="button" className="min-h-[40px] min-w-0 flex-1 py-0.5 text-right" onClick={() => setEditing(t)}>
+                <button type="button" className="min-h-[40px] min-w-0 flex-1 py-0.5 text-end" onClick={() => setEditing(t)}>
                   <span dir="auto" className={classNames('block whitespace-pre-line break-words text-sm', t.is_done ? 'text-slate-400 line-through' : 'text-slate-800')}>
                     {t.description}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
                     {t.due_date && (
                       <span className={classNames(!t.is_done && d !== null && d < 0 && 'font-medium text-red-600', !t.is_done && d === 0 && 'font-medium text-amber-600')}>
-                        {d === 0 ? 'היום' : d === 1 ? 'מחר' : formatDate(t.due_date)}
+                        {d === 0 ? tr('today') : d === 1 ? tr('tomorrow') : formatDate(t.due_date)}
                       </span>
                     )}
                     {t.priority === 'urgent' && !t.is_done && (
                       <span className="inline-flex items-center gap-0.5 text-red-500">
-                        <Flame size={11} /> דחוף
+                        <Flame size={11} /> {tr('urgent')}
                       </span>
                     )}
                     {t.recurrence !== 'none' && <Repeat size={11} />}
                     {subs > 0 && (
                       <span>
-                        {t.subtasks.filter((s) => s.is_done).length}/{subs} שלבים
+                        {t.subtasks.filter((s) => s.is_done).length}/{subs} {tr('steps')}
                       </span>
                     )}
                     {isAdmin && t.assignee && t.assignee.id !== user?.id && (
@@ -94,7 +96,7 @@ export function LinkedTasks({ doctorId, hospitalId }: { doctorId?: string; hospi
 
       {done.length > 0 && (
         <button type="button" className="btn-secondary w-full" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>
-          {showDone ? 'הסתר משימות שבוצעו' : `הצג משימות שבוצעו (${done.length})`}
+          {showDone ? tr('hideDoneTasks') : tr('showDoneTasks', { count: done.length })}
         </button>
       )}
 

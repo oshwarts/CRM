@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckSquare, FileText, History, Paperclip, Pencil, Plus, Square, Trash2, X } from 'lucide-react'
 import { useAgents, useContacts, useDoctors, useHospitals, useMeetings } from '../lib/api'
@@ -38,6 +39,7 @@ export const draftOf = (i: Investigation): InvestigationDraft => ({
 
 /** chosen people as chips with a remove button, and a search box to add more (a long list is not scannable as chips) */
 function PeoplePicker({ label, options, selected, onChange }: { label: string; options: { id: string; label: string }[]; selected: string[]; onChange: (ids: string[]) => void }) {
+  const { t } = useTranslation('common')
   const [q, setQ] = useState('')
   const words = normalizeHe(q).split(' ').filter(Boolean)
   const found = words.length ? options.filter((o) => !selected.includes(o.id) && words.every((w) => normalizeHe(o.label).includes(w))).slice(0, 8) : []
@@ -49,14 +51,14 @@ function PeoplePicker({ label, options, selected, onChange }: { label: string; o
           {selected.map((id) => (
             <li key={id} className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 ps-3 text-sm text-brand-800">
               <span dir="auto">{options.find((o) => o.id === id)?.label ?? '—'}</span>
-              <button type="button" className="grid h-8 w-8 place-items-center" aria-label={`הסרת ${options.find((o) => o.id === id)?.label ?? ''}`} onClick={() => onChange(selected.filter((x) => x !== id))}>
+              <button type="button" className="grid h-8 w-8 place-items-center" aria-label={t('investigationsRemovePerson', { name: options.find((o) => o.id === id)?.label ?? '' })} onClick={() => onChange(selected.filter((x) => x !== id))}>
                 <X size={14} aria-hidden />
               </button>
             </li>
           ))}
         </ul>
       )}
-      <input type="search" className="input" dir="auto" placeholder="הקלד שם להוספה" aria-label={`חיפוש: ${label}`} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input type="search" className="input" dir="auto" placeholder={t('investigationsTypeNameToAdd')} aria-label={t('investigationsSearchFor', { label })} value={q} onChange={(e) => setQ(e.target.value)} />
       {found.length > 0 && (
         <ul className="mt-1 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {found.map((o) => (
@@ -68,13 +70,14 @@ function PeoplePicker({ label, options, selected, onChange }: { label: string; o
           ))}
         </ul>
       )}
-      {words.length > 0 && found.length === 0 && <p className="mt-1 text-xs text-slate-500">לא נמצא</p>}
+      {words.length > 0 && found.length === 0 && <p className="mt-1 text-xs text-slate-500">{t('noResults')}</p>}
     </div>
   )
 }
 
 /** add / edit an investigation: the story, the people, the links, the files and the corrective actions */
 export function InvestigationForm({ draft, onClose }: { draft: InvestigationDraft; onClose: () => void }) {
+  const { t } = useTranslation('common')
   const save = useSaveInvestigation()
   const { isAdmin, user } = useAuth()
   const doctors = useDoctors()
@@ -96,55 +99,55 @@ export function InvestigationForm({ draft, onClose }: { draft: InvestigationDraf
 
   async function submit() {
     if (busy.current) return
-    if (!d.title.trim()) return setError('כתוב כותרת לתחקיר')
-    const blocker = d.status === 'closed' ? closeBlocker({ ...d, openActions: d.actions.filter((a) => a.description.trim() && !a.is_done).length }) : !d.problem.trim() ? 'תאר מה הייתה הבעיה' : ''
+    if (!d.title.trim()) return setError(t('investigationsEnterTitle'))
+    const blocker = d.status === 'closed' ? closeBlocker({ ...d, openActions: d.actions.filter((a) => a.description.trim() && !a.is_done).length }) : !d.problem.trim() ? t('investigationsDescribeProblem') : ''
     if (blocker) return setError(blocker)
     setError('')
     busy.current = true
     try {
       await save.mutateAsync(d)
-      toast(d.id ? 'התחקיר עודכן' : 'התחקיר נוסף')
+      toast(d.id ? t('investigationsUpdated') : t('investigationsAdded'))
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'השמירה נכשלה')
+      setError(e instanceof Error ? e.message : t('saveFailed'))
     } finally {
       busy.current = false
     }
   }
 
   return (
-    <Modal open onClose={onClose} title={d.id ? 'עריכת תחקיר' : 'תחקיר חדש'} size="xl">
+    <Modal open onClose={onClose} title={d.id ? t('investigationsEditTitle') : t('investigationsNew')} size="xl">
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="כותרת" className="col-span-2">
-            <input className="input" dir="auto" autoFocus value={d.title} onChange={(e) => patch({ title: e.target.value })} placeholder="למשל: תקלה בשתל בניתוח" />
+          <Field label={t('investigationsTitleLabel')} className="col-span-2">
+            <input className="input" dir="auto" autoFocus value={d.title} onChange={(e) => patch({ title: e.target.value })} placeholder={t('investigationsTitlePlaceholder')} />
           </Field>
-          <Field label="תאריך האירוע" className="col-span-2 sm:col-span-1">
+          <Field label={t('investigationsEventDate')} className="col-span-2 sm:col-span-1">
             <input type="date" className="input" value={d.event_date} onChange={(e) => patch({ event_date: e.target.value || todayISO() })} />
           </Field>
-          <Field label="חומרה" className="col-span-1">
+          <Field label={t('investigationsSeverity')} className="col-span-1">
             <select className="input" value={d.severity} onChange={(e) => patch({ severity: Number(e.target.value) })}>
               {[1, 2, 3].map((n) => (
                 <option key={n} value={n}>{SEVERITY_LABELS[n]}</option>
               ))}
             </select>
           </Field>
-          <Field label="סטטוס" className="col-span-1">
+          <Field label={t('investigationsStatus')} className="col-span-1">
             <select className="input" value={d.status} onChange={(e) => patch({ status: e.target.value as 'open' | 'closed' })}>
-              <option value="open">פתוח</option>
-              <option value="closed">נסגר</option>
+              <option value="open">{t('investigationsStatusOpen')}</option>
+              <option value="closed">{t('investigationsStatusClosed')}</option>
             </select>
           </Field>
         </div>
 
-        <Field label="מה הייתה הבעיה?">
+        <Field label={t('investigationsWhatWasProblem')}>
           <textarea className="input min-h-20" dir="auto" value={d.problem} onChange={(e) => patch({ problem: e.target.value })} />
         </Field>
-        <Field label="שורש הבעיה (למה זה קרה?)">
+        <Field label={t('investigationsRootCauseLabel')}>
           <textarea className="input min-h-20" dir="auto" value={d.root_cause} onChange={(e) => patch({ root_cause: e.target.value })} />
         </Field>
         <div>
-          <p className="label">סוג שורש הבעיה (אפשר כמה)</p>
+          <p className="label">{t('investigationsRootCauseTypeMulti')}</p>
           <div className="flex flex-wrap gap-1.5">
             {CATEGORIES.map((c) => {
               const on = d.categories.includes(c)
@@ -156,19 +159,19 @@ export function InvestigationForm({ draft, onClose }: { draft: InvestigationDraf
             })}
           </div>
         </div>
-        <Field label="הפתרון (מה עושים כדי שזה לא יחזור?)">
+        <Field label={t('investigationsSolutionLabel')}>
           <textarea className="input min-h-20" dir="auto" value={d.solution} onChange={(e) => patch({ solution: e.target.value })} />
         </Field>
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold text-slate-700">מי מעורב</legend>
-          <PeoplePicker label="רופאים" options={doctorOptions} selected={d.doctorIds} onChange={(ids) => patch({ doctorIds: ids })} />
-          <PeoplePicker label="אנשי קשר" options={contactOptions} selected={d.contactIds} onChange={(ids) => patch({ contactIds: ids })} />
-          <PeoplePicker label="עובדי אמי טכנולוגיות" options={staffOptions} selected={d.staffIds} onChange={(ids) => patch({ staffIds: ids })} />
+          <legend className="text-sm font-semibold text-slate-700">{t('investigationsWhoIsInvolved')}</legend>
+          <PeoplePicker label={t('searchGroupDoctors')} options={doctorOptions} selected={d.doctorIds} onChange={(ids) => patch({ doctorIds: ids })} />
+          <PeoplePicker label={t('searchGroupContacts')} options={contactOptions} selected={d.contactIds} onChange={(ids) => patch({ contactIds: ids })} />
+          <PeoplePicker label={t('investigationsAmiStaff')} options={staffOptions} selected={d.staffIds} onChange={(ids) => patch({ staffIds: ids })} />
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="בית חולים" className="col-span-2 sm:col-span-1">
+          <Field label={t('searchFallbackHospital')} className="col-span-2 sm:col-span-1">
             <select className="input" value={d.hospital_id ?? ''} onChange={(e) => patch({ hospital_id: e.target.value || null })}>
               <option value="">—</option>
               {(hospitals.data ?? []).map((h) => (
@@ -176,7 +179,7 @@ export function InvestigationForm({ draft, onClose }: { draft: InvestigationDraf
               ))}
             </select>
           </Field>
-          <Field label="פגישה קשורה" className="col-span-2 sm:col-span-1">
+          <Field label={t('investigationsRelatedMeeting')} className="col-span-2 sm:col-span-1">
             <select className="input" value={d.meeting_id ?? ''} onChange={(e) => patch({ meeting_id: e.target.value || null })}>
               <option value="">—</option>
               {meetingOptions.map((m) => (
@@ -184,48 +187,48 @@ export function InvestigationForm({ draft, onClose }: { draft: InvestigationDraf
               ))}
             </select>
           </Field>
-          <Field label="מוצר / שתל / מק״ט" className="col-span-2">
+          <Field label={t('investigationsProductLabel')} className="col-span-2">
             <input className="input" dir="auto" value={d.product} onChange={(e) => patch({ product: e.target.value })} />
           </Field>
         </div>
 
         <div>
-          <p className="label">פעולות מתקנות ומונעות</p>
-          <p className="mb-2 text-xs text-slate-500">כל פעולה נוצרת כמשימה במערכת, עם אחראי ותאריך יעד. {isAdmin ? '' : 'משימה נוצרת על שמך; מנהל יכול לשייך לאחרים.'}</p>
+          <p className="label">{t('investigationsCorrectiveActions')}</p>
+          <p className="mb-2 text-xs text-slate-500">{t('investigationsActionsHint')} {isAdmin ? '' : t('investigationsActionsAssignHint')}</p>
           <ul className="space-y-2">
             {d.actions.map((a, i) => (
               <li key={a.id ?? `n${i}`} className="rounded-xl border border-slate-200 bg-slate-50/60 p-2">
                 <div className="flex items-center gap-2">
-                  <input type="checkbox" className="h-6 w-6 shrink-0" checked={a.is_done} aria-label={`פעולה ${i + 1} בוצעה`} onChange={(e) => patchAction(i, { is_done: e.target.checked })} />
-                  <input className="input min-w-0 flex-1" dir="auto" placeholder="תיאור הפעולה" aria-label={`תיאור פעולה ${i + 1}`} value={a.description} onChange={(e) => patchAction(i, { description: e.target.value })} />
-                  <button type="button" className="btn-ghost !min-h-10 !px-2 text-red-600" aria-label={`הסרת פעולה ${i + 1}`} onClick={() => patch({ actions: d.actions.filter((_, n) => n !== i) })}>
+                  <input type="checkbox" className="h-6 w-6 shrink-0" checked={a.is_done} aria-label={t('investigationsActionDoneN', { n: i + 1 })} onChange={(e) => patchAction(i, { is_done: e.target.checked })} />
+                  <input className="input min-w-0 flex-1" dir="auto" placeholder={t('investigationsActionDescriptionPlaceholder')} aria-label={t('investigationsActionDescriptionN', { n: i + 1 })} value={a.description} onChange={(e) => patchAction(i, { description: e.target.value })} />
+                  <button type="button" className="btn-ghost !min-h-10 !px-2 text-red-600" aria-label={t('investigationsRemoveActionN', { n: i + 1 })} onClick={() => patch({ actions: d.actions.filter((_, n) => n !== i) })}>
                     <Trash2 size={16} aria-hidden />
                   </button>
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-2 ps-8">
-                  <select className="input" aria-label={`אחראי לפעולה ${i + 1}`} disabled={!isAdmin} value={a.assignee_id ?? user?.id ?? ''} onChange={(e) => patchAction(i, { assignee_id: e.target.value || null })}>
+                  <select className="input" aria-label={t('investigationsActionAssigneeN', { n: i + 1 })} disabled={!isAdmin} value={a.assignee_id ?? user?.id ?? ''} onChange={(e) => patchAction(i, { assignee_id: e.target.value || null })}>
                     {staffOptions.filter((o) => isAdmin || o.id === user?.id).map((o) => (
                       <option key={o.id} value={o.id}>{o.label}</option>
                     ))}
                   </select>
-                  <input type="date" className="input" aria-label={`תאריך יעד לפעולה ${i + 1}`} value={a.due_date ?? ''} onChange={(e) => patchAction(i, { due_date: e.target.value || null })} />
+                  <input type="date" className="input" aria-label={t('investigationsActionDueDateN', { n: i + 1 })} value={a.due_date ?? ''} onChange={(e) => patchAction(i, { due_date: e.target.value || null })} />
                 </div>
               </li>
             ))}
           </ul>
           <button type="button" className="btn-secondary mt-2" onClick={() => patch({ actions: [...d.actions, { description: '', assignee_id: null, due_date: null, is_done: false }] })}>
-            <Plus size={16} aria-hidden /> הוסף פעולה
+            <Plus size={16} aria-hidden /> {t('investigationsAddAction')}
           </button>
         </div>
 
         <div>
-          <p className="label">קבצי התחקיר</p>
+          <p className="label">{t('investigationsFiles')}</p>
           <ul className="space-y-1.5">
             {d.files.map((f) => (
               <li key={f.id} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm">
                 <FileText size={16} aria-hidden className="shrink-0 text-slate-500" />
                 <span dir="auto" className="min-w-0 flex-1 truncate">{f.file_name}</span>
-                <button type="button" className="btn-ghost !min-h-10 !px-2" aria-label={`הסרת ${f.file_name}`} onClick={() => patch({ files: d.files.filter((x) => x.id !== f.id) })}>
+                <button type="button" className="btn-ghost !min-h-10 !px-2" aria-label={t('investigationsRemoveFile', { name: f.file_name })} onClick={() => patch({ files: d.files.filter((x) => x.id !== f.id) })}>
                   <X size={16} aria-hidden />
                 </button>
               </li>
@@ -234,27 +237,27 @@ export function InvestigationForm({ draft, onClose }: { draft: InvestigationDraf
               <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-sm">
                 <FileText size={16} aria-hidden className="shrink-0 text-brand-600" />
                 <span dir="auto" className="min-w-0 flex-1 truncate">{f.name}</span>
-                <span className="text-xs text-slate-500">חדש · {sizeLabel(f.size)}</span>
-                <button type="button" className="btn-ghost !min-h-10 !px-2" aria-label={`הסרת ${f.name}`} onClick={() => patch({ newFiles: d.newFiles.filter((_, n) => n !== i) })}>
+                <span className="text-xs text-slate-500">{t('investigationsNewFile')} · {sizeLabel(f.size)}</span>
+                <button type="button" className="btn-ghost !min-h-10 !px-2" aria-label={t('investigationsRemoveFile', { name: f.name })} onClick={() => patch({ newFiles: d.newFiles.filter((_, n) => n !== i) })}>
                   <X size={16} aria-hidden />
                 </button>
               </li>
             ))}
           </ul>
           <button type="button" className="btn-secondary mt-2" onClick={() => fileInput.current?.click()}>
-            <Paperclip size={16} aria-hidden /> העלאת קובץ
+            <Paperclip size={16} aria-hidden /> {t('investigationsUploadFile')}
           </button>
           <input ref={fileInput} type="file" hidden multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt" onChange={(e) => (patch({ newFiles: [...d.newFiles, ...Array.from(e.target.files ?? [])] }), (e.target.value = ''))} />
-          <p className="mt-1 text-xs text-slate-500">כמה קבצים, עד 50MB לקובץ. אפשר גם בלי.</p>
+          <p className="mt-1 text-xs text-slate-500">{t('investigationsFilesHint')}</p>
         </div>
 
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
         )}
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
-          <button type="button" className="btn-secondary" onClick={onClose}>ביטול</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('cancel')}</button>
           <button type="button" className="btn-primary max-sm:flex-1" disabled={save.isPending} onClick={() => void submit()}>
-            {save.isPending ? 'שומר…' : 'שמירה'}
+            {save.isPending ? t('setPasswordSaving') : t('save')}
           </button>
         </div>
       </div>
@@ -263,14 +266,15 @@ export function InvestigationForm({ draft, onClose }: { draft: InvestigationDraf
 }
 
 function InvestigationHistory({ id }: { id: string }) {
+  const { t } = useTranslation('common')
   const h = useInvestigationHistory(id, true)
-  if (h.isLoading) return <p className="text-xs text-slate-500">טוען…</p>
-  if (!h.data?.length) return <p className="text-xs text-slate-500">אין היסטוריה</p>
+  if (h.isLoading) return <p className="text-xs text-slate-500">{t('loading')}…</p>
+  if (!h.data?.length) return <p className="text-xs text-slate-500">{t('investigationsNoHistory')}</p>
   return (
     <ul className="space-y-0.5 text-xs text-slate-600">
       {h.data.map((e) => (
         <li key={e.id}>
-          {formatDate(e.at)} · {e.user_name || 'מערכת'} · {e.action === 'insert' ? 'נוצר' : e.action === 'delete' ? 'נמחק' : `עודכן${e.changed_fields?.length ? ` (${e.changed_fields.length} שדות)` : ''}`}
+          {formatDate(e.at)} · {e.user_name || t('investigationsSystem')} · {e.action === 'insert' ? t('investigationsHistCreated') : e.action === 'delete' ? t('investigationsHistDeleted') : e.changed_fields?.length ? t('investigationsHistUpdatedWithFields', { count: e.changed_fields.length }) : t('investigationsHistUpdated')}
         </li>
       ))}
     </ul>
@@ -279,6 +283,7 @@ function InvestigationHistory({ id }: { id: string }) {
 
 /** one investigation: the story, who is involved, the links, the files and the corrective actions */
 export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Investigation; onEdit: (i: Investigation) => void; showDoctors?: boolean }) {
+  const { t } = useTranslation('common')
   const del = useDeleteInvestigation()
   const canDelete = useCanDelete()
   const { isAdmin } = useAuth()
@@ -290,7 +295,7 @@ export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Invest
   const people = [
     ...(showDoctors ? i.doctors.map((d) => ({ key: `d${d.id}`, label: `${d.title} ${d.name}`, to: `/doctors/${d.id}` })) : []),
     ...i.contacts.map((c) => ({ key: `c${c.id}`, label: c.role ? `${c.name} · ${c.role}` : c.name, to: '' })),
-    ...i.staff.map((s) => ({ key: `s${s.id}`, label: `${s.full_name} (אמי)`, to: '' })),
+    ...i.staff.map((s) => ({ key: `s${s.id}`, label: t('investigationsStaffAmi', { name: s.full_name }), to: '' })),
   ]
   return (
     <li className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -299,17 +304,17 @@ export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Invest
           <p dir="auto" className="font-semibold text-slate-800 [overflow-wrap:anywhere]">{i.title}</p>
           <p className="text-xs text-slate-500">
             {formatDate(i.event_date)}
-            {i.status === 'closed' && i.closed_on ? ` · נסגר ב-${formatDate(i.closed_on)} (אחרי ${ageDays(i, today)} ימים)` : ''}
+            {i.status === 'closed' && i.closed_on ? ` · ${t('investigationsClosedOnAfterDays', { date: formatDate(i.closed_on), days: ageDays(i, today) })}` : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className={classNames('rounded-full px-2.5 py-0.5 text-xs font-medium', SEVERITY_TONE[i.severity])}>חומרה {SEVERITY_LABELS[i.severity]}</span>
+          <span className={classNames('rounded-full px-2.5 py-0.5 text-xs font-medium', SEVERITY_TONE[i.severity])}>{t('investigationsSeverityN', { label: SEVERITY_LABELS[i.severity] })}</span>
           {i.status === 'open' && late !== 'ok' && (
             <span className={classNames('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium', late === 'very-late' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800')}>
-              <AlertTriangle size={12} aria-hidden /> פתוח {ageDays(i, today)} ימים
+              <AlertTriangle size={12} aria-hidden /> {t('investigationsOpenForDays', { days: ageDays(i, today) })}
             </span>
           )}
-          <span className={classNames('rounded-full px-2.5 py-0.5 text-xs font-medium', i.status === 'open' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800')}>{i.status === 'open' ? 'פתוח' : 'נסגר'}</span>
+          <span className={classNames('rounded-full px-2.5 py-0.5 text-xs font-medium', i.status === 'open' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800')}>{i.status === 'open' ? t('investigationsStatusOpen') : t('investigationsStatusClosed')}</span>
         </div>
       </div>
 
@@ -325,8 +330,8 @@ export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Invest
             </li>
           ))}
           {i.hospital && <li><Link to={`/hospitals/${i.hospital.id}`} className="inline-flex min-h-[28px] items-center rounded-full border border-slate-200 bg-white px-2.5 text-slate-700 hover:underline"><span dir="auto">{i.hospital.name}</span></Link></li>}
-          {i.meeting && <li><Link to={`/meetings/${i.meeting.id}`} className="inline-flex min-h-[28px] items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 text-sky-700 hover:underline">פגישה: <span dir="auto" className="ms-1 max-w-[12rem] truncate">{i.meeting.subject}</span></Link></li>}
-          {i.product && <li><span dir="auto" className="inline-flex min-h-[28px] items-center rounded-full border border-slate-200 bg-white px-2.5 text-slate-700">מוצר: {i.product}</span></li>}
+          {i.meeting && <li><Link to={`/meetings/${i.meeting.id}`} className="inline-flex min-h-[28px] items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 text-sky-700 hover:underline">{t('meeting')}: <span dir="auto" className="ms-1 max-w-[12rem] truncate">{i.meeting.subject}</span></Link></li>}
+          {i.product && <li><span dir="auto" className="inline-flex min-h-[28px] items-center rounded-full border border-slate-200 bg-white px-2.5 text-slate-700">{t('investigationsProductColon')} {i.product}</span></li>}
         </ul>
       )}
       {i.categories.length > 0 && (
@@ -338,17 +343,17 @@ export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Invest
       )}
 
       <dl className="mt-2 space-y-1.5 text-sm">
-        {([['הבעיה', i.problem], ['שורש הבעיה', i.root_cause], ['הפתרון', i.solution]] as const).map(([k, v]) => (
+        {([[t('investigationsProblem'), i.problem], [t('investigationsRootCauseLabel'), i.root_cause], [t('investigationsSolutionLabel'), i.solution]] as const).map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs font-medium text-slate-500">{k}</dt>
-            <dd dir="auto" className="whitespace-pre-wrap text-slate-800 [overflow-wrap:anywhere]">{v || <span className="text-slate-400">עדיין לא מולא</span>}</dd>
+            <dd dir="auto" className="whitespace-pre-wrap text-slate-800 [overflow-wrap:anywhere]">{v || <span className="text-slate-400">{t('investigationsNotFilledYet')}</span>}</dd>
           </div>
         ))}
       </dl>
 
       {i.actions.length > 0 && (
         <div className="mt-2">
-          <p className="text-xs font-medium text-slate-500">פעולות מתקנות ({i.actions.filter((a) => a.is_done).length}/{i.actions.length})</p>
+          <p className="text-xs font-medium text-slate-500">{t('investigationsCorrectiveActionsCount', { done: i.actions.filter((a) => a.is_done).length, total: i.actions.length })}</p>
           <ul className="space-y-0.5 text-sm">
             {i.actions.map((a) => (
               <li key={a.id} className="flex items-start gap-1.5">
@@ -356,7 +361,7 @@ export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Invest
                 <span dir="auto" className={classNames('min-w-0 [overflow-wrap:anywhere]', a.is_done && 'text-slate-400 line-through')}>{a.description}</span>
                 <span className="shrink-0 text-xs text-slate-500">
                   {nameOf(a.assignee_id)}
-                  {a.due_date ? ` · עד ${formatDate(a.due_date)}` : ''}
+                  {a.due_date ? ` · ${t('investigationsDueOn', { date: formatDate(a.due_date) })}` : ''}
                 </span>
               </li>
             ))}
@@ -376,21 +381,21 @@ export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Invest
             }}
           >
             <FileText size={16} aria-hidden />
-            <span dir="auto" className="max-w-[10rem] truncate">{f.file_name || 'קובץ'}</span>
+            <span dir="auto" className="max-w-[10rem] truncate">{f.file_name || t('investigationsFile')}</span>
             <span className="text-xs text-slate-500">{sizeLabel(f.file_size)}</span>
           </button>
         ))}
         <button type="button" className="btn-secondary" onClick={() => onEdit(i)}>
-          <Pencil size={16} aria-hidden /> עריכה
+          <Pencil size={16} aria-hidden /> {t('edit')}
         </button>
         {isAdmin && (
           <button type="button" className="btn-ghost" aria-expanded={history} onClick={() => setHistory((v) => !v)}>
-            <History size={16} aria-hidden /> היסטוריה
+            <History size={16} aria-hidden /> {t('investigationsHistory')}
           </button>
         )}
         {canDelete(i.created_by) && (
-          <ConfirmButton className="btn-ghost !text-red-600" message={`למחוק את התחקיר "${i.title}" ואת הקבצים שלו? אי אפשר לבטל.`} label={`מחיקת התחקיר ${i.title}`} onConfirm={() => del.mutate(i)}>
-            <Trash2 size={16} aria-hidden /> מחיקה
+          <ConfirmButton className="btn-ghost !text-red-600" message={t('investigationsDeleteConfirm', { title: i.title })} label={t('investigationsDeleteLabel', { title: i.title })} onConfirm={() => del.mutate(i)}>
+            <Trash2 size={16} aria-hidden /> {t('delete')}
           </ConfirmButton>
         )}
       </div>
@@ -401,6 +406,7 @@ export function InvestigationCard({ i, onEdit, showDoctors = true }: { i: Invest
 
 /** the investigations tab of a doctor */
 export function InvestigationsSection({ doctorId }: { doctorId: string }) {
+  const { t } = useTranslation('common')
   const list = useInvestigations(doctorId)
   const [draft, setDraft] = useState<InvestigationDraft | null>(null)
   const sorted = useMemo(() => [...(list.data ?? [])].sort((a, b) => (a.status === b.status ? b.event_date.localeCompare(a.event_date) : a.status === 'open' ? -1 : 1)), [list.data])
@@ -408,11 +414,11 @@ export function InvestigationsSection({ doctorId }: { doctorId: string }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-600">{list.data?.length ?? 0} תחקירים</h2>
+        <h2 className="text-sm font-semibold text-slate-600">{t('investigationsCountLabel', { count: list.data?.length ?? 0 })}</h2>
         <div className="flex gap-2">
-          <Link to="/investigations" className="btn-ghost">לכל התחקירים</Link>
+          <Link to="/investigations" className="btn-ghost">{t('activityAllInvestigations')}</Link>
           <button className="btn-secondary" onClick={() => setDraft(blankInvestigation({ doctorIds: [doctorId] }))}>
-            <Plus size={16} aria-hidden /> תחקיר חדש
+            <Plus size={16} aria-hidden /> {t('investigationsNew')}
           </button>
         </div>
       </div>
@@ -421,7 +427,7 @@ export function InvestigationsSection({ doctorId }: { doctorId: string }) {
       ) : list.isError ? (
         <ErrorState error={list.error} />
       ) : sorted.length === 0 ? (
-        <EmptyState title="אין תחקירים לרופא הזה" hint="תחקיר מתעד בעיה שהייתה, את שורש הבעיה, את הפתרון ואת הפעולות המתקנות, ואפשר לצרף אליו קבצים." />
+        <EmptyState title={t('investigationsNoneForDoctor')} hint={t('investigationsDoctorSectionHint')} />
       ) : (
         <ul className="space-y-3">
           {sorted.map((i) => (

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { GraduationCap } from 'lucide-react'
 import { useProcedures } from '../lib/api'
 import { useTraining, useTrainingStages } from '../lib/agentsApi'
@@ -7,6 +8,7 @@ import { classNames, todayISO } from '../lib/utils'
 
 /** the signed-in agent's own training progress (read-only); shown only once something was recorded */
 export function MyTraining() {
+  const { t } = useTranslation('learn')
   const { user } = useAuth()
   const procedures = useProcedures()
   const stages = useTrainingStages()
@@ -16,7 +18,7 @@ export function MyTraining() {
   const today = todayISO()
   const all = stages.data ?? []
   const scopes = [
-    { key: 'general', title: 'כללי', procedureId: null as string | null },
+    { key: 'general', title: t('general'), procedureId: null as string | null },
     ...(procedures.data ?? []).map((p) => ({ key: p.id, title: p.name, procedureId: p.id as string | null })),
   ]
   const rows = scopes.flatMap((sc) => {
@@ -26,7 +28,7 @@ export function MyTraining() {
   return (
     <div>
       <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-brand-700">
-        <GraduationCap size={13} aria-hidden /> ההכשרות שלי
+        <GraduationCap size={13} aria-hidden /> {t('myTrainings')}
       </h3>
       <ul className="space-y-2.5">
         {rows.map(({ sc, st }) => (
@@ -34,7 +36,7 @@ export function MyTraining() {
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-slate-800">{sc.title}</span>
               <span className={classNames('text-xs', st.complete ? 'text-emerald-700' : 'text-slate-600')}>
-                {st.complete ? 'הושלם' : `${st.doneCount}/${st.total} שלבים`}
+                {st.complete ? t('completed') : t('stepsOf', { done: st.doneCount, total: st.total })}
               </span>
             </div>
             <ul className="mt-1 space-y-0.5">
@@ -44,7 +46,7 @@ export function MyTraining() {
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <span className={classNames('block h-full', sp.done ? 'bg-emerald-500' : 'bg-brand-500')} style={{ width: `${Math.min(100, (sp.count / sp.stage.required_count) * 100)}%` }} />
                   </span>
-                  <span className="w-8 text-left text-slate-500">
+                  <span className="w-8 text-start text-slate-500">
                     {sp.count}/{sp.stage.required_count}
                   </span>
                 </li>

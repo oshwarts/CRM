@@ -1,22 +1,24 @@
+import { useTranslation } from 'react-i18next'
 import type { TeamModel } from '../../lib/teamStats'
 import { classNames } from '../../lib/utils'
 
 /** the funnel in numbers: how many reach each stage, the share that moves on, the days in a stage, and who was closed and why */
 export function FunnelAnalysis({ model, className }: { model: TeamModel; className?: string }) {
+  const { t } = useTranslation('reports')
   const { stats, stuck, lost } = model.pipeline
   const known = stats.reduce((n, s) => n + s.reached, 0)
   return (
     <div className={className}>
       {known < 5 ? (
-        <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">המעברים בין השלבים נרשמים מעכשיו, ולכן אחוזי ההמרה וזמן השהייה ימלאו עם הזמן.</p>
+        <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">{t('funnelDataAccruing')}</p>
       ) : null}
-      <table className="mt-2 w-full text-sm" aria-label="המרה וזמן שהייה בכל שלב במשפך">
+      <table className="mt-2 w-full text-sm" aria-label={t('funnelTableAria')}>
         <thead>
-          <tr className="border-b border-slate-200 text-right text-xs text-slate-500">
-            <th className="py-1.5 font-medium">שלב</th>
-            <th className="py-1.5 text-center font-medium">הגיעו</th>
-            <th className="py-1.5 text-center font-medium">עברו</th>
-            <th className="py-1.5 text-center font-medium">ימים בשלב</th>
+          <tr className="border-b border-slate-200 text-end text-xs text-slate-500">
+            <th className="py-1.5 font-medium">{t('stage')}</th>
+            <th className="py-1.5 text-center font-medium">{t('reached')}</th>
+            <th className="py-1.5 text-center font-medium">{t('converted')}</th>
+            <th className="py-1.5 text-center font-medium">{t('daysInStage')}</th>
           </tr>
         </thead>
         <tbody>
@@ -32,11 +34,11 @@ export function FunnelAnalysis({ model, className }: { model: TeamModel; classNa
       </table>
       <div className="mt-2 space-y-0.5 text-xs text-slate-600">
         <p>
-          {stuck > 0 ? <span className="font-medium text-amber-700">{stuck} רופאים פוטנציאליים דורשים דחיפה (תקועים, בלי צעד הבא או באיחור).</span> : 'אין רופאים פוטנציאליים תקועים.'}
+          {stuck > 0 ? <span className="font-medium text-amber-700">{t('prospectsNeedPush', { count: stuck })}</span> : t('noStuckProspects')}
         </p>
         {lost.count > 0 && (
           <p>
-            נסגרו כלא רלוונטיים: <span className="font-medium">{lost.count}</span> · {lost.reasons.map(([r, n]) => `${r} (${n})`).join(', ')}
+            {t('closedAsNotRelevant')} <span className="font-medium">{lost.count}</span> · {lost.reasons.map(([r, n]) => `${r} (${n})`).join(', ')}
           </p>
         )}
       </div>

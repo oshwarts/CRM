@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Users } from 'lucide-react'
 import { useAgentGoals, useMetricData } from '../lib/agentsApi'
 import { overlaps, monthPeriod, quarterPeriod } from '../lib/agentMetrics'
@@ -16,11 +17,12 @@ import { useTeamModel, type PeriodKind } from '../components/team/useTeamModel'
 
 /** goals of every agent for the shown period, one block per agent */
 function TeamGoals({ model, period }: { model: NonNullable<ReturnType<typeof useTeamModel>['model']>; period: { start: string; end: string; label: string } }) {
+  const { t } = useTranslation('settings')
   const goals = useAgentGoals()
   const { data } = useMetricData()
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-500">יעדים של כל סוכן ל{period.label}. הוספה ועריכה של יעדים נעשות בכרטיס הסוכן.</p>
+      <p className="text-sm text-slate-500">{t('goalsForPeriod', { period: period.label })}</p>
       <div className="grid gap-3 lg:grid-cols-2">
         {model.agents.map((r) => {
           const mine = (goals.data ?? []).filter((g) => g.agent_id === r.agent.id && overlaps(g, period as never))
@@ -30,12 +32,12 @@ function TeamGoals({ model, period }: { model: NonNullable<ReturnType<typeof use
                 <Link to={`/agents/${r.agent.id}`} className="min-w-0 truncate hover:underline">
                   {r.agent.full_name || r.agent.email}
                 </Link>
-                {r.goalsAvg != null && <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">ממוצע {r.goalsAvg}%</span>}
+                {r.goalsAvg != null && <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{t('average', { pct: r.goalsAvg })}</span>}
               </h3>
-              <GoalBars goals={mine} data={data} empty="לא הוגדרו יעדים לתקופה זו." />
+              <GoalBars goals={mine} data={data} empty={t('noGoalsForPeriod')} />
               {mine.length === 0 && (
                 <Link to={`/agents/${r.agent.id}`} className="mt-2 inline-flex min-h-9 items-center text-sm font-medium text-brand-700 hover:underline">
-                  הגדרת יעד בכרטיס הסוכן
+                  {t('setGoalOnAgentCard')}
                 </Link>
               )}
             </section>
@@ -48,6 +50,7 @@ function TeamGoals({ model, period }: { model: NonNullable<ReturnType<typeof use
 
 /** managers: the team at a glance — numbers against the period before, who needs attention, goals and training, and the report for management */
 export default function Agents() {
+  const { t } = useTranslation('settings')
   const { isAdmin } = useAuth()
   const [kind, setKind] = useState<PeriodKind>('month')
   const [offset, setOffset] = useState(0)
@@ -55,7 +58,7 @@ export default function Agents() {
   const { model, loading } = useTeamModel(kind, offset)
   const period = kind === 'month' ? monthPeriod(offset) : quarterPeriod(offset)
 
-  if (!isAdmin) return <EmptyState title="אין הרשאה" hint="העמוד זמין למנהלים בלבד" />
+  if (!isAdmin) return <EmptyState title={t('noPermission')} hint={t('adminsOnlyPage')} />
 
   return (
     <div className="space-y-4">
@@ -65,9 +68,9 @@ export default function Agents() {
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#00326d] text-white">
               <Users size={20} />
             </span>
-            ניהול סוכנים
+            {t('agentManagement')}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">הצוות במבט אחד. לחץ על סוכן לצפייה בלוז, במשימות, ביעדים ובשיחות.</p>
+          <p className="mt-1 text-sm text-slate-500">{t('agentManagementDescription')}</p>
         </div>
         {view !== 'training' && (
           <PeriodControls
@@ -87,14 +90,14 @@ export default function Agents() {
 
       <Tabs value={view} onChange={setView}>
         <TabList>
-          <Tab id="overview">סקירה</Tab>
-          <Tab id="goals">יעדים</Tab>
-          <Tab id="training">הכשרות</Tab>
-          <Tab id="processes">תהליכים</Tab>
-          <Tab id="report">דוח להנהלה</Tab>
+          <Tab id="overview">{t('overview')}</Tab>
+          <Tab id="goals">{t('goals')}</Tab>
+          <Tab id="training">{t('trainings')}</Tab>
+          <Tab id="processes">{t('processes')}</Tab>
+          <Tab id="report">{t('managementReport')}</Tab>
         </TabList>
 
-        <TabPanel id="overview">{loading || !model ? <Spinner /> : model.agents.length === 0 ? <EmptyState title="אין סוכנים" hint="סוכנים נוספים נרשמים במסך הכניסה, והמנהל מאשר אותם בניהול מערכת." /> : <TeamOverview model={model} />}</TabPanel>
+        <TabPanel id="overview">{loading || !model ? <Spinner /> : model.agents.length === 0 ? <EmptyState title={t('noAgents')} hint={t('noAgentsHint')} /> : <TeamOverview model={model} />}</TabPanel>
         <TabPanel id="goals">{loading || !model ? <Spinner /> : <TeamGoals model={model} period={period} />}</TabPanel>
         <TabPanel id="training">
           <TrainingMatrix />
@@ -110,17 +113,18 @@ export default function Agents() {
 
 /** the processes of the agents (onboarding, training, leaving) with what is late; the app suggests starting one when an agent joins or leaves */
 function AgentsProcesses() {
+  const { t } = useTranslation('settings')
   const processes = useProcesses()
   const open = (processes.data ?? []).filter((p) => p.status === 'open' && p.subject_agent_id)
   return (
     <div className="space-y-3">
       <ProcessSuggestions />
       {open.length === 0 ? (
-        <p className="text-sm text-slate-500">אין תהליכים פעילים של סוכנים. <Link to="/processes" className="font-medium text-brand-700 hover:underline">לתהליכים</Link></p>
+        <p className="text-sm text-slate-500">{t('noActiveAgentProcesses')} <Link to="/processes" className="font-medium text-brand-700 hover:underline">{t('toProcesses')}</Link></p>
       ) : (
         <ul className="grid gap-2 lg:grid-cols-2">{open.map((p) => <ProcessCard key={p.id} p={p} />)}</ul>
       )}
-      <Link to="/processes" className="btn-secondary inline-flex">כל התהליכים והתבניות</Link>
+      <Link to="/processes" className="btn-secondary inline-flex">{t('allProcessesAndTemplates')}</Link>
     </div>
   )
 }

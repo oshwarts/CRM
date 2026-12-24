@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { KeyRound } from 'lucide-react'
 import { PasswordInput } from '../components/PasswordInput'
 import { useAuth } from '../context/AuthProvider'
 
 /** shown after the user opened a password-reset link: choose a new password */
 export default function SetPassword() {
+  const { t } = useTranslation('common')
   const { setNewPassword } = useAuth()
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -15,8 +17,8 @@ export default function SetPassword() {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const next: typeof errors = {}
-    if (pw.length < 8) next.pw = 'הסיסמה צריכה להכיל לפחות 8 תווים'
-    if (pw2 !== pw) next.pw2 = 'הסיסמאות אינן זהות'
+    if (pw.length < 8) next.pw = t('setPasswordMinLength')
+    if (pw2 !== pw) next.pw2 = t('setPasswordMismatch')
     setErrors(next)
     if (next.pw || next.pw2) {
       formRef.current?.querySelector<HTMLElement>(next.pw ? '#sp-new' : '#sp-again')?.focus()
@@ -26,7 +28,7 @@ export default function SetPassword() {
     try {
       await setNewPassword(pw)
     } catch (err) {
-      setErrors({ form: err instanceof Error ? err.message : 'השמירה נכשלה' })
+      setErrors({ form: err instanceof Error ? err.message : t('saveFailed') })
       setBusy(false)
     }
   }
@@ -38,13 +40,13 @@ export default function SetPassword() {
           <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-500 text-white">
             <KeyRound size={22} aria-hidden />
           </div>
-          <h1 className="text-xl font-semibold text-brand-800">סיסמה חדשה</h1>
-          <p className="text-sm text-slate-500">בחר סיסמה חדשה לחשבון שלך</p>
+          <h1 className="text-xl font-semibold text-brand-800">{t('setPasswordTitle')}</h1>
+          <p className="text-sm text-slate-500">{t('setPasswordSubtitle')}</p>
         </div>
         <form ref={formRef} onSubmit={submit} noValidate className="space-y-3">
           <div>
             <label className="label" htmlFor="sp-new">
-              סיסמה חדשה
+              {t('setPasswordNewLabel')}
             </label>
             <PasswordInput id="sp-new" value={pw} onChange={setPw} autoComplete="new-password" enterKeyHint="next" invalid={!!errors.pw} describedBy={errors.pw ? 'sp-new-err' : 'sp-new-hint'} />
             {errors.pw ? (
@@ -53,13 +55,13 @@ export default function SetPassword() {
               </p>
             ) : (
               <p id="sp-new-hint" className="mt-1 text-xs text-slate-500">
-                לפחות 8 תווים.
+                {t('setPasswordMinLengthHint')}
               </p>
             )}
           </div>
           <div>
             <label className="label" htmlFor="sp-again">
-              הקלד שוב
+              {t('setPasswordAgainLabel')}
             </label>
             <PasswordInput id="sp-again" value={pw2} onChange={setPw2} autoComplete="new-password" enterKeyHint="go" invalid={!!errors.pw2} describedBy={errors.pw2 ? 'sp-again-err' : undefined} />
             {errors.pw2 && (
@@ -74,7 +76,7 @@ export default function SetPassword() {
             </p>
           )}
           <button className="btn-primary w-full" disabled={busy}>
-            {busy ? 'שומר…' : 'שמור סיסמה'}
+            {busy ? t('setPasswordSaving') : t('setPasswordSaveButton')}
           </button>
         </form>
       </div>

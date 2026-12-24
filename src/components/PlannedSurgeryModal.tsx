@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Trash2 } from 'lucide-react'
 import { ConfirmButton, Field, Modal } from './ui'
 import { QuickDates } from './QuickDates'
@@ -27,6 +28,7 @@ type Form = {
  * type. "Save and add another" keeps the date, surgeon and hospital so that a whole operating list goes in quickly.
  */
 export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }: { surgery?: PlannedSurgery; date?: string; time?: string; hospitalId?: string; onClose: () => void }) {
+  const { t } = useTranslation('scans')
   const { isAdmin, user } = useAuth()
   const canDelete = useCanDelete()
   const doctors = useDoctors()
@@ -87,7 +89,7 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
     }
     if (!f.procedure.trim() && !f.doctor_id && !f.hospital_id) {
       setTried(true)
-      setError('מלא לפחות סוג ניתוח, רופא או בית חולים')
+      setError(t('planned.fillAtLeastOneError'))
       return
     }
     busy.current = true
@@ -106,13 +108,13 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
         ...(isAdmin && f.agent_id && f.agent_id !== (surgery ? surgery.agent_id : user?.id) ? { agent_id: f.agent_id } : {}),
       })
       if (another) {
-        toast('הניתוח נוסף — אפשר להמשיך')
+        toast(t('planned.addedCanContinue'))
         set({ surgery_time: '', procedure: '', company: '', notes: '', cases: 1 })
         setTried(false)
       } else onClose()
     } catch (e) {
       const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : ''
-      setError(/permission denied|row-level security/i.test(msg) ? 'אין לך הרשאה לשמור את הניתוח הזה' : msg || 'השמירה נכשלה')
+      setError(/permission denied|row-level security/i.test(msg) ? t('planned.noPermissionError') : msg || t('form.saveFailed'))
     } finally {
       busy.current = false
     }
@@ -121,7 +123,7 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
   const dateMissing = tried && !f.surgery_date
 
   return (
-    <Modal open onClose={onClose} title={surgery ? 'עריכת ניתוח' : 'ניתוח מתוכנן'} size="lg">
+    <Modal open onClose={onClose} title={surgery ? t('planned.editTitle') : t('planned.title')} size="lg">
       <div
         className="space-y-4"
         // Enter in a field saves, as in a form (the search lists handle their own Enter)
@@ -132,29 +134,29 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
           }
         }}
       >
-        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">ניתוח (או כמה מאותו סוג ביום אחד) בלי סריקה ובלי פרטי מטופל. מופיע בלוז השבועי.</p>
+        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{t('planned.description')}</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="תאריך הניתוח" error={dateMissing ? 'בחר תאריך' : undefined}>
+          <Field label={t('planned.surgeryDate')} error={dateMissing ? t('planned.chooseDateError') : undefined}>
             <input type="date" className="input" value={f.surgery_date} onChange={(e) => set({ surgery_date: e.target.value })} />
             <QuickDates value={f.surgery_date} onPick={(d) => set({ surgery_date: d ?? '' })} clearable={false} />
           </Field>
-          <Field label="שעה (לא חובה)">
+          <Field label={t('planned.timeOptional')}>
             <input type="time" className="input" dir="ltr" value={f.surgery_time} onChange={(e) => set({ surgery_time: e.target.value })} />
           </Field>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="המנתח">
-            <SearchSelect options={doctorOptions} value={f.doctor_id} onChange={pickDoctor} placeholder="חפש רופא…" clearLabel="ללא רופא" />
+          <Field label={t('planned.theSurgeon')}>
+            <SearchSelect options={doctorOptions} value={f.doctor_id} onChange={pickDoctor} placeholder={t('planned.searchDoctor')} clearLabel={t('planned.noDoctor')} />
           </Field>
-          <Field label="בית חולים">
-            <SearchSelect options={hospitalOptions} value={f.hospital_id} onChange={(id) => set({ hospital_id: id })} placeholder="חפש בית חולים…" clearLabel="ללא בית חולים" />
+          <Field label={t('consumables.hospital')}>
+            <SearchSelect options={hospitalOptions} value={f.hospital_id} onChange={(id) => set({ hospital_id: id })} placeholder={t('planned.searchHospital')} clearLabel={t('planned.noHospital')} />
           </Field>
         </div>
 
-        <Field label="סוג הניתוח">
-          <input className="input" dir="auto" autoComplete="off" enterKeyHint="next" placeholder="בחר מהרשימה או כתוב סוג ניתוח" value={f.procedure} onChange={(e) => set({ procedure: e.target.value })} />
+        <Field label={t('planned.surgeryType')}>
+          <input className="input" dir="auto" autoComplete="off" enterKeyHint="next" placeholder={t('planned.surgeryTypePlaceholder')} value={f.procedure} onChange={(e) => set({ procedure: e.target.value })} />
           {procedureChips.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {procedureChips.map((p) => (
@@ -174,9 +176,9 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
           )}
         </Field>
 
-        <Field label="כמה ניתוחים מהסוג הזה?">
+        <Field label={t('planned.howManyOfThisType')}>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn-secondary !px-3" aria-label="פחות" disabled={f.cases <= 1} onClick={() => set({ cases: f.cases - 1 })}>
+            <button type="button" className="btn-secondary !px-3" aria-label={t('planned.less')} disabled={f.cases <= 1} onClick={() => set({ cases: f.cases - 1 })}>
               −
             </button>
             <input
@@ -186,14 +188,14 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
               inputMode="numeric"
               className="input !w-20 text-center"
               value={casesText}
-              aria-label="מספר הניתוחים"
+              aria-label={t('planned.numberOfSurgeries')}
               onChange={(e) => {
                 setCasesText(e.target.value)
                 setF((x) => ({ ...x, cases: Math.min(99, Math.max(1, Math.floor(Number(e.target.value)) || 1)) }))
               }}
               onBlur={() => setCasesText(String(f.cases))}
             />
-            <button type="button" className="btn-secondary !px-3" aria-label="יותר" disabled={f.cases >= 99} onClick={() => set({ cases: f.cases + 1 })}>
+            <button type="button" className="btn-secondary !px-3" aria-label={t('planned.more')} disabled={f.cases >= 99} onClick={() => set({ cases: f.cases + 1 })}>
               +
             </button>
             {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -209,8 +211,8 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
           </div>
         </Field>
 
-        <Field label="חברה / מערכת (לא חובה)">
-          <input className="input" dir="auto" autoComplete="off" enterKeyHint="next" placeholder="למשל: Zimmer, Stryker…" value={f.company} onChange={(e) => set({ company: e.target.value })} />
+        <Field label={t('planned.companyOptional')}>
+          <input className="input" dir="auto" autoComplete="off" enterKeyHint="next" placeholder={t('planned.companyPlaceholder')} value={f.company} onChange={(e) => set({ company: e.target.value })} />
           {(companies.data ?? []).length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {(companies.data ?? []).slice(0, 10).map((c) => (
@@ -230,14 +232,14 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
           )}
         </Field>
 
-        <Field label="הערות (לא חובה)">
+        <Field label={t('planned.notesOptional')}>
           <input className="input" dir="auto" autoComplete="off" value={f.notes} onChange={(e) => set({ notes: e.target.value })} />
         </Field>
 
         {isAdmin && (
-          <Field label="הסוכן שמלווה">
+          <Field label={t('planned.supportingAgent')}>
             <select className="input" value={f.agent_id} onChange={(e) => set({ agent_id: e.target.value })}>
-              {!f.agent_id && <option value="">ללא סוכן</option>}
+              {!f.agent_id && <option value="">{t('planned.noAgent')}</option>}
               {(agents.data ?? []).map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.full_name || a.email}
@@ -251,21 +253,21 @@ export function PlannedSurgeryModal({ surgery, date, time, hospitalId, onClose }
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
           {surgery && canDelete(surgery.created_by) && (
-            <ConfirmButton className="btn-ghost text-red-500" message={`למחוק מהלוז את הניתוח "${surgery.procedure.trim() || 'ניתוח'}" ב-${formatDate(surgery.surgery_date)}${surgery.cases > 1 ? ` (${surgery.cases} ניתוחים)` : ''}? אי אפשר לשחזר.`} onConfirm={() => del.mutate(surgery.id, { onSuccess: onClose })}>
-              <Trash2 size={16} /> מחיקה
+            <ConfirmButton className="btn-ghost text-red-500" message={t('planned.deleteConfirm', { procedure: surgery.procedure.trim() || t('planned.surgeryFallback'), date: formatDate(surgery.surgery_date), casesSuffix: surgery.cases > 1 ? t('planned.casesSuffix', { count: surgery.cases }) : '' })} onConfirm={() => del.mutate(surgery.id, { onSuccess: onClose })}>
+              <Trash2 size={16} /> {t('planned.delete')}
             </ConfirmButton>
           )}
           <span className="flex-1" />
           <button type="button" className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('common.cancel')}
           </button>
           {!surgery && (
             <button type="button" className="btn-secondary" disabled={save.isPending} onClick={() => void submit(true)}>
-              שמור והוסף עוד
+              {t('planned.saveAndAddAnother')}
             </button>
           )}
           <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => void submit(false)}>
-            שמירה
+            {t('common.save')}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { normalizeHe } from '../lib/contactMatch'
 import { classNames } from '../lib/utils'
@@ -10,8 +11,8 @@ export function SearchSelect({
   options,
   value,
   onChange,
-  placeholder = 'בחר…',
-  clearLabel = 'ללא',
+  placeholder,
+  clearLabel,
 }: {
   options: Option[]
   value: string | null
@@ -19,6 +20,9 @@ export function SearchSelect({
   placeholder?: string
   clearLabel?: string
 }) {
+  const { t } = useTranslation('common')
+  const effectivePlaceholder = placeholder ?? t('choose')
+  const effectiveClearLabel = clearLabel ?? t('none')
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
@@ -51,19 +55,19 @@ export function SearchSelect({
     <div ref={root} className="relative">
       <button
         type="button"
-        className="input flex items-center justify-between gap-2 text-right"
+        className="input flex items-center justify-between gap-2 text-end"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         <span dir="auto" className={classNames('min-w-0 flex-1 truncate', selected ? 'text-slate-800' : 'text-slate-400')}>
-          {selected ? selected.label : placeholder}
+          {selected ? selected.label : effectivePlaceholder}
         </span>
         {selected ? (
           <span
             role="button"
             tabIndex={0}
-            aria-label="נקה בחירה"
+            aria-label={t('clearSelection')}
             className="rounded-full p-0.5 text-slate-400 hover:bg-slate-100"
             onClick={(e) => {
               e.stopPropagation()
@@ -83,7 +87,7 @@ export function SearchSelect({
             autoFocus
             className="w-full border-b border-slate-100 px-3 py-2 text-sm outline-none"
             dir="auto"
-            placeholder="הקלד לחיפוש…"
+            placeholder={t('typeToSearch')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
@@ -101,24 +105,24 @@ export function SearchSelect({
           />
           <ul role="listbox" className="max-h-56 overflow-y-auto py-1">
             <li>
-              <button type="button" className="w-full px-3 py-1.5 text-right text-sm text-slate-500 hover:bg-slate-50" onClick={() => pick(null)}>
-                {clearLabel}
+              <button type="button" className="w-full px-3 py-1.5 text-end text-sm text-slate-500 hover:bg-slate-50" onClick={() => pick(null)}>
+                {effectiveClearLabel}
               </button>
             </li>
-            {shown.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">לא נמצא</li>}
+            {shown.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">{t('noResults')}</li>}
             {shown.map((o, i) => (
               <li key={o.id}>
                 <button
                   type="button"
                   role="option"
                   aria-selected={o.id === value}
-                  className={classNames('flex w-full items-center justify-between gap-2 px-3 py-1.5 text-right text-sm', i === active ? 'bg-brand-50' : 'hover:bg-slate-50')}
+                  className={classNames('flex w-full items-center justify-between gap-2 px-3 py-1.5 text-end text-sm', i === active ? 'bg-brand-50' : 'hover:bg-slate-50')}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(o.id)}
                 >
                   <span dir="auto" className="min-w-0 truncate">
                     {o.label}
-                    {o.hint && <span className="mr-2 text-xs text-slate-500">{o.hint}</span>}
+                    {o.hint && <span className="me-2 text-xs text-slate-500">{o.hint}</span>}
                   </span>
                   {o.id === value && <Check size={14} className="shrink-0 text-brand-600" />}
                 </button>

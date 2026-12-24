@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Cloud, CloudOff, Clock } from 'lucide-react'
 import { useOnline } from '../lib/offline'
 import { useOutbox } from '../lib/outbox'
@@ -6,6 +7,7 @@ import { OutboxPanel } from './OutboxPanel'
 
 /** connection state + changes waiting to be sent; tapping it opens the list of waiting changes */
 export function OfflineBanner() {
+  const { t } = useTranslation('common')
   const online = useOnline()
   const { ops, pending, conflicts, failed, draining } = useOutbox()
   const wasOffline = useRef(false)
@@ -52,16 +54,16 @@ export function OfflineBanner() {
   // white text on these colours is at least 4.5:1
   const tone = needsAction > 0 && online ? 'bg-[#c7403a]' : online && !back ? 'bg-[#a35f00]' : online ? 'bg-[#15803d]' : 'bg-[#a35f00]'
   const text = !online
-    ? `אין חיבור לרשת. משימות, סריקות, ספירת מתכלים ופגישות יישמרו וישלחו כשהחיבור יחזור.${waiting ? ` ממתינים: ${waiting}.` : ''}`
+    ? t('offlineHint') + (waiting ? ` ${t('waitingCount', { count: waiting })}` : '')
     : needsAction > 0
-      ? `${needsAction} שינויים דורשים טיפול — לחץ לפרטים.`
+      ? t('changesNeedAttention', { count: needsAction })
       : draining
-        ? `שולח ${pending} שינויים…`
+        ? t('sendingChanges', { count: pending })
         : pending > 0
-          ? `${pending} שינויים ממתינים לשליחה — לחץ לפרטים.`
-          : 'החיבור חזר — הנתונים מתעדכנים.'
+          ? t('changesWaitingToSend', { count: pending })
+          : t('connectionRestored')
   const Icon = needsAction > 0 ? AlertTriangle : !online ? CloudOff : pending > 0 || draining ? Clock : Cloud
-  const cls = `flex w-full items-start gap-2 rounded-xl px-3 py-2 text-right text-sm text-white shadow-lg ${tone}`
+  const cls = `flex w-full items-start gap-2 rounded-xl px-3 py-2 text-end text-sm text-white shadow-lg ${tone}`
   const inner = (
     <>
       <Icon size={18} aria-hidden className="mt-0.5 shrink-0" />

@@ -112,8 +112,8 @@ export default function Help() {
       </Link>
       <label className="relative block">
         <span className="sr-only">חיפוש במדריך</span>
-        <Search size={18} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input type="search" enterKeyHint="search" className="input !pr-10" placeholder="חיפוש במדריך, למשל: סיסמה, גיבוי, משימה…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Search size={18} aria-hidden className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input type="search" enterKeyHint="search" className="input !pe-10" placeholder="חיפוש במדריך, למשל: סיסמה, גיבוי, משימה…" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       {visible.length === 0 && <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">לא נמצא במדריך. נסה מילה אחרת, או פנה למנהל המערכת.</p>}
       {visible.map((t, i) => (
@@ -122,7 +122,7 @@ export default function Help() {
             {t.title}
             <ChevronDown size={18} aria-hidden className="shrink-0 transition group-open:rotate-180" />
           </summary>
-          <ul className="mb-3 mt-1 list-disc space-y-2.5 pr-5 text-sm leading-relaxed text-slate-700">
+          <ul className="mb-3 mt-1 list-disc space-y-2.5 pe-5 text-sm leading-relaxed text-slate-700">
             {t.items.map((x) => (
               <li key={x}>{x}</li>
             ))}

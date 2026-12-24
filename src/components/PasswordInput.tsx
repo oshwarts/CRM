@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Eye, EyeOff } from 'lucide-react'
 
 /** a password field with a button that shows / hides what was typed (typing a password on a phone is error-prone) */
@@ -19,6 +20,7 @@ export function PasswordInput({
   invalid?: boolean
   enterKeyHint?: 'go' | 'next' | 'done'
 }) {
+  const { t } = useTranslation('common')
   const [shown, setShown] = useState(false)
   return (
     <div className="relative">
@@ -26,7 +28,7 @@ export function PasswordInput({
         id={id}
         type={shown ? 'text' : 'password'}
         dir="ltr"
-        className="input !pl-12"
+        className="input !ps-12"
         autoComplete={autoComplete}
         autoCapitalize="none"
         autoCorrect="off"
@@ -39,8 +41,8 @@ export function PasswordInput({
       />
       <button
         type="button"
-        className="absolute left-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-        aria-label={shown ? 'הסתר סיסמה' : 'הצג סיסמה'}
+        className="absolute start-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+        aria-label={shown ? t('hidePassword') : t('showPassword')}
         aria-pressed={shown}
         onClick={() => setShown((s) => !s)}
       >

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { UserPlus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
@@ -7,6 +8,7 @@ import { Modal } from './ui'
 
 /** admins: create a user directly (active immediately, no self-signup wait) and get a one-time link to set their password */
 export function AddUserButton() {
+  const { t } = useTranslation('settings')
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [fullName, setFullName] = useState('')
@@ -28,15 +30,15 @@ export function AddUserButton() {
 
   async function create() {
     setError('')
-    if (!fullName.trim()) return setError('יש להזין שם מלא')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('כתובת אימייל לא תקינה')
+    if (!fullName.trim()) return setError(t('fullNameRequired'))
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t('invalidEmail'))
     setBusy(true)
     const { data, error: err } = await supabase.functions.invoke('admin-create-user', {
       body: { full_name: fullName.trim(), email: email.trim(), role, is_content_editor: isContentEditor, origin: window.location.origin },
     })
     setBusy(false)
     if (err || !data?.link) {
-      setError(data?.error ?? err?.message ?? 'יצירת המשתמש נכשלה')
+      setError(data?.error ?? err?.message ?? t('createUserFailed'))
       return
     }
     qc.invalidateQueries({ queryKey: ['all-users'] })
@@ -50,41 +52,41 @@ export function AddUserButton() {
     <>
       <button className="btn-primary" onClick={() => setOpen(true)}>
         <UserPlus size={16} />
-        הוספת משתמש
+        {t('addUser')}
       </button>
 
       {open && (
-        <Modal open onClose={() => { setOpen(false); reset() }} title="הוספת משתמש" size="md">
+        <Modal open onClose={() => { setOpen(false); reset() }} title={t('addUser')} size="md">
           <div className="space-y-3 text-sm">
             <label className="block">
-              <span className="mb-1 block text-slate-600">שם מלא</span>
+              <span className="mb-1 block text-slate-600">{t('fullName')}</span>
               <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} autoFocus />
             </label>
             <label className="block">
-              <span className="mb-1 block text-slate-600">אימייל</span>
-              <input dir="ltr" type="email" className="input text-right" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <span className="mb-1 block text-slate-600">{t('email')}</span>
+              <input dir="ltr" type="email" className="input text-end" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-slate-600">הרשאה</span>
+              <span className="mb-1 block text-slate-600">{t('field_role')}</span>
               <select className="input" value={role} onChange={(e) => setRole(e.target.value as 'agent' | 'admin')}>
-                <option value="agent">סוכן</option>
-                <option value="admin">מנהל</option>
+                <option value="agent">{t('agent')}</option>
+                <option value="admin">{t('admin')}</option>
               </select>
             </label>
             {role === 'agent' && (
               <label className="flex items-center gap-2 text-slate-700">
                 <input type="checkbox" className="h-5 w-5" checked={isContentEditor} onChange={(e) => setIsContentEditor(e.target.checked)} />
-                עורך תוכן בלומדה
+                {t('learnContentEditor')}
               </label>
             )}
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-            <p className="text-xs text-slate-500">המשתמש יהיה פעיל מיידית. בסוף התהליך תקבל קישור חד-פעמי להעתקה ושליחה למשתמש, כדי שיבחר סיסמה.</p>
+            <p className="text-xs text-slate-500">{t('addUserNote')}</p>
             <div className="flex justify-end gap-2">
               <button className="btn-primary" disabled={busy} onClick={create}>
-                {busy ? 'יוצר…' : 'יצירת משתמש'}
+                {busy ? t('creating') : t('createUser')}
               </button>
               <button className="btn-secondary" onClick={() => { setOpen(false); reset() }}>
-                ביטול
+                {t('cancel')}
               </button>
             </div>
           </div>
@@ -92,11 +94,9 @@ export function AddUserButton() {
       )}
 
       {link && (
-        <Modal open onClose={() => setLink(null)} title={`המשתמש נוצר — ${link.name}`} size="md">
+        <Modal open onClose={() => setLink(null)} title={t('userCreatedTitle', { name: link.name })} size="md">
           <div className="space-y-3 text-sm">
-            <p className="text-slate-600">
-              שלח את הקישור ל{link.name} בהודעה פרטית (וואטסאפ, מייל). הוא פותח את המערכת ובוחר סיסמה. הקישור חד-פעמי ותקף לזמן מוגבל, ומי שמחזיק בו יכול להיכנס לחשבון — אל תפרסם אותו.
-            </p>
+            <p className="text-slate-600">{t('userCreatedInstructions', { name: link.name })}</p>
             <textarea className="input min-h-24 font-mono text-xs" dir="ltr" readOnly value={link.link} onFocus={(e) => e.currentTarget.select()} />
             <div className="flex justify-end gap-2">
               <button
@@ -105,10 +105,10 @@ export function AddUserButton() {
                   setCopied(await copyText(link.link))
                 }}
               >
-                {copied ? 'הועתק ✓' : 'העתק קישור'}
+                {copied ? t('copied') : t('copyLink')}
               </button>
               <button className="btn-secondary" onClick={() => setLink(null)}>
-                סגור
+                {t('close')}
               </button>
             </div>
           </div>

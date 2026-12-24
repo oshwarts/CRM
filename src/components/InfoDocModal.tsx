@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileUp, Link2 } from 'lucide-react'
 import {
   INFO_MAX_BYTES,
@@ -26,6 +27,7 @@ export function InfoDocModal({
   defaultProcedureId?: string
   onClose: () => void
 }) {
+  const { t } = useTranslation('common')
   const procedures = useProcedures()
   const save = useSaveInfoDoc()
   const library = useInfoDocuments()
@@ -68,7 +70,7 @@ export function InfoDocModal({
   function pick(list: FileList | null) {
     const arr = [...(list ?? [])]
     const big = arr.find((f) => f.size > INFO_MAX_BYTES)
-    if (big) return setError(`הקובץ "${big.name}" גדול מדי (${fmtMb(big.size)}). המקסימום הוא 50MB — לקבצים גדולים השתמש בקישור.`)
+    if (big) return setError(t('infoFileTooBig', { name: big.name, size: fmtMb(big.size) }))
     setError('')
     setFiles(arr)
     if (arr.length === 1 && !title) setTitle(stripExt(arr[0].name))
@@ -76,27 +78,27 @@ export function InfoDocModal({
 
   async function submit() {
     setError('')
-    if (hasDup && !allowDup) return setError('נמצאו מסמכים דומים במערכת — בדוק אותם למעלה ואשר שברצונך להעלות בכל זאת')
+    if (hasDup && !allowDup) return setError(t('infoSimilarDocsFound'))
     const common = {
       description,
       categoryId: categoryId || null,
       procedureIds,
-      tags: tags.split(/[,،]/).map((t) => t.trim()).filter(Boolean),
+      tags: tags.split(/[,،]/).map((tag) => tag.trim()).filter(Boolean),
     }
     try {
       if (doc) {
-        if (!title.trim()) return setError('הזן שם למסמך')
-        if (doc.kind === 'link' && !/^https?:\/\//i.test(url.trim())) return setError('הקישור צריך להתחיל ב-https://')
+        if (!title.trim()) return setError(t('infoEnterDocName'))
+        if (doc.kind === 'link' && !/^https?:\/\//i.test(url.trim())) return setError(t('infoLinkMustStartHttps'))
         await save.mutateAsync({ ...common, id: doc.id, title, kind: doc.kind === 'link' ? 'link' : 'file', url })
       } else if (mode === 'link') {
-        if (!title.trim()) return setError('הזן שם למסמך')
-        if (!/^https?:\/\//i.test(url.trim())) return setError('הקישור צריך להתחיל ב-https://')
+        if (!title.trim()) return setError(t('infoEnterDocName'))
+        if (!/^https?:\/\//i.test(url.trim())) return setError(t('infoLinkMustStartHttps'))
         await save.mutateAsync({ ...common, title, kind: 'link', url })
       } else {
-        if (files.length === 0) return setError('בחר קובץ להעלאה')
-        if (files.length === 1 && !title.trim()) return setError('הזן שם למסמך')
+        if (files.length === 0) return setError(t('infoChooseFileToUpload'))
+        if (files.length === 1 && !title.trim()) return setError(t('infoEnterDocName'))
         for (const [i, f] of files.entries()) {
-          setProgress(`מעלה ${i + 1} מתוך ${files.length}…`)
+          setProgress(t('infoUploadingProgress', { i: i + 1, count: files.length }))
           await save.mutateAsync({
             ...common,
             title: files.length === 1 ? title : stripExt(f.name),
@@ -109,12 +111,12 @@ export function InfoDocModal({
       onClose()
     } catch (e) {
       setProgress('')
-      setError(e instanceof Error ? e.message : 'השמירה נכשלה')
+      setError(e instanceof Error ? e.message : t('saveFailed'))
     }
   }
 
   return (
-    <Modal open onClose={onClose} title={doc ? 'עריכת מסמך' : 'העלאת מסמך'} size="lg">
+    <Modal open onClose={onClose} title={doc ? t('infoEditDoc') : t('infoUploadDoc')} size="lg">
       <div className="space-y-4">
         {!doc && (
           <div className="grid grid-cols-2 gap-2">
@@ -129,7 +131,7 @@ export function InfoDocModal({
                 )}
               >
                 {m === 'file' ? <FileUp size={16} /> : <Link2 size={16} />}
-                {m === 'file' ? 'קובץ' : 'קישור'}
+                {m === 'file' ? t('infoFile') : t('infoLink')}
               </button>
             ))}
           </div>
@@ -138,13 +140,13 @@ export function InfoDocModal({
         {(doc ? doc.kind === 'file' : mode === 'file') ? (
           doc ? (
             <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-              הקובץ: <span dir="auto">{doc.file_name}</span> ({fmtMb(doc.file_size)}). כדי להחליף קובץ — העלה מסמך חדש.
+              {t('infoFileColon')} <span dir="auto">{doc.file_name}</span> ({fmtMb(doc.file_size)}). {t('infoReplaceFileHint')}
             </p>
           ) : (
             <div>
               <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
                 <FileUp size={16} />
-                {files.length ? 'החלף בחירה' : 'בחר קבצים (PDF, Word, מצגות, תמונות)'}
+                {files.length ? t('infoChangeSelection') : t('infoChooseFiles')}
               </button>
               <input
                 ref={fileRef}
@@ -167,23 +169,23 @@ export function InfoDocModal({
                 </ul>
               )}
               {files.length > 1 && (
-                <p className="mt-1 text-xs text-slate-400">כל קובץ יישמר בשמו, עם אותה קטגוריה ופרוצדורות.</p>
+                <p className="mt-1 text-xs text-slate-400">{t('infoEachFileSavedHint')}</p>
               )}
               {files.map((f) => (
                 <div key={f.name} className="mt-2">
-                  <DuplicateWarning title={files.length > 1 ? `"${f.name}" — כבר קיים או דומה` : undefined} matches={fileDups[f.name] ?? []} />
+                  <DuplicateWarning title={files.length > 1 ? t('infoFileAlreadyExistsOrSimilar', { name: f.name }) : undefined} matches={fileDups[f.name] ?? []} />
                 </div>
               ))}
             </div>
           )
         ) : (
-          <Field label="קישור (YouTube, SharePoint, אתר היצרן…)">
-            <input dir="ltr" className="input text-right" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <Field label={t('infoLinkFieldLabel')}>
+            <input dir="ltr" className="input text-end" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
           </Field>
         )}
 
         {(doc || mode === 'link' || files.length <= 1) && (
-          <Field label="שם המסמך">
+          <Field label={t('infoDocNameLabel')}>
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
         )}
@@ -191,15 +193,15 @@ export function InfoDocModal({
         {hasDup && (
           <label className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
             <input type="checkbox" checked={allowDup} onChange={(e) => setAllowDup(e.target.checked)} />
-            בדקתי — אני רוצה להעלות בכל זאת
+            {t('infoCheckedUploadAnyway')}
           </label>
         )}
 
-        <Field label="קטגוריה">
+        <Field label={t('infoCategory')}>
           <CategorySelect value={categoryId} onChange={setCategoryId} />
         </Field>
 
-        <Field label="פרוצדורות (אפשר כמה; בלי בחירה = כללי)">
+        <Field label={t('infoProceduresFieldLabel')}>
           <MultiSelectChips
             options={(procedures.data ?? []).map((p) => ({ id: p.id, label: p.name }))}
             selected={procedureIds}
@@ -210,22 +212,22 @@ export function InfoDocModal({
           />
         </Field>
 
-        <Field label="תיאור (אופציונלי)">
+        <Field label={t('infoDescriptionOptional')}>
           <textarea className="input min-h-16" value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
 
-        <Field label="תגיות (מופרדות בפסיק, אופציונלי)">
-          <input className="input" placeholder="לדוגמה: Triathlon, TKA, MAKO 2.0" value={tags} onChange={(e) => setTags(e.target.value)} />
+        <Field label={t('infoTagsOptional')}>
+          <input className="input" placeholder={t('infoTagsPlaceholder')} value={tags} onChange={(e) => setTags(e.target.value)} />
         </Field>
 
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
         <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t border-slate-200 bg-white py-3">
-          {progress && <span className="ml-auto text-sm text-slate-500">{progress}</span>}
+          {progress && <span className="ms-auto text-sm text-slate-500">{progress}</span>}
           <button className="btn-secondary" onClick={onClose} disabled={save.isPending}>
-            ביטול
+            {t('cancel')}
           </button>
           <button className="btn-primary" onClick={submit} disabled={save.isPending}>
-            {save.isPending ? 'שומר…' : doc ? 'שמירה' : 'העלאה'}
+            {save.isPending ? t('setPasswordSaving') : doc ? t('save') : t('infoUploadButton')}
           </button>
         </div>
       </div>

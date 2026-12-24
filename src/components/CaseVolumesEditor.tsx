@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, ScanLine, Trash2, X } from 'lucide-react'
 import {
   useCaseVolumes,
@@ -18,9 +19,10 @@ type Props =
   | { hospitalId: string; doctorId?: undefined; entityOptions: Option[] }
 
 export function CaseVolumesEditor(props: Props) {
+  const { t } = useTranslation('scans')
   const { entityOptions } = props
   const isDoctorMode = 'doctorId' in props && !!props.doctorId
-  const entityLabel = isDoctorMode ? 'בית חולים' : 'רופא'
+  const entityLabel = isDoctorMode ? t('caseVolumes.hospital') : t('caseVolumes.doctor')
 
   const volumes = useCaseVolumes({
     doctorId: props.doctorId,
@@ -106,18 +108,18 @@ export function CaseVolumesEditor(props: Props) {
     setError(null)
     if (busy.current) return
     if (!entityId || !draft.procedure_id) {
-      setError(`יש לבחור ${entityLabel} והליך`)
+      setError(t('caseVolumes.chooseEntityAndProcedure', { entityLabel }))
       return
     }
     if (draft.count < 1) {
-      setError('הזן כמות מקרים (1 ומעלה)')
+      setError(t('caseVolumes.enterCaseCount'))
       return
     }
     const doctor_id = isDoctorMode ? props.doctorId! : entityId
     const hospital_id = isDoctorMode ? entityId : props.hospitalId!
     const company_id = draft.company_id || null
     if (rows.some((r) => r.doctor_id === doctor_id && r.hospital_id === hospital_id && r.procedure_id === draft.procedure_id && r.company_id === company_id && r.year === draft.year)) {
-      setError('כבר קיימת רשומה עם אותו רופא / בי״ח / הליך / חברה / שנה — עדכן את הכמות בטבלה')
+      setError(t('caseVolumes.duplicateRecord'))
       return
     }
     busy.current = true
@@ -132,7 +134,7 @@ export function CaseVolumesEditor(props: Props) {
       })
       setDraft({ ...draft, procedure_id: '', company_id: '', count: 0 })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'שמירה נכשלה')
+      setError(err instanceof Error ? err.message : t('form.saveFailed'))
     } finally {
       busy.current = false
     }
@@ -161,32 +163,32 @@ export function CaseVolumesEditor(props: Props) {
       )
   }
   const nameOf = (r: Row) => (isDoctorMode ? r.hospital?.name : [r.doctor?.title, r.doctor?.name].filter(Boolean).join(' ')) || '—'
-  const countLabel = (r: Row) => `כמות: ${nameOf(r)} ${r.procedure?.name ?? ''} ${r.year}`
-  const deleteLabel = (r: Row) => `מחיקת כמות: ${nameOf(r)} ${r.procedure?.name ?? ''} ${r.year}`
-  const deleteMessage = (r: Row) => `למחוק את הכמות (${nameOf(r)} · ${r.procedure?.name ?? '—'}${r.company?.name ? ` · ${r.company.name}` : ''} · ${r.year}: ${r.count} מקרים)? הפעולה אינה הפיכה.`
+  const countLabel = (r: Row) => t('caseVolumes.countAria', { name: nameOf(r), procedure: r.procedure?.name ?? '', year: r.year })
+  const deleteLabel = (r: Row) => t('caseVolumes.deleteCountAria', { name: nameOf(r), procedure: r.procedure?.name ?? '', year: r.year })
+  const deleteMessage = (r: Row) => t('caseVolumes.deleteCountConfirm', { name: nameOf(r), procedure: r.procedure?.name ?? '—', company: r.company?.name ? ` · ${r.company.name}` : '', year: r.year, count: r.count })
   const showForm = adding || rows.length === 0
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 basis-48 text-sm text-slate-500">
-          כמות מקרים שנתית לפי {entityLabel} והליך. הסכומים מתאזנים אוטומטית בין הרופא לבית החולים.
+          {t('caseVolumes.subtitle', { entityLabel })}
         </p>
         {!showForm && (
           <button type="button" className="btn-secondary" onClick={() => setAdding(true)}>
             <Plus size={16} />
-            הוספת כמות
+            {t('caseVolumes.addCount')}
           </button>
         )}
       </div>
 
       {Object.keys(totalsByYear).length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="סה״כ מקרים לפי שנה">
+        <ul className="flex flex-wrap gap-2" aria-label={t('caseVolumes.totalsByYearAria')}>
           {Object.entries(totalsByYear)
             .sort((a, b) => Number(b[0]) - Number(a[0]))
             .map(([year, total]) => (
               <li key={year} className="chip border-brand-200 bg-brand-50 text-brand-700">
-                {year}: <b>{total}</b> מקרים
+                {t('caseVolumes.yearTotal', { year, total })}
               </li>
             ))}
         </ul>
@@ -197,7 +199,7 @@ export function CaseVolumesEditor(props: Props) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.4fr_1.4fr_1fr_.7fr_.7fr]">
             <Field label={entityLabel} className="col-span-2 sm:col-span-1">
               <select className="input" value={entityId} onChange={(e) => setDraft({ ...draft, entityId: e.target.value })}>
-                <option value="">בחר…</option>
+                <option value="">{t('form.choose')}</option>
                 {entityOptions.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
@@ -205,9 +207,9 @@ export function CaseVolumesEditor(props: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="הליך" className="col-span-2 sm:col-span-1">
+            <Field label={t('caseVolumes.procedure')} className="col-span-2 sm:col-span-1">
               <select className="input" value={draft.procedure_id} onChange={(e) => setDraft({ ...draft, procedure_id: e.target.value })}>
-                <option value="">בחר…</option>
+                <option value="">{t('form.choose')}</option>
                 {(procedures.data ?? []).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -215,9 +217,9 @@ export function CaseVolumesEditor(props: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="חברה (אופציונלי)" className="col-span-2 sm:col-span-1">
+            <Field label={t('caseVolumes.companyOptional')} className="col-span-2 sm:col-span-1">
               <select className="input" value={draft.company_id} onChange={(e) => setDraft({ ...draft, company_id: e.target.value })}>
-                <option value="">ללא</option>
+                <option value="">{t('caseVolumes.none')}</option>
                 {(companies.data ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -225,7 +227,7 @@ export function CaseVolumesEditor(props: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="שנה">
+            <Field label={t('caseVolumes.year')}>
               <select className="input" value={draft.year} onChange={(e) => setDraft({ ...draft, year: Number(e.target.value) })}>
                 {YEAR_OPTIONS.map((y) => (
                   <option key={y} value={y}>
@@ -234,7 +236,7 @@ export function CaseVolumesEditor(props: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="כמות">
+            <Field label={t('caseVolumes.count')}>
               <input
                 type="number"
                 inputMode="numeric"
@@ -261,19 +263,19 @@ export function CaseVolumesEditor(props: Props) {
                 }}
               >
                 <X size={16} />
-                סגירה
+                {t('caseVolumes.close')}
               </button>
             )}
             <button type="button" className="btn-primary flex-1 sm:flex-none" onClick={add} disabled={upsert.isPending}>
               <Plus size={16} />
-              הוספה
+              {t('caseVolumes.addAction')}
             </button>
           </div>
         </div>
       )}
 
       {rows.length === 0 ? (
-        <EmptyState title="לא הוזנו כמויות" />
+        <EmptyState title={t('caseVolumes.noCounts')} />
       ) : (
         <>
           {/* phone: one card per row */}
@@ -306,17 +308,17 @@ export function CaseVolumesEditor(props: Props) {
             ))}
           </ul>
           {/* wide screens: a table */}
-          <div tabIndex={0} role="region" aria-label="כמויות מקרים" className="card hidden overflow-x-auto md:block">
+          <div tabIndex={0} role="region" aria-label={t('caseVolumes.tableAria')} className="card hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="p-2 text-right font-medium">{entityLabel}</th>
-                  <th className="p-2 text-right font-medium">הליך</th>
-                  <th className="p-2 text-right font-medium">חברה</th>
-                  <th className="p-2 text-center font-medium">שנה</th>
-                  <th className="p-2 text-center font-medium">כמות</th>
+                  <th className="p-2 text-end font-medium">{entityLabel}</th>
+                  <th className="p-2 text-end font-medium">{t('caseVolumes.procedure')}</th>
+                  <th className="p-2 text-end font-medium">{t('caseVolumes.company')}</th>
+                  <th className="p-2 text-center font-medium">{t('caseVolumes.year')}</th>
+                  <th className="p-2 text-center font-medium">{t('caseVolumes.count')}</th>
                   <th className="p-2">
-                    <span className="sr-only">פעולות</span>
+                    <span className="sr-only">{t('page.colActions')}</span>
                   </th>
                 </tr>
               </thead>
@@ -357,7 +359,7 @@ export function CaseVolumesEditor(props: Props) {
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
           <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-slate-600">
             <ScanLine size={15} className="text-brand-500" />
-            ניתוחי MAKO שבוצעו (מתוך עמוד הסריקות)
+            {t('caseVolumes.doneMakoSurgeries')}
           </p>
           <ul className="divide-y divide-slate-200">
             {scanCounts.map((s, i) => (
@@ -368,16 +370,16 @@ export function CaseVolumesEditor(props: Props) {
                     {s.procedure_name} · {s.year}
                   </p>
                 </div>
-                <span className="text-lg font-semibold text-slate-800" aria-label={`${s.count} ניתוחים`}>
+                <span className="text-lg font-semibold text-slate-800" aria-label={t('caseVolumes.surgeriesCountAria', { count: s.count })}>
                   {s.count}
                 </span>
                 <button type="button" className="btn-secondary" disabled={!s.procedure_id || upsert.isPending} onClick={() => applyScanCount(s)}>
-                  עדכן כמות
+                  {t('caseVolumes.updateCount')}
                 </button>
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-xs text-slate-500">"עדכן כמות" מעדכן את הכמות הידנית שלמעלה לפי מספר הניתוחים שבוצעו.</p>
+          <p className="mt-1 text-xs text-slate-500">{t('caseVolumes.updateCountHint')}</p>
         </div>
       )}
     </div>

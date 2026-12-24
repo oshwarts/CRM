@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useUpdateMyProfile } from '../lib/api'
 import { useAuth } from '../context/AuthProvider'
 import { Field, Modal } from './ui'
 
 export function ProfileModal({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('common')
   const { profile, refreshProfile } = useAuth()
   const update = useUpdateMyProfile()
   const [fullName, setFullName] = useState(profile?.full_name ?? '')
@@ -16,7 +18,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
     setError(null)
     const name = fullName.trim()
     if (!name) {
-      setNameError('נא למלא שם')
+      setNameError(t('nameRequired'))
       return
     }
     saving.current = true
@@ -26,14 +28,14 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
       onClose()
     } catch (err) {
       const msg = typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : ''
-      setError(msg ? `שמירה נכשלה: ${msg}` : 'שמירה נכשלה')
+      setError(msg ? t('saveFailedWithReason', { reason: msg }) : t('saveFailed'))
     } finally {
       saving.current = false
     }
   }
 
   return (
-    <Modal open onClose={onClose} title="הפרופיל שלי" size="md">
+    <Modal open onClose={onClose} title={t('myProfile')} size="md">
       <form
         noValidate
         onSubmit={(e) => {
@@ -42,7 +44,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
         }}
       >
         <div className="space-y-3">
-          <Field label="שם מלא" error={nameError}>
+          <Field label={t('fullName')} error={nameError}>
             <input
               className="input"
               value={fullName}
@@ -55,7 +57,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
               maxLength={80}
             />
           </Field>
-          <Field label="אימייל">
+          <Field label={t('email')}>
             <input
               className="input bg-slate-50 text-slate-400"
               dir="ltr"
@@ -63,10 +65,10 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
               disabled
             />
           </Field>
-          <Field label="תפקיד במערכת">
+          <Field label={t('systemRole')}>
             <input
               className="input bg-slate-50 text-slate-400"
-              value={profile?.role === 'admin' ? 'מנהל' : 'סוכן'}
+              value={profile?.role === 'admin' ? t('admin') : t('agent')}
               disabled
             />
           </Field>
@@ -80,10 +82,10 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
 
         <div className="mt-5 flex justify-end gap-2 border-t border-slate-200 pt-4">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button type="submit" className="btn-primary" disabled={update.isPending}>
-            שמירה
+            {t('save')}
           </button>
         </div>
       </form>

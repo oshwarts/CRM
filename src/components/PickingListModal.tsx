@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Download, Plus, Printer, Trash2 } from 'lucide-react'
 import { useDoctorEquipment } from '../lib/api'
 import { pickingTotals, type PickingLine } from '../lib/picking'
@@ -16,6 +17,7 @@ export function PickingListModal({
   doctorName: string
   onClose: () => void
 }) {
+  const { t, i18n } = useTranslation('scans')
   const equipment = useDoctorEquipment(doctorId)
   // null = the agent did not touch the lines yet: one line for the first procedure, so that the list is there at once
   const [edited, setEdited] = useState<PickingLine[] | null>(null)
@@ -33,13 +35,13 @@ export function PickingListModal({
 
   const totals = useMemo(() => pickingTotals(equipment.data ?? [], lines), [lines, equipment.data])
 
-  const title = `ליקוט – ${doctorName}`
-  const fileName = `ליקוט-${doctorName}`.replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim()
+  const title = t('picking.titleFor', { name: doctorName })
+  const fileName = t('picking.fileNameFor', { name: doctorName }).replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim()
 
   function csv() {
     const rows = [
-      ['פריט', 'מק״ט', 'חברה', 'סה״כ'],
-      ...totals.map((t) => [t.name, t.catalog, t.company, t.total]),
+      [t('picking.item'), t('picking.catalogNumber'), t('picking.company'), t('picking.total')],
+      ...totals.map((row) => [row.name, row.catalog, row.company, row.total]),
     ]
     const body = rows
       .map((r) =>
@@ -62,13 +64,15 @@ export function PickingListModal({
       .map((l) => `${procedures.find((p) => p.id === l.procedure_id)?.name ?? ''} × ${l.count}`)
       .join(' · ')
     const rows = totals
-      .map((t) => `<tr><td>${esc(t.name)}</td><td dir="ltr">${esc(t.catalog || '—')}</td><td>${esc(t.company || '—')}</td><td dir="ltr">${esc(t.detail.join(' + '))}</td><td class="n">${t.total}</td></tr>`)
+      .map((row) => `<tr><td>${esc(row.name)}</td><td dir="ltr">${esc(row.catalog || '—')}</td><td>${esc(row.company || '—')}</td><td dir="ltr">${esc(row.detail.join(' + '))}</td><td class="n">${row.total}</td></tr>`)
       .join('')
-    const html = `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    const dir = i18n.dir()
+    const align = dir === 'rtl' ? 'right' : 'left'
+    const html = `<!doctype html><html dir="${dir}" lang="${i18n.language}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
 body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;color:#444;font-size:13px}
-@page{size:A4;margin:12mm}table{width:100%;border-collapse:collapse;font-size:14px}tr{break-inside:avoid}th,td{border:1px solid #999;padding:6px 8px;text-align:right}th,td:nth-child(2),td:nth-child(4),td.n{white-space:nowrap}td:first-child{overflow-wrap:anywhere}td:nth-child(3){overflow-wrap:break-word}th{background:#eee}td.n{font-size:18px;font-weight:bold;text-align:center}
+@page{size:A4;margin:12mm}table{width:100%;border-collapse:collapse;font-size:14px}tr{break-inside:avoid}th,td{border:1px solid #999;padding:6px 8px;text-align:${align}}th,td:nth-child(2),td:nth-child(4),td.n{white-space:nowrap}td:first-child{overflow-wrap:anywhere}td:nth-child(3){overflow-wrap:break-word}th{background:#eee}td.n{font-size:18px;font-weight:bold;text-align:center}
 </style></head><body><h1>${esc(title)}</h1><p>${esc(surgeries)} · ${formatDate(todayISO())}</p>
-<table><thead><tr><th>פריט</th><th>מק״ט</th><th>חברה</th><th>חישוב</th><th>סה״כ לשלוח</th></tr></thead><tbody>${rows}</tbody></table></body></html>`
+<table><thead><tr><th>${esc(t('picking.item'))}</th><th>${esc(t('picking.catalogNumber'))}</th><th>${esc(t('picking.company'))}</th><th>${esc(t('picking.calculation'))}</th><th>${esc(t('picking.totalToSend'))}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`
     const frame = document.createElement('iframe')
     frame.setAttribute('aria-hidden', 'true')
     frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden'
@@ -91,8 +95,8 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
         <Spinner />
       ) : procedures.length === 0 ? (
         <EmptyState
-          title="לא הוגדר ציוד לרופא זה"
-          hint="הגדר ציוד בטאב 'ציוד' בכרטיס הרופא"
+          title={t('picking.noEquipmentDefined')}
+          hint={t('picking.noEquipmentHint')}
         />
       ) : (
         <div className="space-y-4">
@@ -101,7 +105,7 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
               <div key={i} className="flex gap-2">
                 <select
                   className="input min-w-0 flex-1"
-                  aria-label={`ניתוח ${i + 1}`}
+                  aria-label={t('picking.surgeryN', { n: i + 1 })}
                   value={line.procedure_id}
                   onChange={(e) => {
                     const next = [...lines]
@@ -109,7 +113,7 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
                     setLines(next)
                   }}
                 >
-                  <option value="">בחר ניתוח…</option>
+                  <option value="">{t('picking.chooseSurgery')}</option>
                   {procedures.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -122,8 +126,8 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
                   min={1}
                   max={999}
                   className="input w-20 shrink-0 text-center"
-                  placeholder="כמות"
-                  aria-label={`מספר ניתוחים בשורה ${i + 1}`}
+                  placeholder={t('caseVolumes.count')}
+                  aria-label={t('picking.surgeryCountInRow', { n: i + 1 })}
                   value={line.count || ''}
                   onChange={(e) => {
                     const next = [...lines]
@@ -137,7 +141,7 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
                 <button
                   type="button"
                   className="btn-ghost shrink-0 !px-2.5 text-red-600"
-                  aria-label={`הסר את שורה ${i + 1}`}
+                  aria-label={t('picking.removeRow', { n: i + 1 })}
                   onClick={() => setLines(lines.filter((_, x) => x !== i))}
                 >
                   <Trash2 size={16} />
@@ -152,39 +156,39 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
               }
             >
               <Plus size={16} />
-              הוסף ניתוח
+              {t('picking.addSurgery')}
             </button>
           </div>
 
-          {totals.length === 0 && <p className="text-sm text-slate-500">בחר ניתוח וכמות כדי לראות מה לשלוח.</p>}
+          {totals.length === 0 && <p className="text-sm text-slate-500">{t('picking.chooseSurgeryAndCountHint')}</p>}
 
           {totals.length > 0 && (
-            <div id="picking-print" tabIndex={0} role="region" aria-label="רשימת הליקוט" className="card overflow-x-auto">
+            <div id="picking-print" tabIndex={0} role="region" aria-label={t('picking.pickingListAria')} className="card overflow-x-auto">
               <table className="w-full min-w-[420px] text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="p-2 text-right font-medium">פריט</th>
-                    <th className="p-2 text-center font-medium">מק״ט</th>
-                    <th className="p-2 text-center font-medium">חברה</th>
-                    <th className="p-2 text-center font-medium">חישוב</th>
-                    <th className="p-2 text-center font-semibold">סה״כ לשלוח</th>
+                    <th className="p-2 text-end font-medium">{t('picking.item')}</th>
+                    <th className="p-2 text-center font-medium">{t('picking.catalogNumber')}</th>
+                    <th className="p-2 text-center font-medium">{t('picking.company')}</th>
+                    <th className="p-2 text-center font-medium">{t('picking.calculation')}</th>
+                    <th className="p-2 text-center font-semibold">{t('picking.totalToSend')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {totals.map((t) => (
-                    <tr key={t.itemId} className="border-b border-slate-100">
-                      <td className="p-2 text-slate-700">{t.name}</td>
+                  {totals.map((row) => (
+                    <tr key={row.itemId} className="border-b border-slate-100">
+                      <td className="p-2 text-slate-700">{row.name}</td>
                       <td className="p-2 text-center text-xs text-slate-500" dir="ltr">
-                        {t.catalog || '—'}
+                        {row.catalog || '—'}
                       </td>
                       <td className="p-2 text-center text-slate-500">
-                        {t.company || '—'}
+                        {row.company || '—'}
                       </td>
                       <td className="p-2 text-center text-xs text-slate-500" dir="ltr">
-                        {t.detail.join(' + ')}
+                        {row.detail.join(' + ')}
                       </td>
                       <td className="p-2 text-center text-lg font-bold text-slate-800">
-                        {t.total}
+                        {row.total}
                       </td>
                     </tr>
                   ))}
@@ -197,11 +201,11 @@ body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px;margi
             <div className="flex justify-end gap-2">
               <button type="button" className="btn-secondary" onClick={print}>
                 <Printer size={16} />
-                הדפסה
+                {t('picking.print')}
               </button>
               <button type="button" className="btn-secondary" onClick={csv}>
                 <Download size={16} />
-                ייצוא CSV
+                {t('page.exportCsv')}
               </button>
             </div>
           )}

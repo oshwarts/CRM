@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BookOpen, ExternalLink, Pencil, Plus, Swords } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useCompetitorIntel, useCompetitors, useDeleteCompetitor, useSaveCompetitor, type CompetitorInput } from '../lib/api'
 import { useLearnTopics } from '../lib/learnApi'
 import { useAuth } from '../context/AuthProvider'
@@ -26,6 +27,7 @@ const blank = (c: { [K in keyof CompetitorInput]?: CompetitorInput[K] }): Compet
 
 /** the card of one competitor: a read-only battlecard (what we answer, their strengths and weaknesses) with an edit action for managers, then where they are active and everything recorded about them */
 export default function CompetitorView() {
+  const { t } = useTranslation('reports')
   const { id } = useParams()
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
@@ -66,9 +68,9 @@ export default function CompetitorView() {
   }, [mine])
 
   if (competitors.isLoading) return <Spinner />
-  if (!c || !form) return <EmptyState title="המתחרה לא נמצא" action={<Link to="/competitors?tab=list" className="btn-secondary mt-2">לרשימת המתחרים</Link>} />
+  if (!c || !form) return <EmptyState title={t('competitorNotFound')} action={<Link to="/competitors?tab=list" className="btn-secondary mt-2">{t('toCompetitorsList')}</Link>} />
   const set = (p: Partial<CompetitorInput>) => setForm((f) => (f ? { ...f, ...p } : f))
-  const topic = (topics.data ?? []).find((t) => t.id === c.learn_topic_id)
+  const topic = (topics.data ?? []).find((tp) => tp.id === c.learn_topic_id)
 
   async function submit() {
     if (!form) return
@@ -77,7 +79,7 @@ export default function CompetitorView() {
       await save.mutateAsync({ ...form, id: c!.id })
       setEditing(false)
     } catch (e) {
-      setMsg(e instanceof Error && e.message.includes('duplicate') ? 'מתחרה בשם הזה כבר קיים' : 'השמירה נכשלה')
+      setMsg(e instanceof Error && e.message.includes('duplicate') ? t('competitorNameExists') : t('saveFailed'))
     }
   }
 
@@ -108,7 +110,7 @@ export default function CompetitorView() {
               <Swords size={20} />
             </span>
             {c.name}
-            {!c.active && <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-sm font-normal text-slate-500">לא פעיל</span>}
+            {!c.active && <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-sm font-normal text-slate-500">{t('inactive')}</span>}
           </h1>
           {productList.length > 0 ? (
             <p className="mt-1.5 flex flex-wrap gap-1.5">
@@ -119,7 +121,7 @@ export default function CompetitorView() {
               ))}
             </p>
           ) : (
-            <p className="mt-1 text-sm text-slate-500">ללא מוצרים רשומים</p>
+            <p className="mt-1 text-sm text-slate-500">{t('noProductsListed')}</p>
           )}
           <div className="mt-1.5">
             <RobotLinks kind="competitor" ownerId={c.id} editable={isAdmin} />
@@ -127,7 +129,7 @@ export default function CompetitorView() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" onClick={() => setAdding(true)}>
-            <Plus size={16} /> רישום חדש
+            <Plus size={16} /> {t('newRecord')}
           </button>
           {isAdmin && (
             <button
@@ -138,43 +140,43 @@ export default function CompetitorView() {
                 setEditing(true)
               }}
             >
-              <Pencil size={15} /> עריכת הכרטיס
+              <Pencil size={15} /> {t('editCard')}
             </button>
           )}
         </div>
       </div>
 
       {/* the battlecard: what to say first, then strengths and weaknesses, then the background */}
-      <section className="space-y-3" aria-label="כרטיס מתחרה">
-        {readBlock('מה אנחנו עונים', c.our_answer, 'border-brand-300 bg-brand-50')}
+      <section className="space-y-3" aria-label={t('competitorCardAria')}>
+        {readBlock(t('whatWeAnswer'), c.our_answer, 'border-brand-300 bg-brand-50')}
         {(c.strengths.trim() || c.weaknesses.trim()) && (
           <div className="grid gap-3 sm:grid-cols-2">
-            {readBlock('חוזקות שלהם', c.strengths, 'border-amber-200 bg-amber-50')}
-            {readBlock('חולשות שלהם', c.weaknesses, 'border-emerald-200 bg-emerald-50')}
+            {readBlock(t('theirStrengths'), c.strengths, 'border-amber-200 bg-amber-50')}
+            {readBlock(t('theirWeaknesses'), c.weaknesses, 'border-emerald-200 bg-emerald-50')}
           </div>
         )}
         {(c.description.trim() || c.reps.trim()) && (
           <div className="grid gap-3 sm:grid-cols-2">
-            {readBlock('מי הם', c.description)}
-            {readBlock('אנשי המכירות שלהם', c.reps)}
+            {readBlock(t('whoTheyAre'), c.description)}
+            {readBlock(t('theirSalesReps'), c.reps)}
           </div>
         )}
         {!hasCard && (
           <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">
-            עדיין לא הוזן מידע על המתחרה הזה.
-            {isAdmin ? ' לחץ "עריכת הכרטיס" כדי להוסיף: מי הם, חוזקות, חולשות ומה אנחנו עונים.' : ' מנהל יוסיף כאן חוזקות, חולשות ותשובה לשיחה מולם.'}
+            {t('noCompetitorInfoYet')}
+            {isAdmin ? ' ' + t('editCardToAddHint') : ' ' + t('managerWillAddCardHint')}
           </p>
         )}
         {(site || topic) && (
           <div className="flex flex-wrap gap-2">
             {site && (
               <a href={site} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-                <ExternalLink size={14} /> אתר החברה
+                <ExternalLink size={14} /> {t('companyWebsite')}
               </a>
             )}
             {topic && (
               <Link to={`/learn/${topic.id}`} className="btn-secondary">
-                <BookOpen size={15} /> ללמוד: {topic.title}
+                <BookOpen size={15} /> {t('learnColon')} {topic.title}
               </Link>
             )}
           </div>
@@ -183,9 +185,9 @@ export default function CompetitorView() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-4">
-          <h2 className="mb-2 text-base font-semibold text-brand-800">איפה הם פעילים</h2>
+          <h2 className="mb-2 text-base font-semibold text-brand-800">{t('whereTheyAreActive')}</h2>
           {hospitals.length === 0 ? (
-            <p className="text-sm text-slate-500">אין רישומים עם בית חולים.</p>
+            <p className="text-sm text-slate-500">{t('noRecordsWithHospital')}</p>
           ) : (
             <ul className="divide-y divide-slate-100 text-sm">
               {hospitals.map((h) => (
@@ -194,7 +196,7 @@ export default function CompetitorView() {
                     {h.name}
                   </span>
                   <span className="shrink-0 text-xs text-slate-500">
-                    {h.n} רישומים · {formatDate(h.last)}
+                    {t('recordsCount', { count: h.n })} · {formatDate(h.last)}
                   </span>
                 </li>
               ))}
@@ -202,9 +204,9 @@ export default function CompetitorView() {
           )}
         </section>
         <section className="card p-4">
-          <h2 className="mb-2 text-base font-semibold text-brand-800">רופאים שעובדים איתם</h2>
+          <h2 className="mb-2 text-base font-semibold text-brand-800">{t('doctorsWorkingWithThem')}</h2>
           {doctors.length === 0 ? (
-            <p className="text-sm text-slate-500">אין רישומים עם רופא.</p>
+            <p className="text-sm text-slate-500">{t('noRecordsWithDoctor')}</p>
           ) : (
             <ul className="divide-y divide-slate-100 text-sm">
               {doctors.map((d) => (
@@ -221,9 +223,9 @@ export default function CompetitorView() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-base font-semibold text-brand-800">כל הרישומים ({mine.length})</h2>
+        <h2 className="text-base font-semibold text-brand-800">{t('allRecordsCount', { count: mine.length })}</h2>
         {mine.length === 0 ? (
-          <p className="text-sm text-slate-500">עדיין אין רישומים על המתחרה הזה.</p>
+          <p className="text-sm text-slate-500">{t('noRecordsForCompetitorYet')}</p>
         ) : (
           <ul className="space-y-2">
             {mine.map((i) => (
@@ -259,38 +261,38 @@ export default function CompetitorView() {
       </section>
 
       {editing && (
-        <Modal open onClose={() => setEditing(false)} title={`עריכת הכרטיס: ${c.name}`} size="lg">
+        <Modal open onClose={() => setEditing(false)} title={t('editCardTitle', { name: c.name })} size="lg">
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="שם">
+              <Field label={t('name')}>
                 <input className="input" dir="auto" autoFocus value={form.name} onChange={(e) => set({ name: e.target.value })} />
               </Field>
-              <Field label="מוצרים (מופרדים בפסיק)">
+              <Field label={t('productsCommaSeparated')}>
                 <input className="input" dir="auto" value={form.products} onChange={(e) => set({ products: e.target.value })} placeholder="ROSA, VELYS" />
               </Field>
             </div>
-            {area('מה אנחנו עונים', 'our_answer', 'התשובה שלנו בשיחה מול הרופא או ההנהלה')}
-            {area('חוזקות', 'strengths')}
-            {area('חולשות', 'weaknesses')}
-            {area('מי הם', 'description', 'חברה, גודל, מי הנציג המקומי…')}
-            {area('אנשי המכירות שלהם', 'reps')}
+            {area(t('whatWeAnswer'), 'our_answer', t('ourAnswerHint'))}
+            {area(t('strengths'), 'strengths')}
+            {area(t('weaknesses'), 'weaknesses')}
+            {area(t('whoTheyAre'), 'description', t('whoTheyAreHint'))}
+            {area(t('theirSalesReps'), 'reps')}
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="אתר">
+              <Field label={t('website')}>
                 <input className="input" type="url" inputMode="url" dir="ltr" value={form.website} onChange={(e) => set({ website: e.target.value })} placeholder="https://" />
               </Field>
-              <Field label="נושא בלומדה">
+              <Field label={t('learningTopic')}>
                 <select className="input" value={form.learn_topic_id ?? ''} onChange={(e) => set({ learn_topic_id: e.target.value || null })}>
                   <option value="">—</option>
-                  {(topics.data ?? []).map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
+                  {(topics.data ?? []).map((tp) => (
+                    <option key={tp.id} value={tp.id}>
+                      {tp.title}
                     </option>
                   ))}
                 </select>
               </Field>
             </div>
             <label className="flex min-h-8 items-center gap-2 text-sm text-slate-700">
-              <input type="checkbox" className="h-5 w-5" checked={form.active} onChange={(e) => set({ active: e.target.checked })} /> פעיל ברשימת הבחירה
+              <input type="checkbox" className="h-5 w-5" checked={form.active} onChange={(e) => set({ active: e.target.checked })} /> {t('activeInSelectionList')}
             </label>
             {msg && (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
@@ -298,14 +300,14 @@ export default function CompetitorView() {
               </p>
             )}
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3">
-              <ConfirmButton className="btn-danger me-auto" message="למחוק את המתחרה? הרישומים עליו יישארו, בלי קישור לכרטיס." onConfirm={() => del.mutate(c.id, { onSuccess: () => navigate('/competitors?tab=list') })}>
-                מחיקה
+              <ConfirmButton className="btn-danger me-auto" message={t('confirmDeleteCompetitor')} onConfirm={() => del.mutate(c.id, { onSuccess: () => navigate('/competitors?tab=list') })}>
+                {t('delete')}
               </ConfirmButton>
               <button className="btn-secondary" onClick={() => setEditing(false)}>
-                ביטול
+                {t('cancel')}
               </button>
               <button className="btn-primary" onClick={submit} disabled={save.isPending || !form.name.trim()}>
-                {save.isPending ? 'שומר…' : 'שמירה'}
+                {save.isPending ? t('saving') : t('save')}
               </button>
             </div>
           </div>

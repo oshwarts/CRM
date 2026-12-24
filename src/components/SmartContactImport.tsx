@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { BookUser, FileUp, Sparkles } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import {
   useContacts,
   useCreateDoctor,
@@ -20,17 +22,18 @@ import { CONTACT_ROLES, DOCTOR_STATUS_LABELS } from '../lib/types'
 import { classNames } from '../lib/utils'
 import { Modal } from './ui'
 
-const DEST_LABEL: Record<Destination, string> = {
-  doctor_update: 'עדכון הטלפון / המייל של רופא קיים',
-  doctor_contact: 'איש קשר של רופא (מזכירה, עוזר, אחות…)',
-  hospital_contact: 'איש קשר של בית חולים',
-  new_doctor: 'רופא חדש',
-  free_contact: 'איש קשר כללי (ללא שיוך)',
-}
+const destLabelOf = (id: Destination, t: TFunction): string => ({
+  doctor_update: t('common:smartImportDestDoctorUpdate'),
+  doctor_contact: t('common:smartImportDestDoctorContact'),
+  hospital_contact: t('common:smartImportDestHospitalContact'),
+  new_doctor: t('common:smartImportDestNewDoctor'),
+  free_contact: t('common:smartImportDestFreeContact'),
+}[id])
 
 const digits = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '')
 
 export function SmartContactImport({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('common')
   const doctors = useDoctors()
   const hospitals = useHospitals()
   const contacts = useContacts()
@@ -87,7 +90,7 @@ export function SmartContactImport({ onClose }: { onClose: () => void }) {
 
   function offer(list: Candidate[]) {
     setMsg('')
-    if (list.length === 0) return setMsg('לא נמצא איש קשר בבחירה.')
+    if (list.length === 0) return setMsg(t('smartImportNoContactFound'))
     setCands(list)
     setCi(0)
     if (list.length === 1) choose(list[0], list[0].tels[0] ?? '', list[0].emails[0] ?? '')
@@ -186,7 +189,7 @@ export function SmartContactImport({ onClose }: { onClose: () => void }) {
     >
       <label className="flex min-h-[32px] cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-slate-800">
         <input type="radio" name="dest" className="h-5 w-5 shrink-0" checked={dest === id} onChange={() => setDest(id)} />
-        {DEST_LABEL[id]}
+        {destLabelOf(id, t)}
         {recommended === id && (
           <span className="chip !py-0 border-emerald-200 bg-emerald-50 text-emerald-700">
             <Sparkles size={12} /> מומלץ
@@ -296,21 +299,21 @@ export function SmartContactImport({ onClose }: { onClose: () => void }) {
               <label className="block">
                 <span className="label">טלפון</span>
                 {cur && cur.tels.length > 1 ? (
-                  <select dir="ltr" className="input text-right" value={phone} onChange={(e) => setPhone(e.target.value)}>
+                  <select dir="ltr" className="input text-end" value={phone} onChange={(e) => setPhone(e.target.value)}>
                     {cur.tels.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 ) : (
-                  <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-right" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <input dir="ltr" type="tel" inputMode="tel" autoComplete="off" className="input text-end" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 )}
               </label>
               <label className="block">
                 <span className="label">אימייל</span>
                 {cur && cur.emails.length > 1 ? (
-                  <select dir="ltr" className="input text-right" value={email} onChange={(e) => setEmail(e.target.value)}>
+                  <select dir="ltr" className="input text-end" value={email} onChange={(e) => setEmail(e.target.value)}>
                     {cur.emails.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                 ) : (
-                  <input dir="ltr" type="email" inputMode="email" autoCapitalize="none" autoComplete="off" className="input text-right" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input dir="ltr" type="email" inputMode="email" autoCapitalize="none" autoComplete="off" className="input text-end" value={email} onChange={(e) => setEmail(e.target.value)} />
                 )}
               </label>
             </div>

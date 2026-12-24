@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthProvider'
 import { SUGGESTION_KIND_LABELS, SUGGESTION_STATUS_LABELS, useCreateSuggestion, useSuggestions, type SuggestionKind } from '../lib/suggestions'
 import { toast } from '../lib/toast'
@@ -10,6 +11,7 @@ const STATUS_CHIP = { new: 'border-slate-200 bg-slate-50 text-slate-600', seen: 
 
 /** anybody (agent or manager) sends the developer of the system an idea, or a problem they ran into; the page they were on is attached */
 export function SuggestionModal({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('common')
   const location = useLocation()
   const { user } = useAuth()
   const create = useCreateSuggestion()
@@ -20,16 +22,16 @@ export function SuggestionModal({ onClose }: { onClose: () => void }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!body.trim()) return setError('כתוב מה לשפר או מה לא עובד')
+    if (!body.trim()) return setError(t('suggestionEmptyError'))
     setError('')
     create.mutate(
       { kind, body, page: location.pathname },
       {
         onSuccess: () => {
-          toast('ההצעה נשלחה למפתח המערכת, תודה!')
+          toast(t('suggestionSentToast'))
           onClose()
         },
-        onError: () => setError('השליחה נכשלה, נסה שוב'),
+        onError: () => setError(t('suggestionSendError')),
       },
     )
   }
@@ -37,10 +39,10 @@ export function SuggestionModal({ onClose }: { onClose: () => void }) {
   // the developer's list holds everybody's suggestions: here only my own
   const recent = (mine.data ?? []).filter((s) => s.created_by === user?.id).slice(0, 5)
   return (
-    <Modal open onClose={onClose} title="הצעה לשיפור המערכת" size="md">
+    <Modal open onClose={onClose} title={t('suggestionModalTitle')} size="md">
       <form onSubmit={submit} className="space-y-3">
-        <p className="text-sm text-slate-600">ההצעה מגיעה למפתח המערכת. אפשר לכתוב רעיון, או משהו שלא עובד או לא נוח.</p>
-        <div role="group" aria-label="סוג ההצעה" className="grid grid-cols-2 gap-2">
+        <p className="text-sm text-slate-600">{t('suggestionModalHint')}</p>
+        <div role="group" aria-label={t('suggestionKindLabel')} className="grid grid-cols-2 gap-2">
           {(Object.keys(SUGGESTION_KIND_LABELS) as SuggestionKind[]).map((k) => (
             <button
               key={k}
@@ -53,11 +55,11 @@ export function SuggestionModal({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <Field label={kind === 'idea' ? 'מה היית רוצה שיהיה?' : 'מה קרה ואיפה?'}>
-          <textarea className="input min-h-[120px]" dir="auto" autoFocus maxLength={4000} placeholder={kind === 'idea' ? 'לדוגמה: שיהיה אפשר לשלוח סיכום פגישה בוואטסאפ' : 'לדוגמה: בדף הרופאים הכפתור לא מגיב'} value={body} onChange={(e) => setBody(e.target.value)} />
+        <Field label={kind === 'idea' ? t('suggestionIdeaLabel') : t('suggestionProblemLabel')}>
+          <textarea className="input min-h-[120px]" dir="auto" autoFocus maxLength={4000} placeholder={kind === 'idea' ? t('suggestionIdeaPlaceholder') : t('suggestionProblemPlaceholder')} value={body} onChange={(e) => setBody(e.target.value)} />
         </Field>
         <p className="text-xs text-slate-500">
-          הדף שבו היית נשלח יחד עם ההצעה: <span dir="ltr">{location.pathname}</span>
+          {t('suggestionPageSentWith')} <span dir="ltr">{location.pathname}</span>
         </p>
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
@@ -66,7 +68,7 @@ export function SuggestionModal({ onClose }: { onClose: () => void }) {
         )}
         {recent.length > 0 && (
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="mb-1 text-xs font-semibold text-slate-600">ההצעות האחרונות שלי</p>
+            <p className="mb-1 text-xs font-semibold text-slate-600">{t('suggestionMyRecent')}</p>
             <ul className="space-y-1.5">
               {recent.map((s) => (
                 <li key={s.id} className="text-xs text-slate-600">
@@ -77,7 +79,7 @@ export function SuggestionModal({ onClose }: { onClose: () => void }) {
                   <span className="text-slate-400">{formatDate(s.created_at.slice(0, 10))}</span>
                   {s.dev_note && (
                     <span dir="auto" className="block text-slate-700 [overflow-wrap:anywhere]">
-                      תשובת המפתח: {s.dev_note}
+                      {t('suggestionDevReply')} {s.dev_note}
                     </span>
                   )}
                 </li>
@@ -87,10 +89,10 @@ export function SuggestionModal({ onClose }: { onClose: () => void }) {
         )}
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button type="submit" className="btn-primary max-sm:flex-1" disabled={create.isPending}>
-            {create.isPending ? 'שולח…' : 'שלח למפתח'}
+            {create.isPending ? t('suggestionSending') : t('suggestionSendToDev')}
           </button>
         </div>
       </form>

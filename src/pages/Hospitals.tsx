@@ -1,4 +1,6 @@
 import { lazy, Suspense, useMemo, useState, useSyncExternalStore } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Building2, Download, CalendarDays, Navigation, Phone, Scissors, Search, SlidersHorizontal, User } from 'lucide-react'
 import { useMapData, useMeetings, usePatientScans } from '../lib/api'
@@ -33,31 +35,32 @@ function useWide() {
 
 const NO_FILTERS: Filters = { q: '', status: '', org: '', robot: '', agent: '', warn: '', mine: false, sort: 'name' }
 
-const SORTS: Record<string, { label: string; cmp: (a: HospitalRow, b: HospitalRow) => number }> = {
-  name: { label: 'שם', cmp: (a, b) => a.h.name.localeCompare(b.h.name, 'he') },
-  city: { label: 'עיר', cmp: (a, b) => a.h.city.localeCompare(b.h.city, 'he') || a.h.name.localeCompare(b.h.name, 'he') },
-  status: { label: 'סטטוס מסחרי', cmp: (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.h.name.localeCompare(b.h.name, 'he') },
-  stale: { label: 'ביקור — הישן קודם', cmp: (a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999) },
-  surgeries: { label: 'ניתוחים ב-30 יום — הרבה קודם', cmp: (a, b) => b.surgeries30 - a.surgeries30 },
-  attention: { label: 'דורשים תשומת לב קודם', cmp: (a, b) => b.warnings.length - a.warnings.length || a.h.name.localeCompare(b.h.name, 'he') },
-}
+const SORTS: (t: TFunction) => Record<string, { label: string; cmp: (a: HospitalRow, b: HospitalRow) => number }> = (t) => ({
+  name: { label: t('list.sortName'), cmp: (a, b) => a.h.name.localeCompare(b.h.name, 'he') },
+  city: { label: t('list.sortCity'), cmp: (a, b) => a.h.city.localeCompare(b.h.city, 'he') || a.h.name.localeCompare(b.h.name, 'he') },
+  status: { label: t('list.sortStatus'), cmp: (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.h.name.localeCompare(b.h.name, 'he') },
+  stale: { label: t('list.sortStale'), cmp: (a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999) },
+  surgeries: { label: t('list.sortSurgeries'), cmp: (a, b) => b.surgeries30 - a.surgeries30 },
+  attention: { label: t('list.sortAttention'), cmp: (a, b) => b.warnings.length - a.warnings.length || a.h.name.localeCompare(b.h.name, 'he') },
+})
 
-/** the status as a small select that looks like a chip; "(מוצע)" while it is only the suggestion from the robots */
+/** the status as a small select that looks like a chip; "(suggested)" while it is only the suggestion from the robots */
 function StatusSelect({ row }: { row: HospitalRow }) {
+  const { t } = useTranslation('hospitals')
   const set = useSetHospitalCommercial()
   return (
     <select
       className={classNames('min-h-10 max-w-full shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium sm:min-h-8', STATUS_CHIP[row.status])}
       value={row.status}
-      aria-label={`סטטוס מסחרי של ${row.h.name}`}
-      title={row.suggested ? 'הסטטוס מוצע לפי הרובוטים — בחירה שומרת אותו' : undefined}
+      aria-label={t('list.commercialStatusOf', { name: row.h.name })}
+      title={row.suggested ? t('list.suggestedByRobotsHint') : undefined}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => set.mutate({ id: row.h.id, commercial_status: e.target.value as CommercialStatus })}
     >
       {STATUS_ORDER.map((s) => (
         <option key={s} value={s}>
           {STATUS_LABELS[s]}
-          {s === row.status && row.suggested ? ' (מוצע)' : ''}
+          {s === row.status && row.suggested ? ` (${t('list.suggested')})` : ''}
         </option>
       ))}
     </select>
@@ -65,30 +68,31 @@ function StatusSelect({ row }: { row: HospitalRow }) {
 }
 
 function RowActions({ row, onMeeting, onSurgery, labeled }: { row: HospitalRow; onMeeting: () => void; onSurgery: () => void; labeled?: boolean }) {
+  const { t } = useTranslation('hospitals')
   const nav = hospitalNavLinks(row.h)
   const btn = labeled
     ? 'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-brand-50 px-1 py-1 text-xs font-medium text-brand-700 transition hover:bg-brand-100'
     : 'grid h-9 w-9 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100'
-  const txt = (t: string) => (labeled ? <span>{t}</span> : null)
+  const txt = (s: string) => (labeled ? <span>{s}</span> : null)
   return (
     <div className={classNames('flex items-center', labeled ? 'gap-2 border-t border-slate-100 pt-2.5' : 'gap-1.5')}>
       {row.contactPhone && (
-        <a href={`tel:${row.contactPhone.phone}`} className={btn} aria-label={`התקשר ל${row.contactPhone.name}`} title={`${row.contactPhone.name} · ${row.contactPhone.phone}`}>
+        <a href={`tel:${row.contactPhone.phone}`} className={btn} aria-label={t('list.callName', { name: row.contactPhone.name })} title={`${row.contactPhone.name} · ${row.contactPhone.phone}`}>
           <Phone size={16} />
-          {txt('התקשר')}
+          {txt(t('list.call'))}
         </a>
       )}
-      <a href={nav.waze} target="_blank" rel="noreferrer" className={btn} aria-label={`נווט אל ${row.h.name}`} title="ניווט ב-Waze">
+      <a href={nav.waze} target="_blank" rel="noreferrer" className={btn} aria-label={t('list.navigateTo', { name: row.h.name })} title={t('list.navigateByWaze')}>
         <Navigation size={16} />
-        {txt('נווט')}
+        {txt(t('list.navigate'))}
       </a>
-      <button type="button" className={btn} aria-label={`פגישה חדשה ב${row.h.name}`} title="פגישה חדשה" onClick={onMeeting}>
+      <button type="button" className={btn} aria-label={t('list.newMeetingAt', { name: row.h.name })} title={t('list.newMeeting')} onClick={onMeeting}>
         <CalendarDays size={16} />
-        {txt('פגישה')}
+        {txt(t('list.meeting'))}
       </button>
-      <button type="button" className={btn} aria-label={`ניתוח חדש ב${row.h.name}`} title="ניתוח חדש" onClick={onSurgery}>
+      <button type="button" className={btn} aria-label={t('list.newSurgeryAt', { name: row.h.name })} title={t('list.newSurgery')} onClick={onSurgery}>
         <Scissors size={16} />
-        {txt('ניתוח')}
+        {txt(t('list.surgery'))}
       </button>
     </div>
   )
@@ -107,17 +111,19 @@ function Warnings({ warnings }: { warnings: Warning[] }) {
   )
 }
 
-function lastText(row: HospitalRow) {
+function lastText(row: HospitalRow, t: TFunction) {
   if (row.daysSince === null) return <span className="text-slate-400">—</span>
   return (
     <span className={classNames(row.daysSince > NO_VISIT_DAYS && 'font-semibold text-amber-700')} title={row.lastMeeting ? formatDate(row.lastMeeting) : undefined}>
-      {row.daysSince === 0 ? 'היום' : row.daysSince === 1 ? 'אתמול' : `לפני ${row.daysSince} ימים`}
+      {row.daysSince === 0 ? t('list.today') : row.daysSince === 1 ? t('list.yesterday') : t('list.daysAgo', { n: row.daysSince })}
     </span>
   )
 }
 
 /** the hospitals: a list to work from (status, last visit, surgeries, what needs attention) and the map as a tab */
 export default function Hospitals() {
+  const { t } = useTranslation('hospitals')
+  const SORT_OPTIONS = useMemo(() => SORTS(t), [t])
   const map = useMapData()
   const meetings = useMeetings()
   const scans = usePatientScans()
@@ -171,7 +177,7 @@ export default function Hospitals() {
         (!f.warn || (f.warn === 'any' ? r.warnings.length > 0 : r.warnings.some((w) => w.key === f.warn))) &&
         (!words.length || matchesWords(words, searchKey(`${r.h.name} ${r.h.city} ${r.h.organization?.name ?? ''}`))),
     )
-    return [...list].sort((SORTS[f.sort] ?? SORTS.name).cmp)
+    return [...list].sort((SORT_OPTIONS[f.sort] ?? SORT_OPTIONS.name).cmp)
   }, [rows, f, user?.id])
 
   if (map.isLoading) return <Spinner />
@@ -179,11 +185,11 @@ export default function Hospitals() {
   if (rows.length === 0)
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">בתי חולים</h1>
+        <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{t('list.title')}</h1>
         <EmptyState
-          title="עדיין לא הוגדרו בתי חולים"
-          hint={isAdmin ? 'מוסיפים בית חולים בהגדרות — עם שם, עיר ומיקום, והוא יופיע כאן וגם על המפה' : 'בתי החולים מוגדרים על ידי המנהל'}
-          action={isAdmin ? <Link to="/settings" className="btn-primary">להגדרות בתי החולים</Link> : undefined}
+          title={t('list.noHospitalsYet')}
+          hint={isAdmin ? t('list.noHospitalsHintAdmin') : t('list.noHospitalsHintAgent')}
+          action={isAdmin ? <Link to="/settings" className="btn-primary">{t('list.goToSettings')}</Link> : undefined}
         />
       </div>
     )
@@ -191,8 +197,8 @@ export default function Hospitals() {
   /** the list as shown (filters and sort applied) as a file for Excel */
   const exportCsv = () =>
     downloadCsv(
-      `בתי-חולים-${todayISO()}.csv`,
-      ['בית חולים', 'עיר', 'ארגון', 'סטטוס מסחרי', 'רובוטים', 'סוכנים', 'רופאים', 'פגישה אחרונה', 'ימים מהפגישה', 'ניתוחים ב-30 יום', 'ניתוחים קרובים', 'צעד הבא', 'תאריך צעד הבא', 'דורש תשומת לב'],
+      `${t('list.exportFileName')}-${todayISO()}.csv`,
+      [t('list.csvHospital'), t('list.csvCity'), t('list.csvOrg'), t('list.csvStatus'), t('list.csvRobots'), t('list.csvAgents'), t('list.csvDoctors'), t('list.csvLastMeeting'), t('list.csvDaysSinceMeeting'), t('list.csvSurgeries30'), t('list.csvUpcomingSurgeries'), t('list.csvNextStep'), t('list.csvNextStepDate'), t('list.csvNeedsAttention')],
       shown.map((r) => [
         r.h.name, r.h.city, r.h.organization?.name, STATUS_LABELS[r.status], r.robots.join(' · '), r.agents.map((a) => a.name).join(' · '), r.doctors,
         r.lastMeeting, r.daysSince, r.surgeries30, r.upcoming30, r.h.next_step, r.h.next_step_date, r.warnings.map((w) => w.label).join(' · '),
@@ -205,7 +211,7 @@ export default function Hospitals() {
       onClick={onClick}
       aria-pressed={active}
       className={classNames(
-        'card flex flex-col items-start p-3 text-right transition hover:shadow-pop',
+        'card flex flex-col items-start p-3 text-end transition hover:shadow-pop',
         active && 'border-brand-500 ring-2 ring-brand-200',
         warn && value > 0 && !active && 'border-amber-300 bg-amber-50',
       )}
@@ -238,79 +244,79 @@ export default function Hospitals() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">בתי חולים</h1>
-        <p className="text-sm text-slate-500">סטטוס מסחרי, ביקורים וניתוחים — והמפה בלשונית נפרדת</p>
+        <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{t('list.title')}</h1>
+        <p className="text-sm text-slate-500">{t('list.subtitle')}</p>
       </div>
 
       <div className={classNames('flex flex-wrap gap-1.5 lg:hidden', tab !== 'list' && '!hidden')}>
-        {kpiChip('הכל', counts.all, !filtered, () => setF(NO_FILTERS))}
-        {kpiChip('דורשים תשומת לב', counts.attention, f.warn === 'any', () => set({ warn: f.warn === 'any' ? '' : 'any' }), true)}
-        {kpiChip(`ללא ביקור ${NO_VISIT_DAYS} יום`, counts.noVisit, f.warn === 'no-visit', () => set({ warn: f.warn === 'no-visit' ? '' : 'no-visit' }), true)}
-        {kpiChip('ללא סוכן', counts.noAgent, f.warn === 'no-agent', () => set({ warn: f.warn === 'no-agent' ? '' : 'no-agent' }), true)}
-        {kpiChip('לקוחות', counts.client, f.status === 'client', () => set({ status: f.status === 'client' ? '' : 'client' }))}
-        {kpiChip('פוטנציאליים', counts.potential, f.status === 'potential', () => set({ status: f.status === 'potential' ? '' : 'potential' }))}
+        {kpiChip(t('list.all'), counts.all, !filtered, () => setF(NO_FILTERS))}
+        {kpiChip(t('list.needsAttention'), counts.attention, f.warn === 'any', () => set({ warn: f.warn === 'any' ? '' : 'any' }), true)}
+        {kpiChip(t('list.noVisitDays', { n: NO_VISIT_DAYS }), counts.noVisit, f.warn === 'no-visit', () => set({ warn: f.warn === 'no-visit' ? '' : 'no-visit' }), true)}
+        {kpiChip(t('list.noAgent'), counts.noAgent, f.warn === 'no-agent', () => set({ warn: f.warn === 'no-agent' ? '' : 'no-agent' }), true)}
+        {kpiChip(t('list.clients'), counts.client, f.status === 'client', () => set({ status: f.status === 'client' ? '' : 'client' }))}
+        {kpiChip(t('list.potential'), counts.potential, f.status === 'potential', () => set({ status: f.status === 'potential' ? '' : 'potential' }))}
       </div>
       <div className={classNames('hidden grid-cols-6 gap-2', tab === 'list' && 'lg:grid')}>
-        {kpi('בתי חולים', counts.all, !filtered, () => setF(NO_FILTERS))}
-        {kpi('לקוחות', counts.client, f.status === 'client', () => set({ status: f.status === 'client' ? '' : 'client' }))}
-        {kpi('פוטנציאליים', counts.potential, f.status === 'potential', () => set({ status: f.status === 'potential' ? '' : 'potential' }))}
-        {kpi(`ללא ביקור ${NO_VISIT_DAYS} יום`, counts.noVisit, f.warn === 'no-visit', () => set({ warn: f.warn === 'no-visit' ? '' : 'no-visit' }), true)}
-        {kpi('ללא סוכן מטפל', counts.noAgent, f.warn === 'no-agent', () => set({ warn: f.warn === 'no-agent' ? '' : 'no-agent' }), true)}
-        {kpi('דורשים תשומת לב', counts.attention, f.warn === 'any', () => set({ warn: f.warn === 'any' ? '' : 'any' }), true)}
+        {kpi(t('list.title'), counts.all, !filtered, () => setF(NO_FILTERS))}
+        {kpi(t('list.clients'), counts.client, f.status === 'client', () => set({ status: f.status === 'client' ? '' : 'client' }))}
+        {kpi(t('list.potential'), counts.potential, f.status === 'potential', () => set({ status: f.status === 'potential' ? '' : 'potential' }))}
+        {kpi(t('list.noVisitDays', { n: NO_VISIT_DAYS }), counts.noVisit, f.warn === 'no-visit', () => set({ warn: f.warn === 'no-visit' ? '' : 'no-visit' }), true)}
+        {kpi(t('list.noAssignedAgent'), counts.noAgent, f.warn === 'no-agent', () => set({ warn: f.warn === 'no-agent' ? '' : 'no-agent' }), true)}
+        {kpi(t('list.needsAttention'), counts.attention, f.warn === 'any', () => set({ warn: f.warn === 'any' ? '' : 'any' }), true)}
       </div>
 
       <Tabs value={tab} onChange={setTab}>
         <TabList>
-          <Tab id="list">רשימה</Tab>
-          <Tab id="map">מפה</Tab>
+          <Tab id="list">{t('list.tabList')}</Tab>
+          <Tab id="map">{t('list.tabMap')}</Tab>
         </TabList>
 
         <TabPanel id="list">
           <div className="space-y-3">
             <div className="card flex flex-wrap items-center gap-2 p-3">
               <label className="relative block w-full sm:w-60">
-                <Search size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input type="search" className="input !pr-9" placeholder="חיפוש בית חולים, עיר או ארגון" aria-label="חיפוש בית חולים, עיר או ארגון" value={f.q} onChange={(e) => set({ q: e.target.value })} />
+                <Search size={16} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input type="search" className="input !pe-9" placeholder={t('list.searchPlaceholder')} aria-label={t('list.searchPlaceholder')} value={f.q} onChange={(e) => set({ q: e.target.value })} />
               </label>
               <button type="button" className="btn-secondary shrink-0 sm:hidden" aria-expanded={panel} onClick={() => setPanel((v) => !v)}>
-                <SlidersHorizontal size={15} /> סינון
+                <SlidersHorizontal size={15} /> {t('list.filter')}
                 {activeSelects > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1 text-xs text-white">{activeSelects}</span>}
               </button>
-              <select className="input min-w-[9rem] flex-1 sm:!w-auto sm:flex-none" value={f.sort} aria-label="מיון" onChange={(e) => set({ sort: e.target.value })}>
-                {Object.entries(SORTS).map(([k, s]) => (
+              <select className="input min-w-[9rem] flex-1 sm:!w-auto sm:flex-none" value={f.sort} aria-label={t('list.sortAriaLabel')} onChange={(e) => set({ sort: e.target.value })}>
+                {Object.entries(SORT_OPTIONS).map(([k, s]) => (
                   <option key={k} value={k}>
-                    מיון: {s.label}
+                    {t('list.sortBy')}: {s.label}
                   </option>
                 ))}
               </select>
               {hasMine && (
                 <button type="button" aria-pressed={f.mine} onClick={() => set({ mine: !f.mine })} className={classNames('chip min-h-10 sm:min-h-0', f.mine ? 'border-brand-500 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
-                  <User size={13} /> בתי החולים שלי
+                  <User size={13} /> {t('list.myHospitals')}
                 </button>
               )}
               <div className={classNames('grid-cols-2 gap-2 sm:flex sm:w-full sm:flex-wrap', panel ? 'grid w-full' : 'hidden')}>
-              <select className="input !w-full sm:!w-auto" value={f.status} aria-label="סטטוס מסחרי" onChange={(e) => set({ status: e.target.value as Filters['status'] })}>
-                <option value="">כל הסטטוסים</option>
+              <select className="input !w-full sm:!w-auto" value={f.status} aria-label={t('list.commercialStatus')} onChange={(e) => set({ status: e.target.value as Filters['status'] })}>
+                <option value="">{t('list.allStatuses')}</option>
                 {STATUS_ORDER.map((s) => (
                   <option key={s} value={s}>
                     {STATUS_LABELS[s]}
                   </option>
                 ))}
               </select>
-              <select className="input !w-full sm:!w-auto" value={f.org} aria-label="ארגון" onChange={(e) => set({ org: e.target.value })}>
-                <option value="">כל הארגונים</option>
+              <select className="input !w-full sm:!w-auto" value={f.org} aria-label={t('list.organization')} onChange={(e) => set({ org: e.target.value })}>
+                <option value="">{t('list.allOrganizations')}</option>
                 {orgs.map((o) => (
                   <option key={o}>{o}</option>
                 ))}
               </select>
-              <select className="input !w-full sm:!w-auto" value={f.robot} aria-label="רובוט" onChange={(e) => set({ robot: e.target.value })}>
-                <option value="">כל הרובוטים</option>
+              <select className="input !w-full sm:!w-auto" value={f.robot} aria-label={t('list.robot')} onChange={(e) => set({ robot: e.target.value })}>
+                <option value="">{t('list.allRobots')}</option>
                 {robots.map((o) => (
                   <option key={o}>{o}</option>
                 ))}
               </select>
-              <select className="input !w-full sm:!w-auto" value={f.agent} aria-label="סוכן" onChange={(e) => set({ agent: e.target.value })}>
-                <option value="">כל הסוכנים</option>
+              <select className="input !w-full sm:!w-auto" value={f.agent} aria-label={t('list.agent')} onChange={(e) => set({ agent: e.target.value })}>
+                <option value="">{t('list.allAgents')}</option>
                 {agents.map(([id, name]) => (
                   <option key={id} value={id}>
                     {name}
@@ -323,39 +329,39 @@ export default function Hospitals() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-3 text-sm text-slate-500">
                 <span>
-                  {shown.length === 1 ? 'בית חולים אחד' : `${shown.length} בתי חולים`}
-                  {filtered ? ` מתוך ${rows.length}` : ''}
+                  {shown.length === 1 ? t('list.oneHospital') : t('list.nHospitals', { n: shown.length })}
+                  {filtered ? ` ${t('list.outOf', { n: rows.length })}` : ''}
                 </span>
                 {filtered && (
                   <button type="button" className="text-sm font-medium text-brand-600 underline" onClick={() => setF({ ...NO_FILTERS, sort: f.sort })}>
-                    נקה סינון
+                    {t('list.clearFilter')}
                   </button>
                 )}
               </p>
               <button type="button" className="btn-ghost !text-xs" onClick={exportCsv}>
-                <Download size={14} /> ייצוא לאקסל
+                <Download size={14} /> {t('list.exportToExcel')}
               </button>
             </div>
 
             {shown.length === 0 ? (
-              <EmptyState title="אין בתי חולים שמתאימים לסינון" hint="נסה לנקות את הסינון" />
+              <EmptyState title={t('list.noMatchingHospitals')} hint={t('list.clearFilterHint')} />
             ) : (
               <>
                 {/* desktop: a table */}
                 {wide ? (
-                <div tabIndex={0} role="region" aria-label="טבלת בתי החולים" className="card overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label={t('list.tableAriaLabel')} className="card overflow-x-auto">
                   <table className="w-full min-w-[860px] text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-right text-xs text-slate-500">
-                        <th className="p-2.5 font-medium">בית חולים</th>
-                        <th className="p-2.5 font-medium">סטטוס</th>
-                        <th className="p-2.5 font-medium">רובוטים</th>
-                        <th className="p-2.5 font-medium">סוכן</th>
-                        <th className="p-2.5 text-center font-medium">רופאים</th>
-                        <th className="p-2.5 font-medium">פגישה אחרונה</th>
-                        <th className="p-2.5 text-center font-medium">ניתוחים 30 י׳</th>
-                        <th className="p-2.5 text-center font-medium">קרובים</th>
-                        <th className="p-2.5 font-medium">פעולות</th>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-end text-xs text-slate-500">
+                        <th className="p-2.5 font-medium">{t('list.colHospital')}</th>
+                        <th className="p-2.5 font-medium">{t('list.colStatus')}</th>
+                        <th className="p-2.5 font-medium">{t('list.colRobots')}</th>
+                        <th className="p-2.5 font-medium">{t('list.colAgent')}</th>
+                        <th className="p-2.5 text-center font-medium">{t('list.colDoctors')}</th>
+                        <th className="p-2.5 font-medium">{t('list.colLastMeeting')}</th>
+                        <th className="p-2.5 text-center font-medium">{t('list.colSurgeries30')}</th>
+                        <th className="p-2.5 text-center font-medium">{t('list.colUpcoming')}</th>
+                        <th className="p-2.5 font-medium">{t('list.colActions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -378,9 +384,9 @@ export default function Hospitals() {
                             <StatusSelect row={r} />
                           </td>
                           <td className="p-2.5 text-xs text-slate-600">{r.robots.join(' · ') || '—'}</td>
-                          <td className="p-2.5 text-xs text-slate-600">{r.agents.map((a) => a.name).join(', ') || <span className="text-amber-700">לא הוגדר</span>}</td>
+                          <td className="p-2.5 text-xs text-slate-600">{r.agents.map((a) => a.name).join(', ') || <span className="text-amber-700">{t('list.notAssigned')}</span>}</td>
                           <td className="p-2.5 text-center">{r.doctors}</td>
-                          <td className="p-2.5 text-xs">{lastText(r)}</td>
+                          <td className="p-2.5 text-xs">{lastText(r, t)}</td>
                           <td className="p-2.5 text-center font-medium">{r.surgeries30}</td>
                           <td className="p-2.5 text-center">{r.upcoming30 || <span className="text-slate-400">—</span>}</td>
                           <td className="p-2.5">
@@ -409,21 +415,21 @@ export default function Hospitals() {
                       <Warnings warnings={r.warnings} />
                       <dl className="grid grid-cols-3 divide-x divide-x-reverse divide-slate-200 rounded-xl bg-slate-50 py-2 text-center text-xs">
                         <div className="px-1">
-                          <dd className="font-medium">{lastText(r)}</dd>
-                          <dt className="text-slate-500">פגישה אחרונה</dt>
+                          <dd className="font-medium">{lastText(r, t)}</dd>
+                          <dt className="text-slate-500">{t('list.colLastMeeting')}</dt>
                         </div>
                         <div className="px-1">
                           <dd className="text-sm font-semibold text-brand-800">{r.surgeries30}</dd>
-                          <dt className="text-slate-500">ניתוחים ב-30 יום</dt>
+                          <dt className="text-slate-500">{t('list.surgeries30Days')}</dt>
                         </div>
                         <div className="px-1">
                           <dd className="text-sm font-semibold text-brand-800">{r.upcoming30}</dd>
-                          <dt className="text-slate-500">קרובים</dt>
+                          <dt className="text-slate-500">{t('list.colUpcoming')}</dt>
                         </div>
                       </dl>
                       <p className="text-xs text-slate-600">
                         {r.robots.length > 0 && <span>{r.robots.join(' · ')} · </span>}
-                        {r.agents.length > 0 ? r.agents.map((a) => a.name).join(', ') : <span className="text-amber-700">אין סוכן מטפל</span>}
+                        {r.agents.length > 0 ? r.agents.map((a) => a.name).join(', ') : <span className="text-amber-700">{t('list.noAssignedAgent')}</span>}
                       </p>
                       {r.h.next_step && (
                         <p className="text-xs text-brand-700">
@@ -440,7 +446,7 @@ export default function Hospitals() {
             )}
             {counts.attention > 0 && (
               <p className="flex items-center gap-1.5 text-xs text-slate-400">
-                <AlertTriangle size={12} /> "דורש תשומת לב": ללא ביקור יותר מ-{NO_VISIT_DAYS} יום, ללא סוכן מטפל או איש קשר, או לקוח בלי ניתוחים ב-30 הימים האחרונים.
+                <AlertTriangle size={12} /> {t('list.attentionExplainer', { n: NO_VISIT_DAYS })}
               </p>
             )}
           </div>

@@ -29,7 +29,7 @@ export function Section({
       <h2 className="m-0">
         <button
           type="button"
-          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-right"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-end"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((o) => !o)}
@@ -56,8 +56,8 @@ export function ListSearch({ value, onChange, placeholder, label }: { value: str
   return (
     <label className="relative block">
       <span className="sr-only">{label}</span>
-      <Search size={18} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-      <input type="search" enterKeyHint="search" className="input !pr-10" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Search size={18} aria-hidden className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <input type="search" enterKeyHint="search" className="input !pe-10" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   )
 }

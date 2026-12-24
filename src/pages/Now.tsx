@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, Lightbulb, CalendarDays, CheckCircle2, CheckSquare, DatabaseBackup, FileUp, RefreshCw, ScanLine, Stethoscope, Sun, Swords, Target } from 'lucide-react'
@@ -17,18 +18,18 @@ type Tone = 'red' | 'amber' | 'blue'
 const LIMIT = 8
 const STEP = 50
 const ICONS: Record<NowIcon, LucideIcon> = { task: CheckSquare, meeting: CalendarDays, scan: ScanLine, doctor: Stethoscope, competitor: Swords, target: Target, upload: FileUp, procedure: Stethoscope, suggestion: Lightbulb, backup: DatabaseBackup }
-/** title, short name (for the jump strip), colour and icon of each group */
-const GROUPS: Record<NowGroupId, { title: string; short: string; tone: Tone; icon: LucideIcon }> = {
-  late: { title: 'באיחור — לטפל קודם', short: 'באיחור', tone: 'red', icon: AlertTriangle },
-  today: { title: 'היום', short: 'היום', tone: 'amber', icon: Sun },
-  soon: { title: 'השבוע הקרוב', short: 'השבוע', tone: 'blue', icon: CalendarDays },
-  contact: { title: 'רופאים לחזור אליהם', short: 'לחזור לרופאים', tone: 'blue', icon: Stethoscope },
-  backup: { title: 'גיבוי נתונים', short: 'גיבוי', tone: 'amber', icon: DatabaseBackup },
-  suggestions: { title: 'הצעות לשיפור המערכת', short: 'הצעות', tone: 'blue', icon: Lightbulb },
-  procedures: { title: 'בקשות להליכים חדשים', short: 'הליכים חדשים', tone: 'amber', icon: Stethoscope },
-  uploads: { title: 'קבצים גדולים — אישורי העלאה', short: 'קבצים גדולים', tone: 'amber', icon: FileUp },
-  pipeline: { title: 'רופאים פוטנציאליים שדורשים דחיפה', short: 'פוטנציאליים', tone: 'amber', icon: Target },
-  competitors: { title: 'הזדמנויות מול מתחרים', short: 'מתחרים', tone: 'amber', icon: Swords },
+/** titleKey, shortKey (for the jump strip), colour and icon of each group */
+const GROUPS: Record<NowGroupId, { titleKey: string; shortKey: string; tone: Tone; icon: LucideIcon }> = {
+  late: { titleKey: 'nowGroupLateTitle', shortKey: 'nowGroupLateShort', tone: 'red', icon: AlertTriangle },
+  today: { titleKey: 'today', shortKey: 'today', tone: 'amber', icon: Sun },
+  soon: { titleKey: 'nowGroupSoonTitle', shortKey: 'nowGroupSoonShort', tone: 'blue', icon: CalendarDays },
+  contact: { titleKey: 'doctorsToFollowUp', shortKey: 'nowGroupContactShort', tone: 'blue', icon: Stethoscope },
+  backup: { titleKey: 'nowGroupBackupTitle', shortKey: 'nowGroupBackupShort', tone: 'amber', icon: DatabaseBackup },
+  suggestions: { titleKey: 'nowGroupSuggestionsTitle', shortKey: 'nowGroupSuggestionsShort', tone: 'blue', icon: Lightbulb },
+  procedures: { titleKey: 'nowGroupProceduresTitle', shortKey: 'nowGroupProceduresShort', tone: 'amber', icon: Stethoscope },
+  uploads: { titleKey: 'nowGroupUploadsTitle', shortKey: 'nowGroupUploadsShort', tone: 'amber', icon: FileUp },
+  pipeline: { titleKey: 'nowGroupPipelineTitle', shortKey: 'nowGroupPipelineShort', tone: 'amber', icon: Target },
+  competitors: { titleKey: 'nowGroupCompetitorsTitle', shortKey: 'nowGroupCompetitorsShort', tone: 'amber', icon: Swords },
 }
 
 const TONE = {
@@ -39,6 +40,7 @@ const TONE = {
 
 /** everything that needs me, in one list ordered by urgency: late first, then today, then the coming days */
 export default function Now() {
+  const { t } = useTranslation('common')
   const { user, isAdmin, isDeveloper } = useAuth()
   const tasks = useTasks()
   const meetings = useMeetings()
@@ -92,17 +94,17 @@ export default function Now() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-brand-800 sm:text-3xl">
           <AlertTriangle className="shrink-0 text-accent" size={26} aria-hidden />
-          דחוף עכשיו
+          {t('nowPageTitle')}
         </h1>
         <p className="text-sm text-slate-600">
-          {loading || total === 0 ? 'מה שדורש אותך, בסדר דחיפות' : `${countWord(total, 'דבר אחד מחכה', 'דברים מחכים')} לך, לפי סדר דחיפות`}
+          {loading || total === 0 ? t('nowPageSubtitleIdle') : t('nowPageSubtitle', { items: countWord(total, t('nowOneThingWaiting'), t('nowThingsWaiting')) })}
         </p>
       </div>
       {failed.length > 0 && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          <p className="min-w-0 flex-1">לא הצלחנו לטעון חלק מהנתונים, לכן ייתכן שחסרים כאן דברים.</p>
+          <p className="min-w-0 flex-1">{t('nowLoadFailedHint')}</p>
           <button type="button" className="btn-secondary" onClick={() => failed.forEach((q) => void q.refetch())}>
-            <RefreshCw size={15} aria-hidden /> נסה שוב
+            <RefreshCw size={15} aria-hidden /> {t('tryAgain')}
           </button>
         </div>
       )}
@@ -112,17 +114,17 @@ export default function Now() {
         failed.length > 0 ? null : (
           <div className="card flex flex-col items-center gap-2 p-10 text-center">
             <CheckCircle2 size={40} aria-hidden className="text-emerald-500" />
-            <p className="text-lg font-semibold text-brand-800">הכול מטופל</p>
-            <p className="text-sm text-slate-600">אין עכשיו משהו שמחכה לך.</p>
+            <p className="text-lg font-semibold text-brand-800">{t('nowAllHandled')}</p>
+            <p className="text-sm text-slate-600">{t('nowNothingWaiting')}</p>
           </div>
         )
       ) : (
         <>
           {groups.length > 1 && (
-            <nav aria-label="קפיצה לקבוצה" className="flex flex-wrap gap-2">
+            <nav aria-label={t('nowJumpToGroup')} className="flex flex-wrap gap-2">
               {groups.map((g) => (
                 <a key={g.id} href={`#now-${g.id}`} className={classNames('chip !min-h-[40px] items-center', TONE[GROUPS[g.id].tone].chip)}>
-                  {GROUPS[g.id].short} <span className="font-semibold">{g.items.length}</span>
+                  {t(GROUPS[g.id].shortKey)} <span className="font-semibold">{g.items.length}</span>
                 </a>
               ))}
             </nav>
@@ -137,7 +139,7 @@ export default function Now() {
             return (
               <section key={g.id} id={`now-${g.id}`} aria-labelledby={`now-h-${g.id}`} className={classNames('scroll-mt-20 rounded-2xl border p-3 sm:p-4', tone.box)}>
                 <h2 id={`now-h-${g.id}`} className={classNames('mb-1 flex items-center gap-2 text-base font-semibold sm:text-lg', tone.head)}>
-                  <Icon size={17} aria-hidden className="shrink-0" /> {meta.title} <span className="font-normal opacity-90">({g.items.length})</span>
+                  <Icon size={17} aria-hidden className="shrink-0" /> {t(meta.titleKey)} <span className="font-normal opacity-90">({g.items.length})</span>
                 </h2>
                 <ul className="divide-y divide-white/70">
                   {shown.map((it) => {
@@ -175,7 +177,11 @@ export default function Now() {
                 </ul>
                 {g.items.length > LIMIT && (
                   <button type="button" className="btn-ghost mt-1 w-full text-sm" aria-expanded={shown.length > LIMIT} onClick={() => setShownCount((e) => ({ ...e, [g.id]: all ? LIMIT : Math.min(g.items.length, count + STEP) }))}>
-                    {all ? 'הצג פחות' : `הצג עוד ${Math.min(STEP, g.items.length - count)}${g.items.length - count > STEP ? ` · נשארו ${g.items.length - count}` : ''}`}
+                    {all
+                      ? t('nowShowLess')
+                      : g.items.length - count > STEP
+                        ? t('nowShowMoreWithRemaining', { n: Math.min(STEP, g.items.length - count), remaining: g.items.length - count })
+                        : t('nowShowMore', { n: Math.min(STEP, g.items.length - count) })}
                   </button>
                 )}
               </section>

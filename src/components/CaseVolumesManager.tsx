@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import {
   useAllCaseVolumes,
@@ -22,6 +23,7 @@ const emptyDraft = {
 }
 
 export function CaseVolumesManager() {
+  const { t } = useTranslation('scans')
   const volumes = useAllCaseVolumes()
   const doctors = useDoctors()
   const hospitals = useHospitals()
@@ -46,7 +48,7 @@ export function CaseVolumesManager() {
   async function add() {
     setError(null)
     if (!draft.doctor_id || !draft.hospital_id || !draft.procedure_id) {
-      setError('יש לבחור רופא, בית חולים והליך')
+      setError(t('caseVolumesManager.chooseAllFields'))
       return
     }
     try {
@@ -60,7 +62,7 @@ export function CaseVolumesManager() {
       })
       setDraft({ ...draft, procedure_id: '', company_id: '', count: 0 })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'שמירה נכשלה')
+      setError(err instanceof Error ? err.message : t('form.saveFailed'))
     }
   }
 
@@ -69,22 +71,22 @@ export function CaseVolumesManager() {
   return (
     <div className="card space-y-4 p-3 sm:p-5">
       <div>
-        <h2 className="font-semibold text-slate-800">הוספה ועריכה של כמויות מקרים</h2>
+        <h2 className="font-semibold text-slate-800">{t('caseVolumesManager.title')}</h2>
         <p className="text-sm text-slate-400">
-          כל רשומה משויכת לרופא ולבית חולים, כך שהסכומים בדוח מתאזנים אוטומטית.
+          {t('caseVolumesManager.subtitle')}
         </p>
       </div>
 
       {/* add row */}
       <div className="grid gap-2 rounded-xl border border-brand-200 bg-brand-50/40 p-3 grid-cols-2 lg:grid-cols-[1.3fr_1.3fr_1.3fr_1fr_.7fr_.7fr_auto]">
         <select
-          aria-label="רופא" className="input col-span-2 lg:col-span-1"
+          aria-label={t('caseVolumes.doctor')} className="input col-span-2 lg:col-span-1"
           value={draft.doctor_id}
           onChange={(e) =>
             setDraft({ ...draft, doctor_id: e.target.value, hospital_id: '' })
           }
         >
-          <option value="">רופא…</option>
+          <option value="">{t('caseVolumesManager.doctorEllipsis')}</option>
           {(doctors.data ?? []).map((d) => (
             <option key={d.id} value={d.id}>
               {d.title} {d.name}
@@ -92,11 +94,11 @@ export function CaseVolumesManager() {
           ))}
         </select>
         <select
-          aria-label="בית חולים" className="input col-span-2 lg:col-span-1"
+          aria-label={t('caseVolumes.hospital')} className="input col-span-2 lg:col-span-1"
           value={draft.hospital_id}
           onChange={(e) => setDraft({ ...draft, hospital_id: e.target.value })}
         >
-          <option value="">בית חולים…</option>
+          <option value="">{t('caseVolumesManager.hospitalEllipsis')}</option>
           {hospitalOptions.map((h) => (
             <option key={h.id} value={h.id}>
               {h.name}
@@ -104,11 +106,11 @@ export function CaseVolumesManager() {
           ))}
         </select>
         <select
-          aria-label="הליך" className="input col-span-2 lg:col-span-1"
+          aria-label={t('caseVolumes.procedure')} className="input col-span-2 lg:col-span-1"
           value={draft.procedure_id}
           onChange={(e) => setDraft({ ...draft, procedure_id: e.target.value })}
         >
-          <option value="">הליך…</option>
+          <option value="">{t('caseVolumesManager.procedureEllipsis')}</option>
           {(procedures.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -116,11 +118,11 @@ export function CaseVolumesManager() {
           ))}
         </select>
         <select
-          aria-label="חברה" className="input col-span-2 lg:col-span-1"
+          aria-label={t('caseVolumes.company')} className="input col-span-2 lg:col-span-1"
           value={draft.company_id}
           onChange={(e) => setDraft({ ...draft, company_id: e.target.value })}
         >
-          <option value="">חברה (אופ׳)</option>
+          <option value="">{t('caseVolumesManager.companyOptShort')}</option>
           {(companies.data ?? []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -128,7 +130,7 @@ export function CaseVolumesManager() {
           ))}
         </select>
         <select
-          aria-label="שנה" className="input"
+          aria-label={t('caseVolumes.year')} className="input"
           value={draft.year}
           onChange={(e) => setDraft({ ...draft, year: Number(e.target.value) })}
         >
@@ -141,8 +143,8 @@ export function CaseVolumesManager() {
         <input
           type="number"
           min={0}
-          aria-label="כמות" className="input text-center"
-          placeholder="כמות"
+          aria-label={t('caseVolumes.count')} className="input text-center"
+          placeholder={t('caseVolumes.count')}
           value={draft.count || ''}
           onChange={(e) =>
             setDraft({
@@ -153,7 +155,7 @@ export function CaseVolumesManager() {
         />
         <button className="btn-primary col-span-2 lg:col-span-1" onClick={add} disabled={upsert.isPending}>
           <Plus size={16} />
-          הוסף
+          {t('common.add')}
         </button>
       </div>
 
@@ -166,7 +168,7 @@ export function CaseVolumesManager() {
       {volumes.isLoading ? (
         <Spinner />
       ) : rows.length === 0 ? (
-        <EmptyState title="עדיין לא הוזנו כמויות" hint="הוסף רשומה ראשונה למעלה" />
+        <EmptyState title={t('caseVolumesManager.noCountsYet')} hint={t('caseVolumesManager.addFirstHint')} />
       ) : (
         <>
         <ul className="space-y-2 md:hidden">
@@ -187,7 +189,7 @@ export function CaseVolumesManager() {
                 </ConfirmButton>
               </div>
               <label className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                כמות
+                {t('caseVolumes.count')}
                 <input
                   type="number"
                   inputMode="numeric"
@@ -204,16 +206,16 @@ export function CaseVolumesManager() {
             </li>
           ))}
         </ul>
-        <div tabIndex={0} aria-label="טבלת כמויות" className="hidden overflow-x-auto md:block">
+        <div tabIndex={0} aria-label={t('caseVolumesManager.countsTableAria')} className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[680px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
-                <th className="p-2 text-right font-medium">רופא</th>
-                <th className="p-2 text-right font-medium">בית חולים</th>
-                <th className="p-2 text-right font-medium">הליך</th>
-                <th className="p-2 text-right font-medium">חברה</th>
-                <th className="p-2 text-center font-medium">שנה</th>
-                <th className="p-2 text-center font-medium">כמות</th>
+                <th className="p-2 text-end font-medium">{t('caseVolumes.doctor')}</th>
+                <th className="p-2 text-end font-medium">{t('caseVolumes.hospital')}</th>
+                <th className="p-2 text-end font-medium">{t('caseVolumes.procedure')}</th>
+                <th className="p-2 text-end font-medium">{t('caseVolumes.company')}</th>
+                <th className="p-2 text-center font-medium">{t('caseVolumes.year')}</th>
+                <th className="p-2 text-center font-medium">{t('caseVolumes.count')}</th>
                 <th className="p-2" />
               </tr>
             </thead>
@@ -231,7 +233,7 @@ export function CaseVolumesManager() {
                     <input
                       type="number"
                       min={0}
-                      aria-label={`כמות — ${r.doctor?.name ?? ''}`}
+                      aria-label={t('caseVolumesManager.countForAria', { name: r.doctor?.name ?? '' })}
                       className="input w-20 py-1 text-center"
                       defaultValue={r.count}
                       onBlur={(e) => {

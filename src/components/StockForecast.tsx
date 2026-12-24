@@ -1,12 +1,12 @@
 import { SettingsLink } from './SettingsLink'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { addDays, format } from 'date-fns'
 import { Copy, TrendingDown } from 'lucide-react'
 import { useConsumableItems, usePatientScans } from '../lib/api'
 import { useConsumableUsage } from '../lib/forecastApi'
 import { forecastStock, type UsageMap } from '../lib/consumables'
 import { copyText } from '../lib/scanExport'
-import { SCAN_PROCEDURE_LABELS } from '../lib/types'
 import { classNames, formatDate, todayISO } from '../lib/utils'
 
 type Count = { counted_on: string; lines: { item_id: string; qty: number }[] }
@@ -14,6 +14,7 @@ const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
 /** what will be missing in this hospital after the planned surgeries, from the last stock count */
 export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: string; lastCount: Count | undefined; minOf: (itemId: string, fallback: number) => number }) {
+  const { t } = useTranslation('scans')
   const items = useConsumableItems()
   const usage = useConsumableUsage()
   const scans = usePatientScans()
@@ -47,11 +48,11 @@ export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: st
     return (
       <section className="card p-4">
         <h2 className="mb-1 flex items-center gap-1.5 font-semibold text-slate-800">
-          <TrendingDown size={16} className="text-brand-500" /> תחזית מלאי
+          <TrendingDown size={16} className="text-brand-500" /> {t('forecast.title')}
         </h2>
         <p className="text-sm text-slate-400">
-          כדי לחשב תחזית צריך להגדיר כמה מכל מתכלה נצרך בניתוח (ברך / יוני / ירך).{' '}
-          <SettingsLink className="font-medium text-brand-600 underline">הגדרות ← מתכלים ← צריכה לניתוח</SettingsLink>
+          {t('forecast.needUsageSetupHint')}{' '}
+          <SettingsLink className="font-medium text-brand-600 underline">{t('forecast.settingsLink')}</SettingsLink>
         </p>
       </section>
     )
@@ -60,64 +61,64 @@ export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: st
   const needed = result.rows.filter((r) => r.order > 0)
   const typesText = (n: Record<'knee' | 'uni' | 'hip', number>) =>
     (['knee', 'uni', 'hip'] as const)
-      .filter((t) => n[t] > 0)
-      .map((t) => `${SCAN_PROCEDURE_LABELS[t]} ${n[t]}`)
+      .filter((pt) => n[pt] > 0)
+      .map((pt) => `${t(`procedureType.${pt}`)} ${n[pt]}`)
       .join(', ')
   const totalAhead = result.ahead.knee + result.ahead.uni + result.ahead.hip
 
   async function copy() {
-    const text = [`תחזית מתכלים — ${days} ימים קדימה`, ...needed.map((r) => `${r.item.catalog_number ? `${r.item.catalog_number} ` : ''}${r.item.name} — להזמין ${r.order}`)].join('\n')
-    setNotice((await copyText(text)) ? 'הרשימה הועתקה.' : 'ההעתקה נכשלה.')
+    const text = [t('forecast.forecastDaysAhead', { days }), ...needed.map((r) => t('forecast.orderLine', { catalog: r.item.catalog_number ? `${r.item.catalog_number} ` : '', name: r.item.name, order: r.order }))].join('\n')
+    setNotice((await copyText(text)) ? t('consumables.listCopied') : t('consumables.copyFailed'))
   }
 
   return (
     <section className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 font-semibold text-slate-800">
-          <TrendingDown size={16} className="text-brand-500" /> תחזית מלאי
+          <TrendingDown size={16} className="text-brand-500" /> {t('forecast.title')}
         </h2>
-        <select className="input !w-auto" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="אופק התחזית">
+        <select className="input !w-auto" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={t('forecast.horizonAria')}>
           {[14, 30, 60, 90].map((d) => (
             <option key={d} value={d}>
-              {d} ימים קדימה
+              {t('forecast.daysAhead', { days: d })}
             </option>
           ))}
         </select>
       </div>
       <p className="text-xs text-slate-500">
-        {lastCount ? `לפי הספירה האחרונה מ-${formatDate(lastCount.counted_on)}` : 'עוד לא בוצעה ספירה בבית החולים — מוצג רק מה שנדרש לניתוחים המתוכננים'}
-        {Object.values(result.since).some((n) => n > 0) && ` · מאז הספירה בוצעו ${typesText(result.since)}`}
+        {lastCount ? t('forecast.perLastCount', { date: formatDate(lastCount.counted_on) }) : t('forecast.noCountYet')}
+        {Object.values(result.since).some((n) => n > 0) && ` · ${t('forecast.usedSinceCount', { types: typesText(result.since) })}`}
         {' · '}
-        {totalAhead > 0 ? `מתוכננים ב-${days} הימים הקרובים: ${typesText(result.ahead)}` : `אין ניתוחים מתוכננים ב-${days} הימים הקרובים בסריקות`}
+        {totalAhead > 0 ? t('forecast.plannedAhead', { days, types: typesText(result.ahead) }) : t('forecast.noPlannedAhead', { days })}
       </p>
 
       {result.rows.length === 0 ? (
-        <p className="text-sm text-slate-400">לא הוגדרה צריכה לפריטים. הגדרה בהגדרות ← מתכלים.</p>
+        <p className="text-sm text-slate-400">{t('forecast.noUsageDefined')}</p>
       ) : (
         <>
           {needed.length === 0 ? (
-            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">המלאי מספיק לניתוחים המתוכננים.</p>
+            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{t('forecast.stockSufficient')}</p>
           ) : (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
-              {needed.length} פריטים ידרשו הזמנה · {needed.reduce((s, r) => s + r.order, 0)} יחידות
+              {t('forecast.itemsNeedOrder', { count: needed.length, units: needed.reduce((s, r) => s + r.order, 0) })}
             </p>
           )}
           {/* a phone: one card per item instead of a seven-column table that scrolls sideways */}
-          <ul className="space-y-2 sm:hidden" aria-label="תחזית מלאי לפי פריט">
+          <ul className="space-y-2 sm:hidden" aria-label={t('forecast.forecastByItemAria')}>
             {[...result.rows].sort((a, b) => b.order - a.order).map((r) => (
               <li key={r.item.id} className={classNames('rounded-xl border p-3', r.order > 0 ? 'border-red-200 bg-red-50/50' : 'border-slate-200 bg-white')}>
                 <div className="flex items-start justify-between gap-2">
-                  <div dir="ltr" className="min-w-0 text-left [overflow-wrap:anywhere]">
+                  <div dir="ltr" className="min-w-0 text-start [overflow-wrap:anywhere]">
                     <p className="font-medium text-slate-800">{r.item.name}</p>
                     {r.item.catalog_number && <p className="text-xs text-slate-500">{r.item.catalog_number}</p>}
                   </div>
-                  {r.order > 0 ? <span className="shrink-0 rounded-lg bg-red-100 px-2.5 py-1 text-sm font-bold text-red-700">להזמין {r.order}</span> : <span className="shrink-0 text-sm text-emerald-600">✓ מספיק</span>}
+                  {r.order > 0 ? <span className="shrink-0 rounded-lg bg-red-100 px-2.5 py-1 text-sm font-bold text-red-700">{t('forecast.orderN', { n: r.order })}</span> : <span className="shrink-0 text-sm text-emerald-600">{t('forecast.sufficientMark')}</span>}
                 </div>
                 <dl className="mt-2 grid grid-cols-5 gap-1 text-center">
-                  {([['נספר', r.counted ?? '—'], ['נצרך', num(r.usedSince)], ['מתוכנן', num(r.planned)], ['צפוי', r.projected === null ? '—' : num(r.projected)], ['מינימום', r.min]] as const).map(([k, v]) => (
+                  {([['counted', r.counted ?? '—'], ['used', num(r.usedSince)], ['planned', num(r.planned)], ['projected', r.projected === null ? '—' : num(r.projected)], ['minimum', r.min]] as const).map(([k, v]) => (
                     <div key={k} className="rounded-lg bg-white/70 py-1">
-                      <dt className="text-[11px] text-slate-500">{k}</dt>
-                      <dd dir="ltr" className={classNames('text-sm font-medium', k === 'צפוי' && r.projected !== null && r.projected < 0 ? 'text-red-600' : 'text-slate-800')}>{v}</dd>
+                      <dt className="text-[11px] text-slate-500">{t(`forecast.col.${k}`)}</dt>
+                      <dd dir="ltr" className={classNames('text-sm font-medium', k === 'projected' && r.projected !== null && r.projected < 0 ? 'text-red-600' : 'text-slate-800')}>{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -127,20 +128,20 @@ export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: st
           <div tabIndex={0} className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-right text-xs text-slate-500">
-                  <th className="py-1.5 font-medium">פריט</th>
-                  <th className="py-1.5 text-center font-medium">נספר</th>
-                  <th className="py-1.5 text-center font-medium">נצרך מאז</th>
-                  <th className="py-1.5 text-center font-medium">מתוכנן</th>
-                  <th className="py-1.5 text-center font-medium">צפוי</th>
-                  <th className="py-1.5 text-center font-medium">מינימום</th>
-                  <th className="py-1.5 text-center font-medium">להזמין</th>
+                <tr className="border-b border-slate-200 text-end text-xs text-slate-500">
+                  <th className="py-1.5 font-medium">{t('forecast.col.item')}</th>
+                  <th className="py-1.5 text-center font-medium">{t('forecast.col.counted')}</th>
+                  <th className="py-1.5 text-center font-medium">{t('forecast.col.usedSince')}</th>
+                  <th className="py-1.5 text-center font-medium">{t('forecast.col.planned')}</th>
+                  <th className="py-1.5 text-center font-medium">{t('forecast.col.projected')}</th>
+                  <th className="py-1.5 text-center font-medium">{t('forecast.col.minimum')}</th>
+                  <th className="py-1.5 text-center font-medium">{t('forecast.col.toOrder')}</th>
                 </tr>
               </thead>
               <tbody>
                 {result.rows.map((r) => (
                   <tr key={r.item.id} className="border-b border-slate-100">
-                    <td dir="ltr" className="py-1.5 text-left text-slate-800 [overflow-wrap:anywhere]">
+                    <td dir="ltr" className="py-1.5 text-start text-slate-800 [overflow-wrap:anywhere]">
                       {r.item.name}
                       {r.item.catalog_number && <span className="block text-xs text-slate-400">{r.item.catalog_number}</span>}
                     </td>
@@ -161,12 +162,12 @@ export function StockForecast({ hospitalId, lastCount, minOf }: { hospitalId: st
           </div>
           <div className="flex items-center gap-3">
             <button className="btn-secondary" onClick={copy} disabled={needed.length === 0}>
-              <Copy size={15} /> העתק רשימת הזמנה
+              <Copy size={15} /> {t('forecast.copyOrderList')}
             </button>
             {notice && <span className="text-xs text-slate-500">{notice}</span>}
           </div>
           <p className="text-xs text-slate-400">
-            התחזית מניחה שכל הניתוחים בסריקות (שלא בוטלו) מתקיימים ושהצריכה היא כפי שהוגדרה. "להזמין" = כמה צריך כדי לחזור למינימום אחרי הניתוחים המתוכננים.
+            {t('forecast.disclaimer')}
           </p>
         </>
       )}

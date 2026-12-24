@@ -1,7 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
 import { reportClientError } from '../lib/errorLog'
+import i18n from '../i18n'
 
 type Props = { children: ReactNode; version: string }
 type State = { error: Error | null }
@@ -11,6 +13,7 @@ const isChunkError = (e: Error) => /dynamically imported module|importing a modu
 
 function HomeButton({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate()
+  const { t } = useTranslation('common')
   return (
     <button
       className="btn-secondary"
@@ -19,7 +22,7 @@ function HomeButton({ onDone }: { onDone: () => void }) {
         navigate('/')
       }}
     >
-      לדף הבית
+      {t('goHome')}
     </button>
   )
 }
@@ -43,25 +46,21 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div role="alert" className="mx-auto mt-10 max-w-md space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
         <AlertTriangle size={32} aria-hidden className="mx-auto text-amber-600" />
-        <h2 className="text-lg font-semibold text-brand-800">{stale ? 'המסך לא נטען' : 'משהו השתבש במסך הזה'}</h2>
-        <p className="text-sm text-slate-600">
-          {stale
-            ? 'ייתכן שיצאה גרסה חדשה של האפליקציה או שהחיבור לרשת נפל. רענון יטען אותה מחדש. מה שכבר נשמר לא אבד.'
-            : 'הבעיה נרשמה אצלנו. אפשר לנסות שוב, לחזור לדף הבית או לרענן את האפליקציה. מה שכבר נשמר לא אבד.'}
-        </p>
+        <h2 className="text-lg font-semibold text-brand-800">{stale ? i18n.t('common:screenFailedToLoad') : i18n.t('common:somethingWentWrong')}</h2>
+        <p className="text-sm text-slate-600">{stale ? i18n.t('common:screenFailedToLoadHint') : i18n.t('common:somethingWentWrongHint')}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {stale ? (
             <button className="btn-primary" onClick={() => window.location.reload()}>
-              רענון
+              {i18n.t('common:refresh')}
             </button>
           ) : (
             <>
               <button className="btn-primary" onClick={() => this.setState({ error: null })}>
-                נסה שוב
+                {i18n.t('common:tryAgain')}
               </button>
               <HomeButton onDone={() => this.setState({ error: null })} />
               <button className="btn-secondary" onClick={() => window.location.reload()}>
-                רענון
+                {i18n.t('common:refresh')}
               </button>
             </>
           )}

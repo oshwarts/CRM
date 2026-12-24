@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
   Building2,
@@ -69,13 +70,6 @@ function loadRange(): { range: SurgeryRange; until: string } {
   return { range: '7', until: '' }
 }
 
-const RESCAN_LABEL: Record<RescanKind, string> = {
-  today: 'היום',
-  soon: '',
-  overdue: 'באיחור',
-  nodate: 'ללא תאריך',
-}
-
 /** one number of the top strip: tinted by what it means, links to the section below (a column of number + label on the phone) */
 function Kpi({ href, icon, value, label, tone, onGo }: { href: string; icon: React.ReactNode; value: number | null; label: string; tone: 'blue' | 'red' | 'amber' | 'green'; onGo?: () => void }) {
   const has = (value ?? 0) > 0
@@ -124,6 +118,7 @@ function Kpi({ href, icon, value, label, tone, onGo }: { href: string; icon: Rea
 
 /** a titled section of the home page: icon in a tinted square, title, optional link */
 function SectionTitle({ icon, title, to, linkLabel }: { icon: React.ReactNode; title: string; to?: string; linkLabel?: string }) {
+  const { t } = useTranslation('common')
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
       <h2 className="flex min-w-0 items-center gap-2.5 text-base font-semibold text-brand-800 sm:text-lg">
@@ -132,7 +127,7 @@ function SectionTitle({ icon, title, to, linkLabel }: { icon: React.ReactNode; t
       </h2>
       {to && (
         <Link to={to} className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap text-sm font-medium text-brand-600 hover:underline">
-          {linkLabel ?? 'הכול'} ←
+          {linkLabel ?? t('homeAll')} ←
         </Link>
       )}
     </div>
@@ -222,10 +217,11 @@ function SubHead({ tone = 'slate', id, children }: { tone?: 'slate' | 'red' | 's
 
 /** the list of a fold shows only the first few: say how many more there are and where to see them */
 function More({ shown, total }: { shown: number; total: number }) {
+  const { t } = useTranslation('common')
   if (total <= shown) return null
   return (
     <Link to="/scans" className="mt-1 flex min-h-[40px] items-center text-sm font-medium text-brand-600 hover:underline">
-      ועוד {total - shown} — לכל הסריקות ←
+      {t('homeMoreScans', { count: total - shown })} ←
     </Link>
   )
 }
@@ -273,6 +269,7 @@ function HomeSection({
   className?: string
   children: React.ReactNode
 }) {
+  const { t } = useTranslation('common')
   const shown = phone || open
   return (
     <section id={id} className={classNames('card scroll-mt-20 p-4 sm:p-5', className)}>
@@ -296,7 +293,7 @@ function HomeSection({
         <div id={`${id}-body`} className={phone ? '' : 'mt-3'}>
           {!phone && to && (
             <Link to={to} className="mb-2 inline-flex min-h-[40px] items-center text-sm font-medium text-brand-600 hover:underline">
-              {linkLabel ?? 'הכול'} ←
+              {linkLabel ?? t('homeAll')} ←
             </Link>
           )}
           {children}
@@ -307,6 +304,13 @@ function HomeSection({
 }
 
 export default function Home() {
+  const { t, i18n } = useTranslation('common')
+  const RESCAN_LABEL: Record<RescanKind, string> = {
+    today: t('homeToday'),
+    soon: '',
+    overdue: t('homeOverdueShort'),
+    nodate: t('homeNoDate'),
+  }
   const { user, profile, isAdmin } = useAuth()
   const pendingSignups = usePendingSignups().data ?? []
   const doctors = useDoctors()
@@ -409,7 +413,7 @@ export default function Home() {
         className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-1 py-2 hover:bg-slate-50"
       >
         <div className="min-w-0 flex-1 basis-40">
-          <p dir="auto" className="line-clamp-2 break-words text-sm font-medium text-slate-700">{m.subject || 'פגישה'}</p>
+          <p dir="auto" className="line-clamp-2 break-words text-sm font-medium text-slate-700">{m.subject || t('homeMeeting')}</p>
           <p dir="auto" className="line-clamp-2 break-words text-xs text-slate-600">
             {[
               m.meeting_doctors
@@ -432,7 +436,7 @@ export default function Home() {
   // the hero must not claim "nothing today" while the data has not arrived (loading) or could not be read (error)
   const heroLoading = !meetings.data || !tasks.data
   const toFollow = favFollow.filter((f) => f.status === 'none' || f.status === 'overdue').length
-  const dateLabel = useMemo(() => new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${today}T12:00:00`)), [today])
+  const dateLabel = useMemo(() => new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-US' : 'he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${today}T12:00:00`)), [today, i18n.language])
   const heroSecondary = 'btn flex-col !gap-1 !rounded-2xl border border-white/40 bg-white/10 !px-1 !py-2 text-xs text-white hover:bg-white/20 sm:flex-row sm:!gap-2 sm:!rounded-full sm:!px-5 sm:text-sm'
 
   const show = (t: HomeTab) => (tab === t ? '' : 'max-sm:hidden')
@@ -458,12 +462,12 @@ export default function Home() {
   const moreLink = (n: number, max: number, to: string, label: string) =>
     n > max ? (
       <Link to={to} className="mt-1 flex min-h-[40px] items-center text-sm font-medium text-brand-600 hover:underline">
-        ועוד {n - max} — {label} ←
+        {t('homeMoreGeneric', { count: n - max, label })} ←
       </Link>
     ) : null
 
   const favRow = ({ d, info, nextDate, isFollowup, status }: (typeof favFollow)[number]) => {
-    const chip = status === 'none' ? 'לא תואמה פגישה הבאה' : `${isFollowup ? 'מעקב' : 'פגישה'}: ${formatDate(nextDate)}${status === 'overdue' ? ' · באיחור' : ''}`
+    const chip = status === 'none' ? t('homeNoNextMeeting') : `${isFollowup ? t('homeFollowUp') : t('homeMeeting')}: ${formatDate(nextDate)}${status === 'overdue' ? ` · ${t('homeOverdueShort')}` : ''}`
     const chipClass = {
       overdue: 'border-red-200 bg-red-50 text-red-600',
       none: 'border-amber-200 bg-amber-50 text-amber-700',
@@ -477,14 +481,14 @@ export default function Home() {
             {d.title} {d.name}
           </p>
           <p className="truncate text-xs text-slate-600">
-            {info?.last ? `פגישה אחרונה ${formatDate(info.last)} (${agoLabel(-(daysUntil(info.last) ?? 0))})` : 'עדיין לא התקיימו פגישות'}
+            {info?.last ? t('homeLastMeetingOn', { date: formatDate(info.last), ago: agoLabel(-(daysUntil(info.last) ?? 0)) }) : t('homeNoMeetingsYet')}
           </p>
         </Link>
         <span className="flex flex-wrap items-center gap-2">
           <span className={classNames('chip', chipClass)}>{chip}</span>
           {(status === 'none' || status === 'overdue') && (
-            <button className="btn-secondary !px-3 !py-1 text-xs" onClick={() => setScheduleFor(d.id)} aria-label={`קבע פגישה עם ${d.title} ${d.name}`}>
-              קבע פגישה
+            <button className="btn-secondary !px-3 !py-1 text-xs" onClick={() => setScheduleFor(d.id)} aria-label={t('homeScheduleMeetingWith', { name: `${d.title} ${d.name}` })}>
+              {t('homeScheduleMeeting')}
             </button>
           )}
         </span>
@@ -497,13 +501,13 @@ export default function Home() {
       <li key={m.id}>
         <Link to={`/meetings/${m.id}`} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-1 py-2 hover:bg-slate-50">
           <div className="min-w-0 flex-1 basis-40">
-            <p dir="auto" className="line-clamp-2 break-words text-sm font-medium text-slate-700">{m.subject || 'פגישה'}</p>
+            <p dir="auto" className="line-clamp-2 break-words text-sm font-medium text-slate-700">{m.subject || t('homeMeeting')}</p>
             <p dir="auto" className="line-clamp-2 break-words text-xs text-slate-600">
               {m.meeting_doctors.map((d) => d.doctor && `${d.doctor.title} ${d.doctor.name}`).filter(Boolean).join(', ') || '—'}
             </p>
           </div>
           <span className={classNames('chip shrink-0', overdue ? 'border-red-200 bg-red-50 text-red-600' : 'border-amber-200 bg-amber-50 text-amber-700')}>
-            {overdue ? 'באיחור · ' : ''}
+            {overdue ? `${t('homeOverdueShort')} · ` : ''}
             {formatDate(m.next_followup_date)}
           </span>
         </Link>
@@ -518,15 +522,15 @@ export default function Home() {
           <div className="relative space-y-3 sm:space-y-4">
             <div>
               <p className="text-sm font-medium text-white/80">{dateLabel}</p>
-              <h1 dir="auto" className="no-accent break-words text-2xl font-semibold !text-white sm:text-3xl">שלום{profile?.full_name ? `, ${profile.full_name}` : ''}</h1>
+              <h1 dir="auto" className="no-accent break-words text-2xl font-semibold !text-white sm:text-3xl">{profile?.full_name ? t('homeGreetingWithName', { name: profile.full_name }) : t('homeGreeting')}</h1>
               <p className="mt-1 text-sm text-white/85">
                 {heroLoading
                   ? ' '
                   : meetingsToday === 0 && overdueTasks === 0
-                    ? 'אין היום פגישות ואין משימות באיחור'
+                    ? t('homeNothingToday')
                     : [
-                        meetingsToday > 0 ? `${countWord(meetingsToday, 'פגישה אחת', 'פגישות')} היום` : '',
-                        overdueTasks > 0 ? `${countWord(overdueTasks, 'משימה אחת', 'משימות')} באיחור` : '',
+                        meetingsToday > 0 ? t('homeMeetingsTodayCount', { text: countWord(meetingsToday, t('homeOneMeeting'), t('homeMeetingsPlural')) }) : '',
+                        overdueTasks > 0 ? t('homeOverdueTasksCount', { text: countWord(overdueTasks, t('homeOneTask'), t('homeTasksPlural')) }) : '',
                       ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -534,28 +538,28 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap">
               <button className="btn col-span-3 bg-[#ffffff] !text-[#00326d] hover:bg-[#f1f5f9]" onClick={() => setNewMeeting(true)}>
-                <Plus size={16} aria-hidden /> פגישה חדשה
+                <Plus size={16} aria-hidden /> {t('homeNewMeeting')}
               </button>
               <button className="btn col-span-3 border border-white/40 bg-white/10 text-white hover:bg-white/20" onClick={() => setNewTask(true)}>
-                <CheckSquare size={16} aria-hidden /> משימה חדשה
+                <CheckSquare size={16} aria-hidden /> {t('homeNewTask')}
               </button>
               <button className={classNames(heroSecondary, 'col-span-2')} onClick={() => setAddSurgery(true)}>
-                <Scissors size={16} aria-hidden /> ניתוח חדש
+                <Scissors size={16} aria-hidden /> {t('homeNewSurgery')}
               </button>
               <button className={classNames(heroSecondary, 'col-span-2')} onClick={() => setAddScan(true)}>
-                <ScanLine size={16} aria-hidden /> סריקה חדשה
+                <ScanLine size={16} aria-hidden /> {t('homeNewScan')}
               </button>
               <button className={classNames(heroSecondary, 'col-span-2')} onClick={() => setImportReferral(true)}>
-                <FileInput size={16} aria-hidden /> ייבוא הפנייה
+                <FileInput size={16} aria-hidden /> {t('homeImportReferral')}
               </button>
             </div>
           </div>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
-          <Kpi href="#home-today" onGo={() => go('today', 'home-today')} icon={<CalendarDays size={20} />} value={heroLoading ? null : meetingsToday} label="פגישות היום" tone="blue" />
-          <Kpi href="/tasks" icon={<AlertTriangle size={20} />} value={heroLoading ? null : overdueTasks} label="משימות באיחור" tone="red" />
-          <Kpi href="#home-scans" onGo={() => go('scans', 'home-scans')} icon={<ScanLine size={20} />} value={scans.data ? scanAlerts.upcoming.length : null} label="CT בשבוע הקרוב" tone="amber" />
-          <Kpi href={favFollow.length > 0 ? '#home-meetings' : '#home-favorites'} onGo={() => (favFollow.length > 0 ? go('follow', 'home-meetings') : go('doctors', 'home-favorites'))} icon={<Stethoscope size={20} />} value={favorites.data && doctors.data && meetings.data ? toFollow : null} label="רופאים לחזרה" tone="amber" />
+          <Kpi href="#home-today" onGo={() => go('today', 'home-today')} icon={<CalendarDays size={20} />} value={heroLoading ? null : meetingsToday} label={t('homeMeetingsToday')} tone="blue" />
+          <Kpi href="/tasks" icon={<AlertTriangle size={20} />} value={heroLoading ? null : overdueTasks} label={t('homeOverdueTasks')} tone="red" />
+          <Kpi href="#home-scans" onGo={() => go('scans', 'home-scans')} icon={<ScanLine size={20} />} value={scans.data ? scanAlerts.upcoming.length : null} label={t('homeCtThisWeek')} tone="amber" />
+          <Kpi href={favFollow.length > 0 ? '#home-meetings' : '#home-favorites'} onGo={() => (favFollow.length > 0 ? go('follow', 'home-meetings') : go('doctors', 'home-favorites'))} icon={<Stethoscope size={20} />} value={favorites.data && doctors.data && meetings.data ? toFollow : null} label={t('homeDoctorsToFollowUp')} tone="amber" />
         </div>
       </div>
 
@@ -566,23 +570,23 @@ export default function Home() {
           </span>
           <span className="min-w-0 text-sm">
             <span className="block font-semibold">
-              {pendingSignups.length === 1 ? 'משתמש אחד ממתין לאישור' : `${pendingSignups.length} משתמשים ממתינים לאישור`}
+              {pendingSignups.length === 1 ? t('homeOnePendingUser') : t('homePendingUsers', { count: pendingSignups.length })}
             </span>
             <span className="block truncate text-xs text-amber-800">
-              {pendingSignups.map((u) => u.full_name || u.email).join(' · ')} — לחץ לאישור
+              {pendingSignups.map((u) => u.full_name || u.email).join(' · ')} — {t('homeClickToApprove')}
             </span>
           </span>
         </Link>
       )}
 
       {/* a phone: four tabs instead of one long page */}
-      <div role="tablist" aria-label="חלקי דף הבית" className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 sm:hidden">
+      <div role="tablist" aria-label={t('homeTabsLabel')} className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 sm:hidden">
         {(
           [
-            ['today', 'היום', 0],
-            ['follow', 'מעקב', meetingsNeed],
-            ['scans', 'סריקות', scansNeed],
-            ['doctors', 'רופאים', stuckDoctors.length],
+            ['today', t('homeToday'), 0],
+            ['follow', t('homeFollowUp'), meetingsNeed],
+            ['scans', t('homeScans'), scansNeed],
+            ['doctors', t('homeDoctors'), stuckDoctors.length],
           ] as const
         ).map(([k, label, n]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={classNames('min-h-[44px] rounded-lg px-1 text-sm font-medium', tab === k ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600')}>
@@ -601,11 +605,11 @@ export default function Home() {
         <HomeSection
           id="home-scans"
           icon={<ScanLine size={18} />}
-          title="סריקות MAKO"
-          summary={scans.data ? (scansNeed > 0 ? `${scansNeed} דורשים טיפול · ${scanAlerts.upcoming.length} CT בשבוע הקרוב` : `${homeScans.length} מטופלים · אין מה לטפל`) : 'טוען…'}
+          title={t('homeMakoScans')}
+          summary={scans.data ? (scansNeed > 0 ? t('homeScansNeedAttention', { count: scansNeed, upcoming: scanAlerts.upcoming.length }) : t('homeScansAllGood', { count: homeScans.length })) : t('homeLoadingEllipsis')}
           alert={scansNeed > 0}
           to="/scans"
-          linkLabel="לכל הסריקות"
+          linkLabel={t('homeAllScans')}
           open={openIds.includes('home-scans')}
           onToggle={() => toggleOpen('home-scans')}
           phone={phone}
@@ -615,9 +619,9 @@ export default function Home() {
           className="input mb-3 sm:!w-auto"
           value={hospitalFilter}
           onChange={(e) => changeScanHospital(e.target.value)}
-          aria-label="סינון סריקות לפי בית חולים"
+          aria-label={t('homeFilterScansByHospital')}
         >
-          <option value="">כל בתי החולים</option>
+          <option value="">{t('homeAllHospitals')}</option>
           {scanHospitals.map(([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -631,14 +635,14 @@ export default function Home() {
         ) : (
           <>
             <div className="grid gap-2 lg:grid-cols-3">
-              <StatRow value={homeScans.length} label="סה״כ מטופלים" tone="slate" />
-              <StatRow value={scanAlerts.upcoming.length} label="CT בשבוע הקרוב" tone="amber" />
-              <StatRow value={scanAlerts.overdue.length} label="CT עבר — טרם נסרק" tone="red" />
+              <StatRow value={homeScans.length} label={t('homeTotalPatients')} tone="slate" />
+              <StatRow value={scanAlerts.upcoming.length} label={t('homeCtThisWeek')} tone="amber" />
+              <StatRow value={scanAlerts.overdue.length} label={t('homeCtPastNotScanned')} tone="red" />
             </div>
 
             <div className="mb-2 mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
               <label htmlFor="home-surgery-range" className="text-sm font-medium text-slate-700">
-                ניתוחים עד
+                {t('homeSurgeriesUntil')}
               </label>
               <select
                 id="home-surgery-range"
@@ -651,10 +655,10 @@ export default function Home() {
                   })
                 }
               >
-                <option value="7">שבוע</option>
-                <option value="14">שבועיים</option>
-                <option value="30">חודש</option>
-                <option value="date">תאריך מסוים…</option>
+                <option value="7">{t('homeOneWeek')}</option>
+                <option value="14">{t('homeTwoWeeks')}</option>
+                <option value="30">{t('homeOneMonth')}</option>
+                <option value="date">{t('homeSpecificDate')}</option>
               </select>
               {surgeryRange.range === 'date' && (
                 <input
@@ -663,29 +667,29 @@ export default function Home() {
                   min={today}
                   value={surgeryRange.until}
                   onChange={(e) => changeRange({ range: 'date', until: e.target.value })}
-                  aria-label="תאריך סיום לניתוחים"
+                  aria-label={t('homeSurgeryEndDate')}
                 />
               )}
-              <span className="text-xs text-slate-600">עד <bdi>{formatDate(surgeryUntil)}</bdi></span>
+              <span className="text-xs text-slate-600">{t('homeUntil')} <bdi>{formatDate(surgeryUntil)}</bdi></span>
             </div>
             <div className="grid gap-2 lg:grid-cols-2">
-              <StatRow value={scanAlerts.noCtSoon.length} label="ניתוח עד התאריך — אין תאריך CT מתואם" tone="fuchsia" />
-              <StatRow value={scanAlerts.noDiskSoon.length} label="ניתוח עד התאריך — הדיסק לא הועלה" tone="orange" />
+              <StatRow value={scanAlerts.noCtSoon.length} label={t('homeNoCtDateMatched')} tone="fuchsia" />
+              <StatRow value={scanAlerts.noDiskSoon.length} label={t('homeDiskNotUploaded')} tone="orange" />
             </div>
           </>
         )}
         {scanAlerts.rescans.length > 0 && (
-          <Fold title="סריקה חוזרת — לוודא שהסוכן מגיע" count={scanAlerts.rescans.length} tone="rose" defaultOpen>
+          <Fold title={t('homeRescanFoldTitle')} count={scanAlerts.rescans.length} tone="rose" defaultOpen>
             <ul className="divide-y divide-rose-100">
               {scanAlerts.rescans.map(({ s, kind }) => (
                 <PatientRow
                   key={s.id}
                   name={s.patient_name}
-                  sub={[s.hospital?.name, s.rescan_reason].filter(Boolean).join(' · ')}
+                  sub={[s.hospital?.name, s.rescan_reason].filter(Boolean).join(' \u00b7 ')}
                   tint={kind === 'today' || kind === 'overdue'}
                 >
                   <span className="chip border-rose-200 bg-white text-rose-700">
-                    {[s.rescan_date ? formatDate(s.rescan_date) : '', RESCAN_LABEL[kind]].filter(Boolean).join(' · ')}
+                    {[s.rescan_date ? formatDate(s.rescan_date) : '', RESCAN_LABEL[kind]].filter(Boolean).join(' \u00b7 ')}
                   </span>
                 </PatientRow>
               ))}
@@ -693,10 +697,10 @@ export default function Home() {
           </Fold>
         )}
         {scanAlerts.weekOpen.length > 0 && (
-          <Fold title="CT בשבוע הקרוב — חסר טיפול" count={scanAlerts.weekOpen.length} tone="sky" defaultOpen>
+          <Fold title={t('homeWeekOpenFoldTitle')} count={scanAlerts.weekOpen.length} tone="sky" defaultOpen>
             <ul className="divide-y divide-sky-100">
               {scanAlerts.weekOpen.slice(0, 8).map(({ s, missing }) => (
-                <PatientRow key={s.id} name={s.patient_name} sub={`${s.hospital?.name ?? ''} · CT ${formatDate(s.ct_date)}`}>
+                <PatientRow key={s.id} name={s.patient_name} sub={`${s.hospital?.name ?? ''} \u00b7 CT ${formatDate(s.ct_date)}`}>
                   {missing.map((m) => (
                     <span key={m} className="chip border-sky-200 bg-white text-sky-700">{m}</span>
                   ))}
@@ -707,7 +711,7 @@ export default function Home() {
           </Fold>
         )}
         {scanAlerts.upcoming.length > 0 && (
-          <Fold title="מטופלים עם CT בשבוע הקרוב" count={scanAlerts.upcoming.length} tone="amber">
+          <Fold title={t('homeUpcomingCtFoldTitle')} count={scanAlerts.upcoming.length} tone="amber">
             <ul className="divide-y divide-amber-100">
               {scanAlerts.upcoming.slice(0, 5).map((s) => (
                 <PatientRow key={s.id} name={s.patient_name} sub={s.hospital?.name}>
@@ -719,11 +723,11 @@ export default function Home() {
           </Fold>
         )}
         {scanAlerts.noCtSoon.length > 0 && (
-          <Fold title="ניתוחים בלי תאריך CT" count={scanAlerts.noCtSoon.length} tone="fuchsia">
+          <Fold title={t('homeNoCtDateFoldTitle')} count={scanAlerts.noCtSoon.length} tone="fuchsia">
             <ul className="divide-y divide-fuchsia-100">
               {scanAlerts.noCtSoon.slice(0, 10).map((s) => (
                 <PatientRow key={s.id} name={s.patient_name} sub={s.hospital?.name}>
-                  <span className="chip border-fuchsia-200 bg-white text-fuchsia-700">ניתוח {formatDate(s.surgery_date)} · אין CT</span>
+                  <span className="chip border-fuchsia-200 bg-white text-fuchsia-700">{t('homeSurgeryNoCt', { date: formatDate(s.surgery_date) })}</span>
                 </PatientRow>
               ))}
             </ul>
@@ -731,11 +735,11 @@ export default function Home() {
           </Fold>
         )}
         {scanAlerts.noDiskSoon.length > 0 && (
-          <Fold title="ניתוחים שהדיסק שלהם לא הועלה" count={scanAlerts.noDiskSoon.length} tone="orange">
+          <Fold title={t('homeDiskNotUploadedFoldTitle')} count={scanAlerts.noDiskSoon.length} tone="orange">
             <ul className="divide-y divide-orange-100">
               {scanAlerts.noDiskSoon.slice(0, 10).map((s) => (
                 <PatientRow key={s.id} name={s.patient_name} sub={s.hospital?.name}>
-                  <span className="chip border-orange-200 bg-white text-orange-700">ניתוח {formatDate(s.surgery_date)} · דיסק לא הועלה</span>
+                  <span className="chip border-orange-200 bg-white text-orange-700">{t('homeSurgeryNoDisk', { date: formatDate(s.surgery_date) })}</span>
                 </PatientRow>
               ))}
             </ul>
@@ -750,11 +754,11 @@ export default function Home() {
         <HomeSection
           id="home-meetings"
           icon={<Clock size={18} />}
-          title="מעקב פגישות"
-          summary={meetingsNeed > 0 ? `${meetingsNeed} דורשים טיפול` : reminders.soon.length > 0 ? `${reminders.soon.length} פגישות בשבוע הקרוב` : 'הכל מעודכן'}
+          title={t('homeMeetingsFollowUp')}
+          summary={meetingsNeed > 0 ? t('homeNeedAttentionCount', { count: meetingsNeed }) : reminders.soon.length > 0 ? t('homeMeetingsThisWeekCount', { count: reminders.soon.length }) : t('homeAllUpToDate')}
           alert={meetingsNeed > 0}
           to="/meetings"
-          linkLabel="כל הפגישות"
+          linkLabel={t('homeAllMeetings')}
           open={openIds.includes('home-meetings')}
           onToggle={() => toggleOpen('home-meetings')}
           phone={phone}
@@ -768,35 +772,35 @@ export default function Home() {
             <>
               {reminders.missed.length > 0 && (
                 <>
-                  <SubHead tone="red">עבר מועד הפגישה ({reminders.missed.length}) — עדכן סיכום וסטטוס או קבע מועד חדש</SubHead>
-                  <ul className="divide-y divide-red-100">{capped(reminders.missed, 5).map((m) => reminderRow(m, `${formatDate(m.meeting_date)} · עבר`, 'border-red-200 bg-red-50 text-red-600'))}</ul>
-                  {moreLink(reminders.missed.length, 5, '/meetings', 'כל הפגישות')}
+                  <SubHead tone="red">{t('homeMissedMeetingsFoldTitle', { count: reminders.missed.length })}</SubHead>
+                  <ul className="divide-y divide-red-100">{capped(reminders.missed, 5).map((m) => reminderRow(m, `${formatDate(m.meeting_date)} \u00b7 ${t('homePast')}`, 'border-red-200 bg-red-50 text-red-600'))}</ul>
+                  {moreLink(reminders.missed.length, 5, '/meetings', t('homeAllMeetings'))}
                 </>
               )}
               {favNeed.length > 0 && (
                 <>
-                  <SubHead id="home-fav-follow">רופאים מועדפים שצריך לתאם ({favNeed.length})</SubHead>
+                  <SubHead id="home-fav-follow">{t('homeFavDoctorsToScheduleFoldTitle', { count: favNeed.length })}</SubHead>
                   <ul className="divide-y divide-slate-100">{capped(favNeed, 5).map(favRow)}</ul>
-                  {moreLink(favNeed.length, 5, '/doctors', 'כל הרופאים')}
+                  {moreLink(favNeed.length, 5, '/doctors', t('homeAllDoctors'))}
                 </>
               )}
               {followOverdue.length > 0 && (
                 <>
-                  <SubHead>תאריכי מעקב שעברו ({followOverdue.length})</SubHead>
+                  <SubHead>{t('homeOverdueFollowUpDatesFoldTitle', { count: followOverdue.length })}</SubHead>
                   <ul className="divide-y divide-slate-100">{capped(followOverdue, 5).map(followRow)}</ul>
-                  {moreLink(followOverdue.length, 5, '/meetings', 'כל הפגישות')}
+                  {moreLink(followOverdue.length, 5, '/meetings', t('homeAllMeetings'))}
                 </>
               )}
-              {meetingsNeed === 0 && <p className="text-sm text-slate-600">אין פגישות שממתינות לטיפול.</p>}
+              {meetingsNeed === 0 && <p className="text-sm text-slate-600">{t('homeNoMeetingsPending')}</p>}
               {reminders.soon.length > 0 && (
-                <Fold title="פגישות בשבוע הקרוב" count={reminders.soon.length} tone="sky">
+                <Fold title={t('homeMeetingsThisWeekFoldTitle')} count={reminders.soon.length} tone="sky">
                   <ul className="divide-y divide-slate-100">
-                    {reminders.soon.map((m) => reminderRow(m, `${inDaysLabel(daysUntil(m.meeting_date) ?? 0)} · ${formatDate(m.meeting_date)}`, 'border-sky-200 bg-sky-50 text-sky-700'))}
+                    {reminders.soon.map((m) => reminderRow(m, `${inDaysLabel(daysUntil(m.meeting_date) ?? 0)} \u00b7 ${formatDate(m.meeting_date)}`, 'border-sky-200 bg-sky-50 text-sky-700'))}
                   </ul>
                 </Fold>
               )}
               {favLater.length + followLater.length > 0 && (
-                <Fold title="בהמשך: מעקבים ופגישות עתידיות" count={favLater.length + followLater.length} tone="amber">
+                <Fold title={t('homeLaterFoldTitle')} count={favLater.length + followLater.length} tone="amber">
                   <ul className="divide-y divide-slate-100">
                     {favLater.map(favRow)}
                     {followLater.map(followRow)}
@@ -836,11 +840,11 @@ export default function Home() {
           <HomeSection
             id="home-potential"
             icon={<Target size={18} />}
-            title="רופאים פוטנציאליים שדורשים תשומת לב"
-            summary={`${stuckDoctors.length} תקועים מתוך ${potentialDoctors.length} במעקב`}
+            title={t('homePotentialDoctorsFoldTitle')}
+            summary={t('homeStuckDoctorsSummary', { stuck: stuckDoctors.length, total: potentialDoctors.length })}
             alert
             to="/doctors?status=potential"
-            linkLabel={`כל ${potentialDoctors.length} הפוטנציאליים`}
+            linkLabel={t('homeAllPotentialDoctors', { count: potentialDoctors.length })}
             open={openIds.includes('home-potential')}
             onToggle={() => toggleOpen('home-potential')}
             phone={phone}
@@ -863,7 +867,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            {moreLink(stuckDoctors.length, 5, '/doctors?status=potential', 'כל הפוטנציאליים')}
+            {moreLink(stuckDoctors.length, 5, '/doctors?status=potential', t('homeAllPotentialDoctorsShort'))}
           </HomeSection>
         )}
 
@@ -871,11 +875,11 @@ export default function Home() {
       <HomeSection
         id="home-favorites"
         icon={<Stethoscope size={18} />}
-        title="הרופאים המועדפים שלי"
-        summary={`${favDoctors.length} רופאים${favNeed.length > 0 ? ` · ${favNeed.length} לתיאום פגישה` : ''}`}
+        title={t('homeMyFavoriteDoctors')}
+        summary={t('homeFavDoctorsCount', { count: favDoctors.length }) + (favNeed.length > 0 ? ` \u00b7 ${t('homeToScheduleCount', { count: favNeed.length })}` : '')}
         alert={favNeed.length > 0}
         to="/doctors"
-        linkLabel="כל הרופאים"
+        linkLabel={t('homeAllDoctors')}
         open={openIds.includes('home-favorites')}
         onToggle={() => toggleOpen('home-favorites')}
         phone={phone}
@@ -887,8 +891,8 @@ export default function Home() {
           <ErrorState error={doctors.error ?? favorites.error} />
         ) : favDoctors.length === 0 ? (
           <EmptyState
-            title="עדיין לא סימנת רופאים מועדפים"
-            hint="בחר רופאים ב״ניהול רשימת המועדפים״ שמתחת"
+            title={t('homeNoFavoritesYetTitle')}
+            hint={t('homeNoFavoritesYetHint')}
             action={
               allDoctors.length > 0 ? (
                 <button
@@ -898,7 +902,7 @@ export default function Home() {
                     pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                   }}
                 >
-                  בחר רופאים מועדפים
+                  {t('homeChooseFavoriteDoctors')}
                 </button>
               ) : undefined
             }
@@ -930,7 +934,7 @@ export default function Home() {
                       )}
                       {(d.phone || d.email) && (
                         <p className="truncate text-xs text-slate-600" dir="ltr">
-                          {[d.phone, d.email].filter(Boolean).join(' · ')}
+                          {[d.phone, d.email].filter(Boolean).join(' \u00b7 ')}
                         </p>
                       )}
                     </div>
@@ -938,12 +942,12 @@ export default function Home() {
 
                   <div className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
                     <p className={info?.last ? 'text-slate-600' : 'text-slate-500'}>
-                      <Clock size={13} aria-hidden className="ml-1 inline" />
+                      <Clock size={13} aria-hidden className="ms-1 inline" />
                       {info?.last
-                        ? `פגישה אחרונה: ${formatDate(info.last)} (${agoLabel(-(daysUntil(info.last) ?? 0))})`
+                        ? t('homeLastMeetingColon', { date: formatDate(info.last), ago: agoLabel(-(daysUntil(info.last) ?? 0)) })
                         : nextDate
-                          ? 'עדיין לא התקיימו פגישות'
-                          : 'אין פגישות מתועדות'}
+                          ? t('homeNoMeetingsYet')
+                          : t('homeNoMeetingsRecorded')}
                     </p>
                     <p
                       className={classNames(
@@ -955,10 +959,10 @@ export default function Home() {
                           : 'text-amber-700',
                       )}
                     >
-                      <CalendarDays size={13} aria-hidden className="ml-1 inline" />
+                      <CalendarDays size={13} aria-hidden className="ms-1 inline" />
                       {nextDate
-                        ? `${nextIsFollowup ? 'מעקב הבא' : 'פגישה הבאה'}: ${formatDate(nextDate)}${isOverdue(nextDate) ? ' (באיחור)' : ''}`
-                        : 'לא נקבעה פגישה הבאה'}
+                        ? `${nextIsFollowup ? t('homeNextFollowUp') : t('homeNextMeeting')}: ${formatDate(nextDate)}${isOverdue(nextDate) ? ` (${t('homeOverdueShort')})` : ''}`
+                        : t('homeNoNextMeetingScheduled')}
                     </p>
                   </div>
 
@@ -970,7 +974,7 @@ export default function Home() {
                           key={h.hospital_id}
                           className="chip border-slate-200 bg-white text-slate-600"
                         >
-                          {h.hospital?.name ?? '—'}
+                          {h.hospital?.name ?? '\u2014'}
                         </span>
                       ))}
                       {d.doctor_hospitals.length > 3 && (
@@ -987,7 +991,7 @@ export default function Home() {
         )}
         {favDoctors.length > 6 && (
           <button type="button" className="btn-ghost mt-2 w-full text-sm" aria-expanded={showAllFav} onClick={() => setShowAllFav((v) => !v)}>
-            {showAllFav ? 'הצג פחות' : `הצג את כל ${favDoctors.length}`}
+            {showAllFav ? t('homeShowLess') : t('homeShowAllCount', { count: favDoctors.length })}
           </button>
         )}
       </HomeSection>
@@ -1000,14 +1004,14 @@ export default function Home() {
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-red-50 text-red-500">
               <Heart size={18} aria-hidden />
             </span>
-            ניהול רשימת המועדפים
+            {t('homeManageFavoritesList')}
           </span>
           <ChevronDown size={18} aria-hidden className="shrink-0 text-slate-500 transition group-open:rotate-180" />
         </summary>
         <div className="mt-3">
           <select
             className="input sm:max-w-xs"
-            aria-label="הוסף רופא לרשימה"
+            aria-label={t('homeAddDoctorToList')}
             value={toAdd}
             disabled={toggleFav.isPending}
             onChange={(e) => {
@@ -1016,7 +1020,7 @@ export default function Home() {
               if (id && !favSet.has(id)) setFavorite(id, false)
             }}
           >
-            <option value="">בחר רופא להוספה למועדפים…</option>
+            <option value="">{t('homeChooseDoctorToAdd')}</option>
             {allDoctors
               .filter((d) => !favSet.has(d.id))
               .map((d) => (
@@ -1038,7 +1042,7 @@ export default function Home() {
                 <button
                   onClick={() => setFavorite(d.id, true)}
                   disabled={toggleFav.isPending}
-                  aria-label={`הסר את ${d.name} מהמועדפים`}
+                  aria-label={t('homeRemoveFromFavorites', { name: d.name })}
                   className="grid min-h-[40px] min-w-[40px] place-items-center"
                 >
                   <X size={13} aria-hidden />

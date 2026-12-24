@@ -17,7 +17,7 @@ function Content() {
 
       <section className="space-y-1.5">
         <h2 className="text-base font-semibold text-brand-800">ההתאמות שבוצעו</h2>
-        <ul className="list-disc space-y-1 pr-5">
+        <ul className="list-disc space-y-1 pe-5">
           <li>תמיכה בניווט ובהפעלה מלאה באמצעות מקלדת, כולל קיצור "דלג לתוכן" בראש כל עמוד.</li>
           <li>ניגודיות צבעים עומדת בדרישת המינימום (4.5:1 לטקסט רגיל) לאחר בדיקה ותיקון שבוצעו באוקטובר 2026.</li>
           <li>תוויות מקושרות לכל שדה טופס, כולל הודעות שגיאה המוקראות על-ידי טכנולוגיה מסייעת.</li>

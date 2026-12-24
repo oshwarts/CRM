@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useContacts } from '../lib/api'
 import { Field, Modal } from './ui'
 
@@ -11,7 +12,7 @@ export function ContactPickerModal({
   initial,
   hint,
   extra,
-  confirmLabel = 'החל',
+  confirmLabel,
   onConfirm,
   onClose,
 }: {
@@ -25,6 +26,7 @@ export function ContactPickerModal({
   onConfirm: (c: ContactChoice, overwrite: boolean) => Promise<void> | void
   onClose: () => void
 }) {
+  const { t } = useTranslation('doctors')
   const contacts = useContacts()
   const [contactId, setContactId] = useState(initial?.contactId ?? '')
   const [text, setText] = useState(initial?.text ?? '')
@@ -41,7 +43,7 @@ export function ContactPickerModal({
       await onConfirm({ contactId: contactId || null, text: contactId ? '' : text.trim() }, overwrite)
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'הפעולה נכשלה')
+      setError(e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : t('actionFailed'))
       setBusy(false)
     }
   }
@@ -50,33 +52,33 @@ export function ContactPickerModal({
     <Modal open onClose={onClose} title={title} size="md">
       <div className="space-y-3">
         {hint && <p className="text-sm text-slate-500">{hint}</p>}
-        <Field label="איש קשר מבית החולים">
+        <Field label={t('hospitalContact')}>
           <select className="input" value={contactId} onChange={(e) => setContactId(e.target.value)}>
-            <option value="">— בלי איש קשר —</option>
+            <option value="">{t('noContact')}</option>
             {list.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
                 {c.role ? ` · ${c.role}` : ''}
                 {c.phone ? ` · ${c.phone}` : ''}
-                {c.office_phone ? ` · משרד ${c.office_phone}` : ''}
+                {c.office_phone ? ` · ${t('officePhone')} ${c.office_phone}` : ''}
               </option>
             ))}
           </select>
         </Field>
         {!contactId && (
-          <Field label="או גורם חיצוני (טקסט חופשי)">
-            <input className="input" dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="למשל: חברת חשמל חיצונית" />
+          <Field label={t('externalPartyFreeText')}>
+            <input className="input" dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('externalPartyPlaceholder')} />
           </Field>
         )}
-        {list.length === 0 && <p className="text-xs text-amber-600">אין אנשי קשר לבית החולים של הפרויקט. אפשר להוסיף במפה ← בית החולים ← "הוסף איש קשר".</p>}
+        {list.length === 0 && <p className="text-xs text-amber-600">{t('noHospitalContacts')}</p>}
         {extra?.({ overwrite, setOverwrite })}
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <button className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button className="btn-primary" onClick={submit} disabled={busy}>
-            {busy ? 'שומר…' : confirmLabel}
+            {busy ? t('saving') : (confirmLabel ?? t('apply'))}
           </button>
         </div>
       </div>

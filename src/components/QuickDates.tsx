@@ -1,4 +1,5 @@
 import { addDays, format } from 'date-fns'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '../lib/utils'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
@@ -12,13 +13,14 @@ function next(weekday: number): Date {
 
 /** one-tap dates under a date field: today, tomorrow, next Sunday, in a week, in two weeks */
 export function QuickDates({ value, onPick, clearable = true }: { value: string | null; onPick: (iso: string | null) => void; clearable?: boolean }) {
+  const { t } = useTranslation('tasks')
   const today = new Date()
   const options: { label: string; date: string }[] = [
-    { label: 'היום', date: iso(today) },
-    { label: 'מחר', date: iso(addDays(today, 1)) },
-    { label: 'ראשון הבא', date: iso(next(0)) },
-    { label: 'בעוד שבוע', date: iso(addDays(today, 7)) },
-    { label: 'בעוד שבועיים', date: iso(addDays(today, 14)) },
+    { label: t('today'), date: iso(today) },
+    { label: t('tomorrow'), date: iso(addDays(today, 1)) },
+    { label: t('nextSunday'), date: iso(next(0)) },
+    { label: t('inAWeek'), date: iso(addDays(today, 7)) },
+    { label: t('inTwoWeeks'), date: iso(addDays(today, 14)) },
   ]
   return (
     <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -35,7 +37,7 @@ export function QuickDates({ value, onPick, clearable = true }: { value: string 
       ))}
       {clearable && value && (
         <button type="button" onClick={() => onPick(null)} className="rounded-full px-2.5 py-0.5 text-xs text-slate-500 hover:bg-slate-100 max-sm:!min-h-[40px]">
-          נקה
+          {t('clear')}
         </button>
       )}
     </div>

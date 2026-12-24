@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react'
 import { useAddPoints, useRecordAnswer } from '../lib/learnApi'
 import { POINTS } from '../lib/learnGame'
@@ -7,30 +8,32 @@ import type { LearnCard, LearnProgress, LearnSequence } from '../lib/types'
 import { LearnImage } from './LearnMedia'
 import { classNames } from '../lib/utils'
 
-const text = 'whitespace-pre-wrap text-left'
+const text = 'whitespace-pre-wrap text-start'
 
 function Intro({ title, body, onStart, disabled, hint }: { title: string; body: string; onStart: () => void; disabled?: boolean; hint?: string }) {
+  const { t } = useTranslation('learn')
   return (
     <div className="card space-y-3 p-5">
       <p className="font-semibold text-slate-800">{title}</p>
       <p className="text-sm text-slate-600">{body}</p>
       {hint && <p className="text-sm text-amber-600">{hint}</p>}
       <button className="btn-primary" onClick={onStart} disabled={disabled}>
-        התחל
+        {t('start')}
       </button>
     </div>
   )
 }
 
 function Result({ score, total, onAgain }: { score: number; total: number; onAgain: () => void }) {
+  const { t } = useTranslation('learn')
   return (
     <div className="card space-y-2 p-5 text-center">
       <p className="text-3xl font-bold text-slate-800">
         {score}/{total}
       </p>
-      <p className="text-sm text-slate-500">{total ? Math.round((score / total) * 100) : 0}% נכון</p>
+      <p className="text-sm text-slate-500">{t('percentCorrect', { pct: total ? Math.round((score / total) * 100) : 0 })}</p>
       <button className="btn-primary" onClick={onAgain}>
-        <RotateCcw size={15} /> עוד סבב
+        <RotateCcw size={15} /> {t('anotherRound')}
       </button>
     </div>
   )
@@ -39,6 +42,7 @@ function Result({ score, total, onAgain }: { score: number; total: number; onAga
 
 /** one question at a time with a numbered strip: skip, go back, and at the end return to the unanswered ones */
 function RoundShell({ total, status, render, onFinish }: { total: number; status: (k: number) => 'none' | 'right' | 'wrong'; render: (i: number) => ReactNode; onFinish: () => void }) {
+  const { t } = useTranslation('learn')
   const [i, setI] = useState(0)
   const [reviewing, setReviewing] = useState(false)
   const states = Array.from({ length: total }, (_, k) => status(k))
@@ -51,7 +55,7 @@ function RoundShell({ total, status, render, onFinish }: { total: number; status
         <button
           key={k}
           type="button"
-          aria-label={`שאלה ${k + 1}`}
+          aria-label={t('questionNumber', { n: k + 1 })}
           onClick={() => {
             setI(k)
             setReviewing(false)
@@ -75,23 +79,23 @@ function RoundShell({ total, status, render, onFinish }: { total: number; status
         <div className="card space-y-3 p-5 text-center">
           {unanswered.length > 0 ? (
             <>
-              <p className="text-lg font-semibold text-amber-700">נשארו {unanswered.length} שאלות שלא נענו</p>
-              <p className="text-sm text-slate-500">שאלה: {unanswered.map((k) => k + 1).join(', ')}</p>
+              <p className="text-lg font-semibold text-amber-700">{t('unansweredRemaining', { count: unanswered.length })}</p>
+              <p className="text-sm text-slate-500">{t('questionsLabel', { list: unanswered.map((k) => k + 1).join(', ') })}</p>
               <div className="flex flex-wrap justify-center gap-2">
                 <button className="btn-primary" onClick={() => { setI(unanswered[0]); setReviewing(false) }}>
-                  חזור לשאלות שלא נענו
+                  {t('backToUnanswered')}
                 </button>
                 <button className="btn-secondary" onClick={onFinish}>
-                  סיים בכל זאת
+                  {t('finishAnyway')}
                 </button>
               </div>
-              <p className="text-xs text-slate-400">שאלה שלא נענתה נספרת כטעות בציון.</p>
+              <p className="text-xs text-slate-400">{t('unansweredCountsAsWrong')}</p>
             </>
           ) : (
             <>
-              <p className="text-lg font-semibold text-emerald-700">ענית על כל השאלות</p>
+              <p className="text-lg font-semibold text-emerald-700">{t('allQuestionsAnswered')}</p>
               <button className="btn-primary" onClick={onFinish}>
-                סיום וצפייה בציון
+                {t('finishAndSeeScore')}
               </button>
             </>
           )}
@@ -106,18 +110,18 @@ function RoundShell({ total, status, render, onFinish }: { total: number; status
     <div className="space-y-3">
       <div className="flex items-center justify-between text-xs text-slate-500">
         <span>
-          שאלה {i + 1} מתוך {total} · נענו {total - unanswered.length}
+          {t('questionXofY', { i: i + 1, total, answered: total - unanswered.length })}
         </span>
-        <span>ניקוד: {score}</span>
+        <span>{t('scoreLabel', { score })}</span>
       </div>
       {strip}
       {render(i)}
       <div className="flex gap-2">
         <button className="btn-secondary !py-2.5" disabled={i === 0} onClick={() => setI(i - 1)}>
-          <ChevronRight size={16} /> הקודמת
+          <ChevronRight size={16} /> {t('previous')}
         </button>
         <button className={(answered ? 'btn-primary' : 'btn-secondary') + ' flex-1 !py-2.5'} onClick={() => (last ? setReviewing(true) : setI(i + 1))}>
-          {last ? (unanswered.length > 0 ? 'לסיכום ולשאלות שנשארו' : 'סיום וצפייה בציון') : answered ? 'הבאה' : 'דלג'}
+          {last ? (unanswered.length > 0 ? t('toSummaryAndRemaining') : t('finishAndSeeScore')) : answered ? t('next') : t('skip')}
           {!last && <ChevronLeft size={16} />}
         </button>
       </div>
@@ -128,18 +132,19 @@ function RoundShell({ total, status, render, onFinish }: { total: number; status
 /* ---------------------------------------------------------------- true / false */
 
 export function TrueFalseStudy({ cards, progress }: { cards: LearnCard[]; progress: LearnProgress[] }) {
+  const { t } = useTranslation('learn')
   const record = useRecordAnswer()
   const byCard = useMemo(() => new Map(progress.map((p) => [p.card_id, p])), [progress])
   const [items, setItems] = useState<TFItem[] | null>(null)
   const [picks, setPicks] = useState<(boolean | null)[]>([])
   const [finished, setFinished] = useState(false)
 
-  if (cards.length < 2) return <p className="text-sm text-slate-400">צריך לפחות שתי שאלות בנושא.</p>
+  if (cards.length < 2) return <p className="text-sm text-slate-400">{t('needAtLeastTwoQuestions')}</p>
   if (!items)
     return (
       <Intro
-        title="נכון או לא נכון"
-        body="מוצגת שאלה עם תשובה אפשרית. החלט אם התשובה נכונה. אפשר לדלג, לחזור אחורה, ובסוף לחזור לשאלות שלא נענו."
+        title={t('trueFalseTitle')}
+        body={t('trueFalseBody')}
         onStart={() => {
           const it = buildTrueFalse(cards, Math.min(15, cards.length))
           setItems(it)
@@ -174,15 +179,15 @@ export function TrueFalseStudy({ cards, progress }: { cards: LearnCard[]; progre
             {!answered ? (
               <div className="grid grid-cols-2 gap-2">
                 <button className="btn-secondary !border-red-200 !py-3 !text-red-600" onClick={() => choose(false)}>
-                  <X size={16} /> לא נכון
+                  <X size={16} /> {t('false')}
                 </button>
                 <button className="btn-primary !bg-[#17805a] !py-3 hover:!bg-[#126a4a]" onClick={() => choose(true)}>
-                  <Check size={16} /> נכון
+                  <Check size={16} /> {t('true')}
                 </button>
               </div>
             ) : (
               <div className="space-y-2">
-                <p className={classNames('text-center font-semibold', picked === it.truth ? 'text-emerald-600' : 'text-red-600')}>{picked === it.truth ? 'נכון!' : 'לא נכון'}</p>
+                <p className={classNames('text-center font-semibold', picked === it.truth ? 'text-emerald-600' : 'text-red-600')}>{picked === it.truth ? t('correctExclaim') : t('false')}</p>
                 {!it.truth && (
                   <p dir="ltr" className={classNames(text, 'rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800')}>
                     {it.card.answer}
@@ -205,6 +210,7 @@ export function TrueFalseStudy({ cards, progress }: { cards: LearnCard[]; progre
 /* ---------------------------------------------------------------- fill in the blank */
 
 export function ClozeStudy({ cards, progress }: { cards: LearnCard[]; progress: LearnProgress[] }) {
+  const { t } = useTranslation('learn')
   const record = useRecordAnswer()
   const byCard = useMemo(() => new Map(progress.map((p) => [p.card_id, p])), [progress])
   const [items, setItems] = useState<ClozeItem[] | null>(null)
@@ -215,9 +221,9 @@ export function ClozeStudy({ cards, progress }: { cards: LearnCard[]; progress: 
   if (!items)
     return (
       <Intro
-        title="השלמת מילה חסרה"
-        body="מוצגת שאלה והתשובה שלה עם חור: מספר, מונח או מילה חשובה חסרים. בחר מה מתאים. אפשר לדלג, לחזור אחורה, ובסוף לחזור לשאלות שלא נענו."
-        hint={possible < 3 ? 'אין מספיק תשובות עם מספרים או מונחים כדי ליצור תרגיל. הוסף שאלות עם תשובות מלאות.' : `אפשר ליצור ${possible} תרגילים מהשאלות בנושא.`}
+        title={t('clozeTitle')}
+        body={t('clozeBody')}
+        hint={possible < 3 ? t('clozeNotEnough') : t('clozePossibleCount', { count: possible })}
         disabled={possible < 3}
         onStart={() => {
           const it = buildCloze(cards, 12)
@@ -283,6 +289,7 @@ export function ClozeStudy({ cards, progress }: { cards: LearnCard[]; progress: 
 /* ---------------------------------------------------------------- matching */
 
 export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: LearnProgress[] }) {
+  const { t } = useTranslation('learn')
   const record = useRecordAnswer()
   const points = useAddPoints()
   const byCard = useMemo(() => new Map(progress.map((p) => [p.card_id, p])), [progress])
@@ -302,8 +309,8 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
     setSlipped(new Set())
   }
 
-  if (cards.length < 3) return <p className="text-sm text-slate-400">צריך לפחות שלוש שאלות בנושא.</p>
-  if (!round) return <Intro title="התאמה" body="לחץ על שאלה ואז על התשובה שמתאימה לה. כל סבב כולל כמה זוגות. אפשר להתאים בכל סדר." onStart={start} />
+  if (cards.length < 3) return <p className="text-sm text-slate-400">{t('needAtLeastThreeQuestions')}</p>
+  if (!round) return <Intro title={t('matchTitle')} body={t('matchBody')} onStart={start} />
 
   const finished = done.size === round.length
   const pickRight = (c: LearnCard) => {
@@ -327,9 +334,9 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
     <div className="space-y-3">
       <div className="flex items-center justify-between text-xs text-slate-500">
         <span>
-          הותאמו {done.size} מתוך {round.length}
+          {t('matchedXofY', { done: done.size, total: round.length })}
         </span>
-        <span>טעויות: {slipped.size}</span>
+        <span>{t('mistakesLabel', { count: slipped.size })}</span>
       </div>
       <div className="grid grid-cols-2 gap-2" dir="ltr">
         <div className="space-y-2">
@@ -339,7 +346,7 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
               type="button"
               disabled={done.has(c.id)}
               onClick={() => setLeft(c.id)}
-              className={classNames('min-h-[44px] w-full rounded-xl border p-2.5 text-left text-sm leading-snug transition', done.has(c.id) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : left === c.id ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white hover:border-brand-300')}
+              className={classNames('min-h-[44px] w-full rounded-xl border p-2.5 text-start text-sm leading-snug transition', done.has(c.id) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : left === c.id ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white hover:border-brand-300')}
             >
               {c.question}
             </button>
@@ -353,7 +360,7 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
               disabled={done.has(c.id) || !left}
               onClick={() => pickRight(c)}
               className={classNames(
-                'min-h-[44px] w-full rounded-xl border p-2.5 text-left text-sm leading-snug transition',
+                'min-h-[44px] w-full rounded-xl border p-2.5 text-start text-sm leading-snug transition',
                 done.has(c.id) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : flash === c.id ? 'border-red-400 bg-red-50' : left ? 'border-slate-200 bg-white hover:border-brand-300' : 'border-slate-100 bg-slate-50 text-slate-500',
               )}
             >
@@ -364,9 +371,9 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
       </div>
       {finished && (
         <div className="card space-y-2 p-4 text-center">
-          <p className="font-semibold text-emerald-700">כל הזוגות הותאמו!</p>
+          <p className="font-semibold text-emerald-700">{t('allPairsMatched')}</p>
           <button className="btn-primary" onClick={start}>
-            <RotateCcw size={15} /> סבב חדש
+            <RotateCcw size={15} /> {t('newRound')}
           </button>
         </div>
       )}
@@ -377,20 +384,21 @@ export function MatchStudy({ cards, progress }: { cards: LearnCard[]; progress: 
 /* ---------------------------------------------------------------- the right order */
 
 export function SequenceStudy({ sequences }: { sequences: LearnSequence[] }) {
+  const { t } = useTranslation('learn')
   const points = useAddPoints()
   const [current, setCurrent] = useState<{ seq: LearnSequence; order: string[] } | null>(null)
   const [checked, setChecked] = useState(false)
 
-  if (sequences.length === 0) return <p className="text-sm text-slate-400">אין עדיין תרגילי סדר בנושא הזה.</p>
+  if (sequences.length === 0) return <p className="text-sm text-slate-400">{t('noSequencesYet')}</p>
   if (!current)
     return (
       <div className="space-y-2">
-        <p className="text-sm text-slate-500">סדר את השלבים בסדר הנכון: בחר תרגיל, הזז שלבים למעלה ולמטה ולחץ "בדוק".</p>
+        <p className="text-sm text-slate-500">{t('orderInstructions')}</p>
         <ul className="space-y-2">
           {sequences.map((s) => (
             <li key={s.id}>
               <button
-                className="card flex w-full items-center justify-between p-3 text-right transition hover:border-brand-300"
+                className="card flex w-full items-center justify-between p-3 text-end transition hover:border-brand-300"
                 onClick={() => {
                   // never start already in the right order
                   let order = shuffle(s.steps)
@@ -402,7 +410,7 @@ export function SequenceStudy({ sequences }: { sequences: LearnSequence[] }) {
                 <span dir="auto" className="font-medium text-slate-800">
                   {s.title}
                 </span>
-                <span className="text-xs text-slate-400">{s.steps.length} שלבים</span>
+                <span className="text-xs text-slate-400">{t('stepsCount', { count: s.steps.length })}</span>
               </button>
             </li>
           ))}
@@ -437,10 +445,10 @@ export function SequenceStudy({ sequences }: { sequences: LearnSequence[] }) {
               {st}
             </span>
             <span className="flex shrink-0 flex-col">
-              <button className="btn-ghost !px-1 !py-0" disabled={i === 0} onClick={() => move(i, -1)} aria-label="למעלה">
+              <button className="btn-ghost !px-1 !py-0" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('moveUp')}>
                 <ArrowUp size={14} />
               </button>
-              <button className="btn-ghost !px-1 !py-0" disabled={i === order.length - 1} onClick={() => move(i, 1)} aria-label="למטה">
+              <button className="btn-ghost !px-1 !py-0" disabled={i === order.length - 1} onClick={() => move(i, 1)} aria-label={t('moveDown')}>
                 <ArrowDown size={14} />
               </button>
             </span>
@@ -449,7 +457,7 @@ export function SequenceStudy({ sequences }: { sequences: LearnSequence[] }) {
       </ol>
       {checked && (
         <div className="space-y-1">
-          <p className={classNames('text-center font-semibold', allRight ? 'text-emerald-600' : 'text-red-600')}>{allRight ? 'הסדר נכון!' : 'יש שלבים שלא במקומם'}</p>
+          <p className={classNames('text-center font-semibold', allRight ? 'text-emerald-600' : 'text-red-600')}>{allRight ? t('orderCorrect') : t('someStepsOutOfPlace')}</p>
           {!allRight && (
             <ol className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
               {seq.steps.map((st, i) => (
@@ -470,10 +478,10 @@ export function SequenceStudy({ sequences }: { sequences: LearnSequence[] }) {
             points.mutate({ points: right === order.length ? POINTS.correct * 2 : POINTS.tried, answers: 1, correct: right === order.length ? 1 : 0 })
           }}
         >
-          בדוק
+          {t('check')}
         </button>
         <button className="btn-secondary" onClick={() => setCurrent(null)}>
-          חזרה לרשימה
+          {t('backToList')}
         </button>
       </div>
     </div>

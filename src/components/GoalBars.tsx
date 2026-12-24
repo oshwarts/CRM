@@ -1,4 +1,5 @@
 import { Pencil } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { AUTO_METRICS, CATEGORY_LABELS, goalProgress, type MetricData } from '../lib/agentMetrics'
 import type { AgentGoal } from '../lib/types'
 import { classNames, formatDate } from '../lib/utils'
@@ -7,7 +8,8 @@ const tone = (pct: number) => (pct >= 100 ? 'bg-emerald-500' : pct >= 60 ? 'bg-s
 
 /** goals with their progress: a bar per goal; `onEdit` shows the pencil (managers) */
 export function GoalBars({ goals, data, onEdit, empty }: { goals: AgentGoal[]; data: MetricData | null; onEdit?: (g: AgentGoal) => void; empty?: string }) {
-  if (goals.length === 0) return <p className="text-sm text-slate-600">{empty ?? 'אין יעדים לתקופה זו.'}</p>
+  const { t } = useTranslation('reports')
+  if (goals.length === 0) return <p className="text-sm text-slate-600">{empty ?? t('noGoalsForPeriod')}</p>
   return (
     <ul className="space-y-3">
       {goals.map((g) => {
@@ -19,7 +21,7 @@ export function GoalBars({ goals, data, onEdit, empty }: { goals: AgentGoal[]; d
               <div className="min-w-0">
                 <p dir="auto" className="font-medium text-slate-800">
                   {g.title}
-                  <span className="mr-2 text-xs font-normal text-slate-500">{CATEGORY_LABELS[g.category]}</span>
+                  <span className="me-2 text-xs font-normal text-slate-500">{CATEGORY_LABELS[g.category]}</span>
                 </p>
                 <p className="text-xs text-slate-500">
                   {formatDate(g.period_start)}–{formatDate(g.period_end)}
@@ -31,7 +33,7 @@ export function GoalBars({ goals, data, onEdit, empty }: { goals: AgentGoal[]; d
                   {g.metric === 'text' ? `${pct}%` : `${value ?? '—'}${unit === '%' ? '%' : ''} / ${g.target ?? '—'}${unit && unit !== '%' ? ` ${unit}` : ''}`}
                 </span>
                 {onEdit && (
-                  <button className="btn-ghost !px-2" aria-label={`עריכת היעד: ${g.title}`} onClick={() => onEdit(g)}>
+                  <button className="btn-ghost !px-2" aria-label={t('editGoalAria', { title: g.title })} onClick={() => onEdit(g)}>
                     <Pencil size={14} />
                   </button>
                 )}

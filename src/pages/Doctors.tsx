@@ -1,4 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, BookUser, Download, CalendarDays, CheckSquare, Heart, MessageCircle, Phone, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { useCompanies, useCompetitorIntel, useDoctors, useFavorites, useHospitals, useMeetings, usePatientScans, usePipelineDoctors, useProcedures, useRoboticSystems, useToggleFavorite } from '../lib/api'
@@ -23,12 +25,12 @@ const collator = new Intl.Collator('he')
 const byName = (a: DoctorRow, b: DoctorRow) => collator.compare(a.d.name, b.d.name)
 
 const NEED_RANK: Record<Need, number> = { due: 0, stale: 1, soon: 2, '': 3 }
-const SORTS: Record<string, { label: string; cmp: (a: DoctorRow, b: DoctorRow) => number }> = {
-  name: { label: 'שם', cmp: byName },
+const SORTS: Record<string, { labelKey: string; cmp: (a: DoctorRow, b: DoctorRow) => number }> = {
+  name: { labelKey: 'sortName', cmp: byName },
   // overdue first (the most overdue first), then stale (the longest without contact first), then due within a week (the nearest first)
-  need: { label: 'צריכים קשר קודם', cmp: (a, b) => NEED_RANK[a.need] - NEED_RANK[b.need] || (a.need === 'stale' ? b.idleDays - a.idleDays : (a.contact.daysToDue ?? 0) - (b.contact.daysToDue ?? 0)) || byName(a, b) },
-  last: { label: 'פגישה אחרונה — הישן קודם', cmp: (a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999) || byName(a, b) },
-  surgeries: { label: 'ניתוחים — הרבה קודם', cmp: (a, b) => b.surgeries - a.surgeries || byName(a, b) },
+  need: { labelKey: 'sortNeedContact', cmp: (a, b) => NEED_RANK[a.need] - NEED_RANK[b.need] || (a.need === 'stale' ? b.idleDays - a.idleDays : (a.contact.daysToDue ?? 0) - (b.contact.daysToDue ?? 0)) || byName(a, b) },
+  last: { labelKey: 'sortLastMeeting', cmp: (a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999) || byName(a, b) },
+  surgeries: { labelKey: 'sortSurgeries', cmp: (a, b) => b.surgeries - a.surgeries || byName(a, b) },
 }
 
 type Only = '' | 'need' | 'missing' | 'fav'
@@ -60,30 +62,32 @@ function useWide() {
   )
 }
 
-const daysText = (n: number) => (n === 1 ? 'יום' : `${n} ימים`)
+const daysText = (n: number, t: TFunction) => (n === 1 ? t('oneDay') : t('nDays', { count: n }))
 
 function NeedChip({ row }: { row: DoctorRow }) {
+  const { t } = useTranslation('doctors')
   const { need, contact, daysSince } = row
   if (need === 'due')
-    return <span className="chip border-red-200 bg-red-50 !px-2 !py-0 text-[12px] text-red-700">באיחור קשר{contact.daysToDue != null ? ` ${daysText(Math.abs(contact.daysToDue))}` : ''}</span>
+    return <span className="chip border-red-200 bg-red-50 !px-2 !py-0 text-[12px] text-red-700">{t('overdueContact')}{contact.daysToDue != null ? ` ${daysText(Math.abs(contact.daysToDue), t)}` : ''}</span>
   if (need === 'stale')
-    return <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-[12px] text-amber-700">{daysSince === null ? 'עוד לא נפגשנו' : `ללא קשר ${daysText(daysSince)}`}</span>
+    return <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-[12px] text-amber-700">{daysSince === null ? t('notMetYet') : t('noContactFor', { days: daysText(daysSince, t) })}</span>
   if (need === 'soon')
-    return <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-[12px] text-amber-700">{contact.daysToDue === 0 ? 'קשר היום' : contact.daysToDue === 1 ? 'קשר מחר' : `קשר בעוד ${contact.daysToDue} ימים`}</span>
+    return <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-[12px] text-amber-700">{contact.daysToDue === 0 ? t('contactToday') : contact.daysToDue === 1 ? t('contactTomorrow') : t('contactInDays', { count: contact.daysToDue })}</span>
   return null
 }
 
-function lastMeetingText(row: DoctorRow) {
-  return row.daysSince === null ? 'אין פגישות' : row.daysSince <= 0 ? 'פגישה אחרונה: היום' : row.daysSince === 1 ? 'פגישה אחרונה: אתמול' : `פגישה אחרונה: לפני ${row.daysSince} ימים`
+function lastMeetingText(row: DoctorRow, t: TFunction) {
+  return row.daysSince === null ? t('noMeetings') : row.daysSince <= 0 ? t('lastMeetingToday') : row.daysSince === 1 ? t('lastMeetingYesterday') : t('lastMeetingDaysAgo', { count: row.daysSince })
 }
 
 function ContactCell({ row, onPatch }: { row: DoctorRow; onPatch: (p: Patch) => void }) {
+  const { t } = useTranslation('doctors')
   return (
     <div className="space-y-1 text-xs">
       <p className="text-slate-600" title={row.contact.lastDate ? formatDate(row.contact.lastDate) : undefined}>
-        {lastMeetingText(row)}
+        {lastMeetingText(row, t)}
       </p>
-      {row.contact.nextMeeting && <p className="text-brand-700">פגישה הבאה: {formatDate(row.contact.nextMeeting)}</p>}
+      {row.contact.nextMeeting && <p className="text-brand-700">{t('nextMeetingOn', { date: formatDate(row.contact.nextMeeting) })}</p>}
       <NeedChip row={row} />
       <CadenceSelect row={row} onPatch={onPatch} />
     </div>
@@ -91,12 +95,13 @@ function ContactCell({ row, onPatch }: { row: DoctorRow; onPatch: (p: Patch) => 
 }
 
 function StatusSelect({ row, onLost, onPatch }: { row: DoctorRow; onLost: (row: DoctorRow) => void; onPatch: (p: Patch) => void }) {
+  const { t } = useTranslation('doctors')
   const potential = row.d.status === 'potential'
   return (
     <select
-      className={classNames('max-w-full rounded-full border !py-0.5 pl-2 pr-3 text-xs font-medium min-h-[40px] lg:min-h-[28px]', potential ? 'border-amber-200 bg-amber-50 text-amber-700' : row.d.status === 'lost' ? 'border-slate-300 bg-slate-100 text-slate-600' : 'border-emerald-200 bg-emerald-50 text-emerald-700')}
+      className={classNames('max-w-full rounded-full border !py-0.5 ps-2 pe-3 text-xs font-medium min-h-[40px] lg:min-h-[28px]', potential ? 'border-amber-200 bg-amber-50 text-amber-700' : row.d.status === 'lost' ? 'border-slate-300 bg-slate-100 text-slate-600' : 'border-emerald-200 bg-emerald-50 text-emerald-700')}
       value={row.d.status}
-      aria-label={`סטטוס של ${row.d.name}`}
+      aria-label={t('statusOf', { name: row.d.name })}
       onChange={(e) => {
         const v = e.target.value
         if (v === 'lost') onLost(row)
@@ -114,13 +119,14 @@ function StatusSelect({ row, onLost, onPatch }: { row: DoctorRow; onLost: (row: 
 
 /** closing a doctor as not relevant asks for the reason — in a dialog (a browser prompt is unusable on the phone) */
 function LostDialog({ row, onClose, onPatch }: { row: DoctorRow; onClose: () => void; onPatch: (p: Patch) => void }) {
+  const { t } = useTranslation('doctors')
   const [reason, setReason] = useState('')
   const save = () => {
     onPatch({ id: row.d.id, status: 'lost', lost_reason: reason.trim(), lost_at: todayISO() })
     onClose()
   }
   return (
-    <Modal open onClose={onClose} title="העברה ללא רלוונטי" size="md">
+    <Modal open onClose={onClose} title={t('moveToIrrelevant')} size="md">
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -129,17 +135,17 @@ function LostDialog({ row, onClose, onPatch }: { row: DoctorRow; onClose: () => 
         }}
       >
         <p className="text-sm text-slate-600">
-          {row.d.title} {row.d.name} יעבור לרשימת "לא רלוונטי". אפשר להחזיר אותו בכל רגע.
+          {t('willMoveToIrrelevant', { title: row.d.title, name: row.d.name })}
         </p>
-        <Field label="למה הרופא לא רלוונטי? (אופציונלי)">
-          <input className="input" autoFocus enterKeyHint="done" dir="auto" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="למשל: בחר מתחרה, אין תקציב" />
+        <Field label={t('whyNotRelevantField')}>
+          <input className="input" autoFocus enterKeyHint="done" dir="auto" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('whyNotRelevantPlaceholder')} />
         </Field>
         <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            ביטול
+            {t('cancel')}
           </button>
           <button type="submit" className="btn-primary max-sm:flex-1">
-            העבר
+            {t('moveAction')}
           </button>
         </div>
       </form>
@@ -148,25 +154,26 @@ function LostDialog({ row, onClose, onPatch }: { row: DoctorRow; onClose: () => 
 }
 
 function StatusInfo({ row, cases, since }: { row: DoctorRow; cases?: number; since?: string }) {
+  const { t } = useTranslation('doctors')
   if (row.d.status !== 'potential') return null
   const overdue = !!row.d.next_step_date && isOverdue(row.d.next_step_date)
   return (
     <div className="space-y-0.5 text-xs">
       <p className="text-brand-700">
-        {row.d.pipeline_stage ? `שלב: ${row.d.pipeline_stage}` : <span className="text-amber-700">לא נקבע שלב</span>}
-        {since && row.d.pipeline_stage ? ` · ${daysText(Math.max(0, daysBetween(since, todayISO())))}` : ''}
-        {cases != null && cases > 0 ? <span className="text-slate-600"> · מקרים {CURRENT_YEAR}: {cases}</span> : ''}
+        {row.d.pipeline_stage ? t('stageLabel', { stage: row.d.pipeline_stage }) : <span className="text-amber-700">{t('stageNotSetYet')}</span>}
+        {since && row.d.pipeline_stage ? ` · ${daysText(Math.max(0, daysBetween(since, todayISO())), t)}` : ''}
+        {cases != null && cases > 0 ? <span className="text-slate-600"> · {t('casesInYear', { year: CURRENT_YEAR, count: cases })}</span> : ''}
       </p>
       {row.d.next_step && (
         <p className="text-slate-700">
           ← {row.d.next_step}
-          {row.d.next_step_date && <span className={classNames('mr-1', overdue ? 'font-semibold text-red-600' : 'text-slate-500')}> · {formatDate(row.d.next_step_date)}</span>}
+          {row.d.next_step_date && <span className={classNames('me-1', overdue ? 'font-semibold text-red-600' : 'text-slate-500')}> · {formatDate(row.d.next_step_date)}</span>}
         </p>
       )}
       {!row.d.next_step && row.d.next_step_date && (
-        <p className={overdue ? 'font-semibold text-red-600' : 'text-slate-500'}>צעד הבא: {formatDate(row.d.next_step_date)}</p>
+        <p className={overdue ? 'font-semibold text-red-600' : 'text-slate-500'}>{t('nextStepLabel', { step: formatDate(row.d.next_step_date) })}</p>
       )}
-      {!row.d.next_step && !row.d.next_step_date && <p className="text-amber-700">אין צעד הבא</p>}
+      {!row.d.next_step && !row.d.next_step_date && <p className="text-amber-700">{t('noNextStep')}</p>}
     </div>
   )
 }
@@ -182,15 +189,16 @@ function StatusCell({ row, cases, since, onLost, onPatch }: { row: DoctorRow; ca
 
 /** the contact rhythm, as a small select */
 function CadenceSelect({ row, className, onPatch }: { row: DoctorRow; className?: string; onPatch: (p: Patch) => void }) {
+  const { t } = useTranslation('doctors')
   return (
     <select
-      className={classNames('min-w-0 max-w-full rounded-lg border border-slate-200 bg-white !py-0.5 pl-1 pr-2 text-[12px] text-slate-600 min-h-[40px] lg:min-h-[26px]', className)}
+      className={classNames('min-w-0 max-w-full rounded-lg border border-slate-200 bg-white !py-0.5 ps-1 pe-2 text-[12px] text-slate-600 min-h-[40px] lg:min-h-[26px]', className)}
       value={row.d.contact_cadence_days ?? ''}
-      aria-label={`קצב קשר של ${row.d.name}`}
-      title="קצב קשר"
+      aria-label={t('contactCadenceOf', { name: row.d.name })}
+      title={t('contactCadenceTitle')}
       onChange={(e) => onPatch({ id: row.d.id, contact_cadence_days: e.target.value ? Number(e.target.value) : null })}
     >
-      <option value="">ללא קצב</option>
+      <option value="">{t('noCadence')}</option>
       {/* a rhythm that is not in the list (set elsewhere) must still show */}
       {row.d.contact_cadence_days && !(row.d.contact_cadence_days in CADENCE_LABELS) && <option value={row.d.contact_cadence_days}>{cadenceLabel(row.d.contact_cadence_days)}</option>}
       {Object.entries(CADENCE_LABELS).map(([days, label]) => (
@@ -203,6 +211,7 @@ function CadenceSelect({ row, className, onPatch }: { row: DoctorRow; className?
 }
 
 function Actions({ row, fav, onFav, onMeeting, onTask }: { row: DoctorRow; fav: boolean; onFav: () => void; onMeeting: () => void; onTask: () => void }) {
+  const { t } = useTranslation('doctors')
   const btn = 'grid h-[40px] w-[40px] lg:h-9 lg:w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100'
   const phone = row.d.phone?.trim() ?? ''
   const tel = telHref(phone)
@@ -210,22 +219,22 @@ function Actions({ row, fav, onFav, onMeeting, onTask }: { row: DoctorRow; fav: 
   return (
     <div className="flex items-center gap-1">
       {tel && (
-        <a href={tel} className={btn} aria-label={`התקשר ל${row.d.name}`} title={phone}>
+        <a href={tel} className={btn} aria-label={t('callTo', { name: row.d.name })} title={phone}>
           <Phone size={16} />
         </a>
       )}
       {wa.length >= 7 && (
-        <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={btn} aria-label={`וואטסאפ ל${row.d.name}`} title="וואטסאפ">
+        <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={btn} aria-label={t('whatsappTo', { name: row.d.name })} title={t('quickContactWhatsapp')}>
           <MessageCircle size={16} />
         </a>
       )}
-      <button type="button" className={btn} aria-label={`פגישה חדשה עם ${row.d.name}`} title="פגישה חדשה" onClick={onMeeting}>
+      <button type="button" className={btn} aria-label={t('newMeetingWith', { name: row.d.name })} title={t('newMeeting')} onClick={onMeeting}>
         <CalendarDays size={16} />
       </button>
-      <button type="button" className={btn} aria-label={`משימה על ${row.d.name}`} title="משימה" onClick={onTask}>
+      <button type="button" className={btn} aria-label={t('taskOn', { name: row.d.name })} title={t('task')} onClick={onTask}>
         <CheckSquare size={16} />
       </button>
-      <button type="button" className={classNames(btn, fav ? '!text-red-500' : '!text-slate-400')} aria-pressed={fav} aria-label={fav ? `הסר את ${row.d.name} ממועדפים` : `הוסף את ${row.d.name} למועדפים`} onClick={onFav}>
+      <button type="button" className={classNames(btn, fav ? '!text-red-500' : '!text-slate-400')} aria-pressed={fav} aria-label={fav ? t('removeFromFavorites', { name: row.d.name }) : t('addToFavorites', { name: row.d.name })} onClick={onFav}>
         <Heart size={16} fill={fav ? 'currentColor' : 'none'} />
       </button>
     </div>
@@ -233,6 +242,7 @@ function Actions({ row, fav, onFav, onMeeting, onTask }: { row: DoctorRow; fav: 
 }
 
 function Name({ row, inline, hideLink }: { row: DoctorRow; inline?: boolean; hideLink?: boolean }) {
+  const { t } = useTranslation('doctors')
   const hospital = row.hospitals.length > 0 ? `${row.hospitals[0]}${row.hospitals.length > 1 ? ` +${row.hospitals.length - 1}` : ''}` : ''
   return (
     <div className={classNames('min-w-0', !inline && 'max-w-[13rem]')}>
@@ -256,13 +266,14 @@ function Name({ row, inline, hideLink }: { row: DoctorRow; inline?: boolean; hid
           {hospital && <p className="truncate text-xs text-slate-500">{hospital}</p>}
         </>
       )}
-      {row.missing.length > 0 && <p className="mt-0.5 text-xs text-amber-700">חסר: {row.missing.join(', ')}</p>}
+      {row.missing.length > 0 && <p className="mt-0.5 text-xs text-amber-700">{t('missingLabel', { items: row.missing.join(', ') })}</p>}
     </div>
   )
 }
 
 /** one doctor as a row of the table (memo: typing in the search box does not redraw the rows that stay) */
 const TableRow = memo(function TableRow({ r, fav, cases, since, windowLabel, a }: { r: DoctorRow; fav: boolean; cases?: number; since?: string; windowLabel: string; a: RowActions }) {
+  const { t } = useTranslation('doctors')
   return (
     <tr className="border-b border-slate-100 align-top hover:bg-slate-50">
       <td className="p-2.5">
@@ -272,17 +283,17 @@ const TableRow = memo(function TableRow({ r, fav, cases, since, windowLabel, a }
         <StatusCell row={r} cases={cases} since={since} onLost={a.onLost} onPatch={a.onPatch} />
       </td>
       <td className="p-2.5 text-xs text-slate-600">
-        {r.robots.length > 0 && <p>רובוט: {r.robots.join(' · ')}</p>}
+        {r.robots.length > 0 && <p>{t('robotLabel', { robots: r.robots.join(' · ') })}</p>}
         {r.companies.length > 0 && <p>{r.companies.join(' · ')}</p>}
         {r.robots.length === 0 && r.companies.length === 0 && <span className="text-slate-400">—</span>}
       </td>
       <td className="p-2.5">
         <ContactCell row={r} onPatch={a.onPatch} />
       </td>
-      <td className="p-2.5 text-center text-base font-semibold text-brand-800" title={`ניתוחים (${windowLabel})`}>
+      <td className="p-2.5 text-center text-base font-semibold text-brand-800" title={t('surgeriesInWindow', { window: windowLabel })}>
         {r.surgeries || <span className="text-slate-400">0</span>}
       </td>
-      <td className="p-2.5">{r.loyalty ? <span className={classNames('chip !px-2 !py-0 text-[12px]', LOYALTY_CHIP[r.loyalty])}>{LOYALTY_SHORT[r.loyalty]}</span> : <span className="text-xs text-slate-400">לא ידוע</span>}</td>
+      <td className="p-2.5">{r.loyalty ? <span className={classNames('chip !px-2 !py-0 text-[12px]', LOYALTY_CHIP[r.loyalty])}>{LOYALTY_SHORT[r.loyalty]}</span> : <span className="text-xs text-slate-400">{t('unknown')}</span>}</td>
       <td className="whitespace-nowrap p-2.5">
         <Actions row={r} fav={fav} onFav={() => a.onFav(r.d.id, fav)} onMeeting={() => a.onMeeting(r.d.id)} onTask={() => a.onTask(r.d.id)} />
       </td>
@@ -292,6 +303,7 @@ const TableRow = memo(function TableRow({ r, fav, cases, since, windowLabel, a }
 
 /** one doctor as a card on the phone — the name and status first, then what to do about the doctor */
 const DoctorCard = memo(function DoctorCard({ r, fav, cases, since, windowLabel, showSurgeries, a }: { r: DoctorRow; fav: boolean; cases?: number; since?: string; windowLabel: string; showSurgeries: boolean; a: RowActions }) {
+  const { t } = useTranslation('doctors')
   const extras = [...r.robots, ...r.companies].join(' · ')
   return (
     <li className="card space-y-1.5 p-3">
@@ -307,14 +319,14 @@ const DoctorCard = memo(function DoctorCard({ r, fav, cases, since, windowLabel,
       <StatusInfo row={r} cases={cases} since={since} />
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
         <NeedChip row={r} />
-        <span>{lastMeetingText(r)}</span>
-        {r.contact.nextMeeting && <span className="text-brand-700">הבאה: {formatDate(r.contact.nextMeeting)}</span>}
+        <span>{lastMeetingText(r, t)}</span>
+        {r.contact.nextMeeting && <span className="text-brand-700">{t('nextOn', { date: formatDate(r.contact.nextMeeting) })}</span>}
       </div>
       {(showSurgeries || r.loyalty || extras) && (
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
           {showSurgeries && (
             <span>
-              ניתוחים ({windowLabel}): <b className="text-sm text-brand-800">{r.surgeries}</b>
+              {t('surgeriesInWindowLabel', { window: windowLabel })} <b className="text-sm text-brand-800">{r.surgeries}</b>
             </span>
           )}
           {r.loyalty && <span className={classNames('chip !px-2 !py-0 text-[12px]', LOYALTY_CHIP[r.loyalty])}>{LOYALTY_SHORT[r.loyalty]}</span>}
@@ -331,6 +343,7 @@ const DoctorCard = memo(function DoctorCard({ r, fav, cases, since, windowLabel,
 
 /** the doctors: a list to work from — who needs contact, the contact rhythm, surgeries, loyalty, the pipeline of potential doctors — and cards on the phone */
 export default function Doctors() {
+  const { t } = useTranslation('doctors')
   const doctors = useDoctors()
   const meetings = useMeetings()
   const scans = usePatientScans()
@@ -465,13 +478,13 @@ export default function Doctors() {
     return [...list].sort(sort === 'stage' ? byStage : (SORTS[sort] ?? SORTS.name).cmp)
   }, [rows, haystacks, q, status, stage, companyId, procedureId, procedures.data, hospitalId, robotId, only, sort, favSet, stageNames])
 
-  const windowLabel = WINDOWS.find((w) => w.days === windowDays)?.label ?? `${windowDays} ימים`
+  const windowLabel = WINDOWS.find((w) => w.days === windowDays)?.label ?? t('nDays', { count: windowDays })
 
   /** the list as shown (filters and sort applied) as a file for Excel */
   const exportCsv = () =>
     downloadCsv(
-      `רופאים-${todayISO()}.csv`,
-      ['שם', 'תואר', 'תפקיד', 'סטטוס', 'שלב במשפך', 'צעד הבא', 'תאריך צעד הבא', 'בית חולים', 'טלפון', 'מייל', 'רובוט', 'חברה', 'קצב קשר (ימים)', 'פגישה אחרונה', 'ימים מהפגישה האחרונה', `ניתוחים (${windowLabel})`, 'נאמנות'],
+      `${t('doctorsCsvFileName')}-${todayISO()}.csv`,
+      [t('nameField'), t('titleField'), t('roleField'), t('status'), t('pipelineStageField'), t('nextStep'), t('nextStepDateField'), t('hospitals'), t('phoneField'), t('emailField'), t('robotColumn'), t('companyColumn'), t('cadenceDaysColumn'), t('lastMeetingColumn'), t('daysSinceLastMeetingColumn'), t('surgeriesInWindow', { window: windowLabel }), t('loyaltyColumn')],
       shown.map((r) => [
         r.d.name, r.d.title, r.d.position, DOCTOR_STATUS_LABELS[r.d.status] ?? r.d.status, r.d.pipeline_stage, r.d.next_step, r.d.next_step_date,
         r.hospitals.join(' · '), r.d.phone, r.d.email, r.robots.join(' · '), r.companies.join(' · '), r.d.contact_cadence_days, r.contact.lastDate, r.daysSince, r.surgeries, LOYALTY_SHORT[r.loyalty] ?? '',
@@ -507,7 +520,7 @@ export default function Doctors() {
       }}
       className={classNames('min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-2 text-sm font-medium transition sm:px-4', status === value ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-600 hover:text-slate-800')}
     >
-      {label} <span className={classNames('mr-0.5 text-xs', status === value ? 'text-brand-600' : 'text-slate-500')}>{n}</span>
+      {label} <span className={classNames('me-0.5 text-xs', status === value ? 'text-brand-600' : 'text-slate-500')}>{n}</span>
     </button>
   )
 
@@ -542,76 +555,76 @@ export default function Doctors() {
     <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div>
-          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">רופאים</h1>
-          <p className="hidden text-sm text-slate-500 sm:block">מי צריך קשר עכשיו, קצב הקשר, ניתוחים, נאמנות והמשפך של הפוטנציאליים</p>
+          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{t('doctorsTitle')}</h1>
+          <p className="hidden text-sm text-slate-500 sm:block">{t('doctorsPageHint')}</p>
         </div>
         <div className="flex gap-2">
           <Link to="/doctors/digest" className="btn-secondary !px-3 sm:!px-4">
-            מה חדש
+            {t('whatsNew')}
           </Link>
           <Link to="/investigations" className="btn-secondary !px-3 sm:!px-4">
-            תחקירים
+            {t('investigations')}
           </Link>
           <button className="btn-secondary !px-3 sm:!px-4" onClick={() => setShowImport(true)}>
-            <BookUser size={16} /> <span className="hidden sm:inline">ייבוא איש קשר</span>
-            <span className="sm:hidden">ייבוא</span>
+            <BookUser size={16} /> <span className="hidden sm:inline">{t('importContact')}</span>
+            <span className="sm:hidden">{t('importShort')}</span>
           </button>
           <button className="btn-primary !px-3 sm:!px-4" onClick={() => setShowAdd(true)}>
-            <Plus size={16} /> <span className="hidden sm:inline">הוספת רופא</span>
-            <span className="sm:hidden">רופא חדש</span>
+            <Plus size={16} /> <span className="hidden sm:inline">{t('addDoctor')}</span>
+            <span className="sm:hidden">{t('newDoctorShort')}</span>
           </button>
         </div>
       </div>
 
       {/* who: one segmented row (no scrolling) and, under it, what needs attention */}
       <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
-        {segment('הכל', '', counts.all)}
-        {segment('לקוחות', 'client', counts.client)}
-        {segment('פוטנציאליים', 'potential', counts.potential)}
-        {(counts.lost > 0 || status === 'lost') && segment('לא רלוונטי', 'lost', counts.lost)}
+        {segment(t('all'), '', counts.all)}
+        {segment(t('clientsSegment'), 'client', counts.client)}
+        {segment(t('potentialsSegment'), 'potential', counts.potential)}
+        {(counts.lost > 0 || status === 'lost') && segment(t('notRelevantSegment'), 'lost', counts.lost)}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {quick('צריכים קשר', counts.need, only === 'need', () => setOnly(only === 'need' ? '' : 'need'), 'warn')}
-        {quick('פרטים חסרים', counts.missing, only === 'missing', () => setOnly(only === 'missing' ? '' : 'missing'), 'plain')}
-        {quick('מועדפים', null, only === 'fav', () => setOnly(only === 'fav' ? '' : 'fav'), 'fav')}
+        {quick(t('needsContact'), counts.need, only === 'need', () => setOnly(only === 'need' ? '' : 'need'), 'warn')}
+        {quick(t('missingDetails'), counts.missing, only === 'missing', () => setOnly(only === 'missing' ? '' : 'missing'), 'plain')}
+        {quick(t('favoritesSegment'), null, only === 'fav', () => setOnly(only === 'fav' ? '' : 'fav'), 'fav')}
       </div>
 
       <div className="card space-y-2 p-2.5 sm:p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
-            <Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input className="input !pr-10" type="search" enterKeyHint="search" aria-label="חיפוש רופא או בית חולים" placeholder="רופא או בית חולים" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Search size={16} className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input className="input !pe-10" type="search" enterKeyHint="search" aria-label={t('searchDoctorOrHospital')} placeholder={t('doctorOrHospitalPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <button type="button" className={classNames('btn-secondary shrink-0 sm:hidden', extraFilters > 0 && '!border-brand-500 !bg-brand-50')} onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen}>
-            <SlidersHorizontal size={16} /> סינון{extraFilters > 0 ? ` (${extraFilters})` : ''}
+            <SlidersHorizontal size={16} /> {t('filter')}{extraFilters > 0 ? ` (${extraFilters})` : ''}
           </button>
           <div className={classNames('w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center', filtersOpen ? 'grid grid-cols-2' : 'hidden')}>
-            <select className={select} value={hospitalId} aria-label="בית חולים" onChange={(e) => setHospitalId(e.target.value)}>
-              <option value="">כל בתי החולים</option>
+            <select className={select} value={hospitalId} aria-label={t('hospitalFilterLabel')} onChange={(e) => setHospitalId(e.target.value)}>
+              <option value="">{t('allHospitals')}</option>
               {(hospitals.data ?? []).map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.name}
                 </option>
               ))}
             </select>
-            <select className={select} value={procedureId} aria-label="הליך" onChange={(e) => setProcedureId(e.target.value)}>
-              <option value="">כל ההליכים</option>
+            <select className={select} value={procedureId} aria-label={t('procedureFilterLabel')} onChange={(e) => setProcedureId(e.target.value)}>
+              <option value="">{t('allProcedures')}</option>
               {(procedures.data ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
             </select>
-            <select className={select} value={companyId} aria-label="חברה" onChange={(e) => setCompanyId(e.target.value)}>
-              <option value="">כל החברות</option>
+            <select className={select} value={companyId} aria-label={t('companyFilterLabel')} onChange={(e) => setCompanyId(e.target.value)}>
+              <option value="">{t('allCompanies')}</option>
               {(companies.data ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
             </select>
-            <select className={select} value={robotId} aria-label="רובוט" onChange={(e) => setRobotId(e.target.value)}>
-              <option value="">כל הרובוטים</option>
+            <select className={select} value={robotId} aria-label={t('robotFilterLabel')} onChange={(e) => setRobotId(e.target.value)}>
+              <option value="">{t('allRobots')}</option>
               {(systems.data ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -619,17 +632,17 @@ export default function Doctors() {
               ))}
             </select>
             {status === 'potential' && (
-              <select className={select} value={stage} aria-label="שלב במשפך" onChange={(e) => setStage(e.target.value)}>
-                <option value="">כל השלבים</option>
+              <select className={select} value={stage} aria-label={t('pipelineStageFilterLabel')} onChange={(e) => setStage(e.target.value)}>
+                <option value="">{t('allStages')}</option>
                 {stageNames.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
             )}
-            <select className={select} value={windowDays} aria-label="היקף ניתוחים לתקופה" onChange={(e) => setWindowDays(Number(e.target.value))}>
+            <select className={select} value={windowDays} aria-label={t('surgeriesWindowFilterLabel')} onChange={(e) => setWindowDays(Number(e.target.value))}>
               {WINDOWS.map((w) => (
                 <option key={w.days} value={w.days}>
-                  ניתוחים: {w.label}
+                  {t('surgeriesColonLabel', { label: w.label })}
                 </option>
               ))}
             </select>
@@ -639,45 +652,45 @@ export default function Doctors() {
 
       <div className="flex items-center gap-2">
         <p className="shrink-0 text-sm text-slate-600" aria-live="polite">
-          {shown.length === 1 ? 'רופא אחד' : `${shown.length} רופאים`}
-          {anyFilter ? ` מתוך ${status === 'lost' ? counts.lost : counts.all}` : ''}
+          {shown.length === 1 ? t('oneDoctorCount') : t('doctorsCount', { count: shown.length })}
+          {anyFilter ? ` ${t('ofTotalCount', { count: status === 'lost' ? counts.lost : counts.all })}` : ''}
         </p>
         {anyFilter && (
           <button type="button" className="shrink-0 px-1 text-sm font-medium text-brand-600 underline" onClick={clearAll}>
-            נקה סינון
+            {t('clearFilter')}
           </button>
         )}
-        <select className="input !w-auto min-w-0 max-w-full flex-1 !min-h-[40px] !py-1 text-sm sm:!flex-none" value={sort} aria-label="מיון" onChange={(e) => setSort(e.target.value)}>
-          {[...Object.entries(SORTS), ['stage', { label: 'שלב במשפך — המתקדם קודם' }] as [string, { label: string }]].map(([k, s]) => (
+        <select className="input !w-auto min-w-0 max-w-full flex-1 !min-h-[40px] !py-1 text-sm sm:!flex-none" value={sort} aria-label={t('sort')} onChange={(e) => setSort(e.target.value)}>
+          {[...Object.entries(SORTS), ['stage', { labelKey: 'sortPipelineStage' }] as [string, { labelKey: string }]].map(([k, s]) => (
             <option key={k} value={k}>
-              מיון: {s.label}
+              {t('sortColonLabel', { label: t(s.labelKey) })}
             </option>
           ))}
         </select>
-        <button type="button" className="btn-ghost !px-2.5" onClick={exportCsv} aria-label="ייצוא הרשימה לאקסל" title="ייצוא לאקסל">
+        <button type="button" className="btn-ghost !px-2.5" onClick={exportCsv} aria-label={t('exportListToExcel')} title={t('exportToExcel')}>
           <Download size={16} />
-          <span className="hidden whitespace-nowrap text-xs sm:inline">ייצוא לאקסל</span>
+          <span className="hidden whitespace-nowrap text-xs sm:inline">{t('exportToExcel')}</span>
         </button>
       </div>
 
       {shown.length === 0 ? (
         rows.length === 0 ? (
           <EmptyState
-            title="עוד אין רופאים"
-            hint="הוסף את הרופא הראשון, או ייבא איש קשר מהטלפון"
+            title={t('noDoctorsYet')}
+            hint={t('addFirstDoctorOrImportHint')}
             action={
               <button className="btn-primary" onClick={() => setShowAdd(true)}>
-                <Plus size={16} /> הוספת רופא
+                <Plus size={16} /> {t('addDoctor')}
               </button>
             }
           />
         ) : (
           <EmptyState
-            title="אין רופא שמתאים לסינון"
-            hint="נסה חיפוש אחר או הסר חלק מהמסננים"
+            title={t('noDoctorMatchesFilter')}
+            hint={t('tryAnotherSearchOrRemoveFilters')}
             action={
               <button className="btn-secondary" onClick={clearAll}>
-                נקה סינון
+                {t('clearFilter')}
               </button>
             }
           />
@@ -686,17 +699,17 @@ export default function Doctors() {
         <>
           {wide ? (
             // a table
-            <div tabIndex={0} role="region" aria-label="טבלת רופאים" className="card overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label={t('doctorsTable')} className="card overflow-x-auto">
               <table className="w-full min-w-[900px] text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-right text-xs text-slate-500">
-                    <th className="p-2.5 font-medium">רופא</th>
-                    <th className="p-2.5 font-medium">סטטוס</th>
-                    <th className="p-2.5 font-medium">רובוט וחברה</th>
-                    <th className="p-2.5 font-medium">קשר</th>
-                    <th className="p-2.5 text-center font-medium">ניתוחים ({windowLabel})</th>
-                    <th className="p-2.5 font-medium">נאמנות</th>
-                    <th className="p-2.5 font-medium">פעולות</th>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-end text-xs text-slate-500">
+                    <th className="p-2.5 font-medium">{t('doctorColumn')}</th>
+                    <th className="p-2.5 font-medium">{t('status')}</th>
+                    <th className="p-2.5 font-medium">{t('robotAndCompanyColumn')}</th>
+                    <th className="p-2.5 font-medium">{t('contactColumn')}</th>
+                    <th className="p-2.5 text-center font-medium">{t('surgeriesInWindow', { window: windowLabel })}</th>
+                    <th className="p-2.5 font-medium">{t('loyaltyColumn')}</th>
+                    <th className="p-2.5 font-medium">{t('actionsColumn')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -717,7 +730,7 @@ export default function Doctors() {
           {shown.length > visible.length && (
             <div className="flex justify-center">
               <button type="button" className="btn-secondary" onClick={() => setLimit((l) => l + PAGE)}>
-                הצג עוד ({shown.length - visible.length})
+                {t('showMoreCount', { count: shown.length - visible.length })}
               </button>
             </div>
           )}
@@ -725,7 +738,7 @@ export default function Doctors() {
       )}
 
       <p className="flex items-start gap-1.5 text-xs text-slate-500">
-        <AlertTriangle size={12} className="mt-0.5 shrink-0" /> "צריכים קשר": באיחור לפי קצב הקשר שהוגדר, או — כשאין קצב — לא נפגשנו {STALE_DAYS} יום ויותר. פגישה שכבר נקבעה מסירה את ההתראה.
+        <AlertTriangle size={12} className="mt-0.5 shrink-0" /> {t('needsContactExplanation', { days: STALE_DAYS })}
       </p>
 
       {showAdd && <DoctorFormModal open={showAdd} onClose={() => setShowAdd(false)} />}

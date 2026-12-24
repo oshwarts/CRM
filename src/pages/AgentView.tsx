@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Building2, CalendarDays, ChevronLeft, ChevronRight, Plus, Printer, Scissors, Trash2 } from 'lucide-react'
 import { useAgents } from '../lib/api'
@@ -27,8 +28,9 @@ import { TaskFormModal } from '../components/TaskFormModal'
 import { ConfirmButton, EmptyState, Field, Spinner, Tab, TabList, TabPanel, Tabs } from '../components/ui'
 import { PeriodControls } from '../components/team/PeriodControls'
 import { classNames, formatDate, formatTime, todayISO } from '../lib/utils'
+import { useLang } from '../lib/lang'
 
-const dayName = (d: string) => new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' }).format(new Date(`${d}T12:00:00`))
+const dayName = (d: string, locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'numeric' }).format(new Date(`${d}T12:00:00`))
 
 function Kpi({ label, value, bad, hint }: { label: string; value: string | number | null; bad?: boolean; hint?: string }) {
   return (
@@ -51,6 +53,8 @@ function SectionHead({ title, children }: { title: string; children?: React.Reac
 }
 
 export default function AgentView() {
+  const { t } = useTranslation('settings')
+  const [lang] = useLang()
   const { id } = useParams<{ id: string }>()
   const { isAdmin } = useAuth()
   const agents = useAgents()
@@ -80,9 +84,9 @@ export default function AgentView() {
   const myTasks = useMemo(() => (data?.tasks ?? []).filter((t) => t.assignee_id === id), [data, id])
   const today = todayISO()
 
-  if (!isAdmin) return <EmptyState title="אין הרשאה" hint="העמוד זמין למנהלים בלבד" />
+  if (!isAdmin) return <EmptyState title={t('noPermission')} hint={t('adminsOnlyPage')} />
   if (agents.isLoading || loading) return <Spinner />
-  if (!agent || !id) return <EmptyState title="הסוכן לא נמצא" />
+  if (!agent || !id) return <EmptyState title={t('agentNotFound')} />
 
   /* ---- schedule of the chosen week ---- */
   const wk = weekRange(week)
@@ -98,20 +102,20 @@ export default function AgentView() {
   const periodReviews = (reviews.data ?? []).filter((r) => r.review_date >= period.start && r.review_date <= period.end)
   const ownedProjects = (projects.data ?? []).filter((p) => p.owner_id === id && p.status === 'active')
 
-  const taskRow = (t: TaskRow) => (
-    <li key={t.id} className="py-2.5 text-sm">
+  const taskRow = (row: TaskRow) => (
+    <li key={row.id} className="py-2.5 text-sm">
       <p dir="auto" className="text-slate-800">
-        {t.description}
+        {row.description}
       </p>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
-        {t.project && (
-          <Link to={`/projects/${t.project.id}`} className="text-brand-700 hover:underline">
-            פרויקט: {t.project.name}
+        {row.project && (
+          <Link to={`/projects/${row.project.id}`} className="text-brand-700 hover:underline">
+            {t('projectColon', { name: row.project.name })}
           </Link>
         )}
-        {t.status === 'blocked' && <span className="font-medium text-red-600">תקוע</span>}
-        {t.waiting_for && <span className="text-amber-700">ממתין ל: {t.waiting_for}</span>}
-        {t.due_date && <span className={classNames(t.due_date < today ? 'font-medium text-red-600' : 'text-slate-500')}>{t.due_date < today ? 'באיחור · ' : 'עד '}{formatDate(t.due_date)}</span>}
+        {row.status === 'blocked' && <span className="font-medium text-red-600">{t('blocked')}</span>}
+        {row.waiting_for && <span className="text-amber-700">{t('waitingForColon', { value: row.waiting_for })}</span>}
+        {row.due_date && <span className={classNames(row.due_date < today ? 'font-medium text-red-600' : 'text-slate-500')}>{row.due_date < today ? t('overdueDot') : t('untilDate')}{formatDate(row.due_date)}</span>}
       </p>
     </li>
   )
@@ -136,7 +140,7 @@ export default function AgentView() {
     <div className="space-y-4">
       <Link to="/agents" className="inline-flex min-h-9 items-center gap-1 text-sm text-slate-600 hover:text-slate-800">
         <ArrowRight size={15} />
-        כל הסוכנים
+        {t('allAgents')}
       </Link>
       <div className="flex items-center gap-3">
         <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#00326d] text-lg font-semibold text-white">
@@ -144,7 +148,7 @@ export default function AgentView() {
         </span>
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-semibold leading-tight text-brand-800 sm:text-3xl">{name}</h1>
-          <p dir="ltr" className="truncate text-right text-sm text-slate-500">
+          <p dir="ltr" className="truncate text-end text-sm text-slate-500">
             {agent.email}
           </p>
         </div>
@@ -153,10 +157,10 @@ export default function AgentView() {
 
       <Tabs value={tab} onChange={setTab}>
         <TabList>
-          <Tab id="overview">סקירה</Tab>
-          <Tab id="work">לוז ומשימות</Tab>
-          <Tab id="plan">יעדים והכשרה</Tab>
-          <Tab id="talks">שיחות והערכה</Tab>
+          <Tab id="overview">{t('overview')}</Tab>
+          <Tab id="work">{t('scheduleAndTasks')}</Tab>
+          <Tab id="plan">{t('goalsAndTraining')}</Tab>
+          <Tab id="talks">{t('talksAndReview')}</Tab>
         </TabList>
 
         {/* ---------- overview ---------- */}
@@ -165,68 +169,66 @@ export default function AgentView() {
             {needs > 0 && (
               <section className={classNames('card p-3', (metrics?.tasks_overdue ?? 0) >= 3 || (metrics?.cadence_due ?? 0) >= 5 ? 'border-red-200' : 'border-amber-200')}>
                 <h2 className="mb-1 flex items-center gap-2 text-base font-semibold">
-                  <AlertTriangle size={17} className="text-amber-600" aria-hidden /> דורש תשומת לב
+                  <AlertTriangle size={17} className="text-amber-600" aria-hidden /> {t('needsAttention')}
                 </h2>
                 <ul className="space-y-0.5 text-sm">
-                  {(metrics?.tasks_overdue ?? 0) > 0 && <li className="text-red-700">● {metrics?.tasks_overdue === 1 ? 'משימה אחת באיחור' : `${metrics?.tasks_overdue} משימות באיחור`}</li>}
-                  {(metrics?.tasks_blocked ?? 0) > 0 && <li className="text-amber-700">● {metrics?.tasks_blocked === 1 ? 'משימה אחת תקועה' : `${metrics?.tasks_blocked} משימות תקועות`}</li>}
-                  {(metrics?.cadence_due ?? 0) > 0 && <li className="text-amber-700">● {metrics?.cadence_due === 1 ? 'רופא אחד באיחור קשר' : `${metrics?.cadence_due} רופאים באיחור קשר`}</li>}
+                  {(metrics?.tasks_overdue ?? 0) > 0 && <li className="text-red-700">● {t('tasksOverdueCount', { count: metrics?.tasks_overdue ?? 0 })}</li>}
+                  {(metrics?.tasks_blocked ?? 0) > 0 && <li className="text-amber-700">● {t('tasksBlockedCount', { count: metrics?.tasks_blocked ?? 0 })}</li>}
+                  {(metrics?.cadence_due ?? 0) > 0 && <li className="text-amber-700">● {t('doctorsCadenceDueCount', { count: metrics?.cadence_due ?? 0 })}</li>}
                 </ul>
                 {((metrics?.tasks_overdue ?? 0) > 0 || (metrics?.tasks_blocked ?? 0) > 0) && (
                   <button type="button" className="mt-1 inline-flex min-h-9 items-center text-sm font-medium text-brand-700 hover:underline" onClick={() => setTab('work')}>
-                    למשימות של {name}
+                    {t('toTasksOfNamed', { name })}
                   </button>
                 )}
               </section>
             )}
-            <section aria-label="מדדי התקופה" className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              <Kpi label="פגישות שהתקיימו" value={metrics?.meetings_held ?? null} />
-              <Kpi label="ניתוחים בבתי החולים" value={metrics?.surgeries_covered ?? null} />
+            <section aria-label={t('periodMetrics')} className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              <Kpi label={t('meetingsHeld')} value={metrics?.meetings_held ?? null} />
+              <Kpi label={t('surgeriesInHospitals')} value={metrics?.surgeries_covered ?? null} />
               <Kpi
-                label="משימות פתוחות"
+                label={t('openTasks')}
                 value={metrics?.tasks_open ?? null}
-                hint={`${metrics?.tasks_done ?? 0} הושלמו בתקופה${(metrics?.tasks_overdue ?? 0) > 0 ? ` · ${metrics?.tasks_overdue} באיחור` : ''}`}
+                hint={t('completedInPeriodHint', { done: metrics?.tasks_done ?? 0, overdue: (metrics?.tasks_overdue ?? 0) > 0 ? t('overdueCountSuffix', { count: metrics?.tasks_overdue }) : '' })}
               />
-              <Kpi label="רופאים באיחור קשר" value={metrics?.cadence_due ?? null} bad={(metrics?.cadence_due ?? 0) > 0} hint={metrics?.cadence_ok_pct != null ? `${metrics.cadence_ok_pct}% בקצב תקין` : 'לא הוגדר קצב קשר'} />
-              <Kpi label="סריקות שנוספו" value={metrics?.scans_created ?? null} />
-              <Kpi label="ספירות מתכלים" value={metrics?.consumable_counts ?? null} />
+              <Kpi label={t('doctorsCadenceDue')} value={metrics?.cadence_due ?? null} bad={(metrics?.cadence_due ?? 0) > 0} hint={metrics?.cadence_ok_pct != null ? t('cadenceOkPct', { pct: metrics.cadence_ok_pct }) : t('cadenceNotDefined')} />
+              <Kpi label={t('scansAdded')} value={metrics?.scans_created ?? null} />
+              <Kpi label={t('consumableCounts')} value={metrics?.consumable_counts ?? null} />
             </section>
             <section className="card p-4">
-              <SectionHead title={`יעדים — ${period.label}`}>
+              <SectionHead title={t('goalsForPeriodTitle', { period: period.label })}>
                 <button className="btn-secondary !px-4" onClick={() => setGoalModal({})}>
-                  <Plus size={15} /> יעד
+                  <Plus size={15} /> {t('goal')}
                 </button>
               </SectionHead>
-              <GoalBars goals={myGoals} data={data} onEdit={(g) => setGoalModal({ goal: g })} empty="אין יעדים לתקופה. הוסף יעד כדי לעקוב אחרי ההתקדמות." />
+              <GoalBars goals={myGoals} data={data} onEdit={(g) => setGoalModal({ goal: g })} empty={t('noGoalsForPeriodHint')} />
             </section>
           </div>
         </TabPanel>
 
         {/* ---------- weekly schedule ---------- */}
         <TabPanel id="work">
-          <SectionHead title="לוז שבועי" />
+          <SectionHead title={t('weeklySchedule')} />
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex min-w-0 flex-1 items-center justify-between rounded-full border border-slate-200 bg-white px-0.5 sm:max-w-sm">
-                <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-brand-50" onClick={() => setWeek((w) => w - 1)} aria-label="שבוע קודם">
+                <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-brand-50" onClick={() => setWeek((w) => w - 1)} aria-label={t('previousWeek')}>
                   <ChevronRight size={18} />
                 </button>
                 <span aria-live="polite" className="truncate px-1 text-sm font-semibold text-slate-800">
                   {formatDate(wk.start)} – {formatDate(wk.end)}
                 </span>
-                <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-brand-50" onClick={() => setWeek((w) => w + 1)} aria-label="שבוע הבא">
+                <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-brand-50" onClick={() => setWeek((w) => w + 1)} aria-label={t('nextWeek')}>
                   <ChevronLeft size={18} />
                 </button>
               </div>
               {week !== 0 && (
                 <button type="button" className="min-h-9 rounded-full px-3 text-sm font-medium text-brand-700 hover:bg-brand-50" onClick={() => setWeek(0)}>
-                  השבוע
+                  {t('thisWeek')}
                 </button>
               )}
             </div>
-            <p className="text-sm text-slate-600">
-              {weekMeetings.length} פגישות · {weekSurgeries.length} ניתוחים בבתי החולים שלו
-            </p>
+            <p className="text-sm text-slate-600">{t('meetingsAndSurgeriesCount', { meetings: weekMeetings.length, surgeries: weekSurgeries.length })}</p>
             <div className="space-y-2">
               {wk.days.map((d) => {
                 const ms = weekMeetings.filter((m) => m.meeting_date === d).sort((a, b) => (a.meeting_time ?? '').localeCompare(b.meeting_time ?? ''))
@@ -234,15 +236,15 @@ export default function AgentView() {
                 if (ms.length + ss.length === 0)
                   return (
                     <p key={d} className={classNames('flex items-center justify-between px-3 py-1 text-sm text-slate-500', d === today && 'font-semibold text-brand-700')}>
-                      <span>{dayName(d)}</span>
-                      <span className="text-xs">פנוי</span>
+                      <span>{dayName(d, lang === 'en' ? 'en-US' : 'he-IL')}</span>
+                      <span className="text-xs">{t('free')}</span>
                     </p>
                   )
                 return (
                   <section key={d} className={classNames('card p-3', d === today && 'border-brand-300')}>
                     <h3 className="mb-1 text-sm font-semibold text-slate-800">
-                      {dayName(d)}
-                      {d === today && <span className="mr-2 text-xs font-medium text-brand-700">היום</span>}
+                      {dayName(d, lang === 'en' ? 'en-US' : 'he-IL')}
+                      {d === today && <span className="me-2 text-xs font-medium text-brand-700">{t('today')}</span>}
                     </h3>
                     {ms.length > 0 && (
                       <ul className="divide-y divide-slate-100">
@@ -252,8 +254,8 @@ export default function AgentView() {
                               <CalendarDays size={15} className="mt-0.5 shrink-0 text-brand-500" aria-hidden />
                               <span className="min-w-0 flex-1">
                                 <span className="block font-medium text-slate-800">
-                                  {m.meeting_time ? <span className="ml-2 text-xs font-normal text-slate-500">{formatTime(m.meeting_time)}</span> : null}
-                                  {m.subject || 'פגישה'}
+                                  {m.meeting_time ? <span className="ms-2 text-xs font-normal text-slate-500">{formatTime(m.meeting_time)}</span> : null}
+                                  {m.subject || t('meeting')}
                                 </span>
                                 <span className="block text-xs text-slate-600">{[m.meeting_doctors.flatMap((x) => (x.doctor ? [x.doctor.name] : [])).join(', '), m.hospital?.name].filter(Boolean).join(' · ')}</span>
                               </span>
@@ -272,7 +274,7 @@ export default function AgentView() {
                                 {SCAN_PROCEDURE_LABELS[s.procedure_type] ?? s.procedure_type} {s.side}
                               </span>
                               <span className="block text-xs text-slate-600">{[s.hospital?.name, s.surgeon ? `${s.surgeon.title} ${s.surgeon.name}` : ''].filter(Boolean).join(' · ')}</span>
-                              {!s.plan_ready && <span className="text-xs font-medium text-amber-700">תוכנית לא מוכנה</span>}
+                              {!s.plan_ready && <span className="text-xs font-medium text-amber-700">{t('planNotReady')}</span>}
                             </span>
                           </li>
                         ))}
@@ -284,22 +286,22 @@ export default function AgentView() {
             </div>
             {hospitalIds.size === 0 && (
               <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                <Building2 size={14} className="mt-0.5 shrink-0" aria-hidden /> לא שויכו לסוכן בתי חולים (בהגדרות ← בתי חולים), ולכן ניתוחים לא מוצגים בלוז שלו.
+                <Building2 size={14} className="mt-0.5 shrink-0" aria-hidden /> {t('noHospitalsAssignedToAgent')}
               </p>
             )}
           </div>
 
           <div className="mt-8 border-t border-slate-200 pt-5">
-            <SectionHead title="משימות ופרויקטים">
+            <SectionHead title={t('tasksAndProjects')}>
               <button className="btn-primary !px-4" onClick={() => setAssigning(true)}>
-                <Plus size={16} /> הקצה משימה
+                <Plus size={16} /> {t('assignTask')}
               </button>
             </SectionHead>
             <div className="space-y-3">
               {[
-                { title: `באיחור (${overdue.length})`, list: overdue, tone: 'text-red-700' },
-                { title: `תקועות (${blocked.length})`, list: blocked, tone: 'text-red-700' },
-                { title: `שאר המשימות הפתוחות (${rest.length})`, list: rest, tone: 'text-slate-800' },
+                { title: t('overdueCount', { count: overdue.length }), list: overdue, tone: 'text-red-700' },
+                { title: t('blockedCount', { count: blocked.length }), list: blocked, tone: 'text-red-700' },
+                { title: t('restOfOpenTasksCount', { count: rest.length }), list: rest, tone: 'text-slate-800' },
               ]
                 .filter((g) => g.list.length > 0)
                 .map((g) => (
@@ -308,11 +310,11 @@ export default function AgentView() {
                     <ul className="divide-y divide-slate-100">{g.list.map(taskRow)}</ul>
                   </section>
                 ))}
-              {open.length === 0 && <p className="card p-4 text-sm text-slate-600">אין משימות פתוחות.</p>}
+              {open.length === 0 && <p className="card p-4 text-sm text-slate-600">{t('noOpenTasks')}</p>}
               <section className="card p-4">
-                <h3 className="mb-1 font-semibold text-brand-800">פרויקטים באחריותו ({ownedProjects.length})</h3>
+                <h3 className="mb-1 font-semibold text-brand-800">{t('ownedProjectsCount', { count: ownedProjects.length })}</h3>
                 {ownedProjects.length === 0 ? (
-                  <p className="text-sm text-slate-600">אין פרויקטים פעילים.</p>
+                  <p className="text-sm text-slate-600">{t('noActiveProjects')}</p>
                 ) : (
                   <ul className="divide-y divide-slate-100">
                     {ownedProjects.map((p) => {
@@ -324,8 +326,8 @@ export default function AgentView() {
                               {p.name}
                             </span>
                             <span className="flex items-center gap-3 text-xs">
-                              {st.blocked.length > 0 && <span className="text-red-700">{st.blocked.length} תקועות</span>}
-                              {st.overdue.length > 0 && <span className="text-amber-700">{st.overdue.length} באיחור</span>}
+                              {st.blocked.length > 0 && <span className="text-red-700">{t('blockedCountShort', { count: st.blocked.length })}</span>}
+                              {st.overdue.length > 0 && <span className="text-amber-700">{t('overdueCountShort', { count: st.overdue.length })}</span>}
                               <span className="text-slate-600">{st.percent}%</span>
                             </span>
                           </Link>
@@ -341,19 +343,19 @@ export default function AgentView() {
 
         {/* ---------- goals ---------- */}
         <TabPanel id="plan">
-          <SectionHead title="יעדים">
+          <SectionHead title={t('goals')}>
             <button className="btn-primary !px-4" onClick={() => setGoalModal({})}>
-              <Plus size={16} /> יעד חדש
+              <Plus size={16} /> {t('newGoal')}
             </button>
           </SectionHead>
           <div className="space-y-3">
-            <p className="text-sm text-slate-600">יעדים שחופפים ל-{period.label}. הסוכן רואה את היעדים וההתקדמות שלו בדף הבית.</p>
+            <p className="text-sm text-slate-600">{t('goalsOverlappingPeriod', { period: period.label })}</p>
             <div className="card p-4">
               <GoalBars goals={myGoals} data={data} onEdit={(g) => setGoalModal({ goal: g })} />
             </div>
             {otherGoals.length > 0 && (
               <details className="card p-4">
-                <summary className="flex min-h-9 cursor-pointer items-center text-sm font-medium text-slate-700">יעדים מתקופות אחרות ({otherGoals.length})</summary>
+                <summary className="flex min-h-9 cursor-pointer items-center text-sm font-medium text-slate-700">{t('goalsFromOtherPeriods', { count: otherGoals.length })}</summary>
                 <div className="mt-3">
                   <GoalBars goals={otherGoals} data={data} onEdit={(g) => setGoalModal({ goal: g })} />
                 </div>
@@ -361,10 +363,10 @@ export default function AgentView() {
             )}
           </div>
           <div className="mt-8 border-t border-slate-200 pt-5">
-            <SectionHead title="תהליכים" />
+            <SectionHead title={t('processes')} />
             <AgentProcesses agentId={id} />
             <div className="mt-6" />
-            <SectionHead title="הכשרות" />
+            <SectionHead title={t('trainings')} />
             <TrainingPanel agentId={id} />
             <div className="mt-3">
               <LearnSummary agentId={id} />
@@ -376,26 +378,26 @@ export default function AgentView() {
         <TabPanel id="talks">
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="space-y-3">
-              <SectionHead title="שיחות וסיכומים">
+              <SectionHead title={t('talksAndSummaries')}>
                 <button className="btn-primary !px-4" onClick={() => setReviewing(true)}>
-                  <Plus size={16} /> סיכום שיחה
+                  <Plus size={16} /> {t('talkSummary')}
                 </button>
               </SectionHead>
-              {(reviews.data ?? []).length === 0 && <p className="card p-4 text-sm text-slate-600">עדיין לא נרשמו שיחות. לאחר כל שיחת מעקב אפשר לתעד סיכום, הסכמות ומשימות להמשך.</p>}
+              {(reviews.data ?? []).length === 0 && <p className="card p-4 text-sm text-slate-600">{t('noTalksRecordedYet')}</p>}
               <ul className="space-y-2">
                 {(reviews.data ?? []).map((r: AgentReview) => {
-                  const followUp = (data?.tasks ?? []).filter((t) => t.review_id === r.id)
+                  const followUp = (data?.tasks ?? []).filter((task) => task.review_id === r.id)
                   const isOpen = openReview === r.id
                   return (
                     <li key={r.id} className="card p-3">
-                      <button className="flex min-h-11 w-full flex-col items-stretch gap-1 text-right" aria-expanded={isOpen} onClick={() => setOpenReview(isOpen ? null : r.id)}>
+                      <button className="flex min-h-11 w-full flex-col items-stretch gap-1 text-end" aria-expanded={isOpen} onClick={() => setOpenReview(isOpen ? null : r.id)}>
                         <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                           <span className="text-sm font-semibold text-slate-800">
                             {REVIEW_KINDS[r.kind]} · {formatDate(r.review_date)}
                           </span>
                           <span className="flex items-center gap-2 text-xs text-slate-600">
-                            {r.rating && <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-slate-700">הערכה {r.rating}/5</span>}
-                            {followUp.length > 0 && `${followUp.filter((t) => t.status === 'done').length}/${followUp.length} משימות`}
+                            {r.rating && <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-slate-700">{t('ratingOf5', { rating: r.rating })}</span>}
+                            {followUp.length > 0 && t('tasksDoneOfTotal', { done: followUp.filter((task) => task.status === 'done').length, total: followUp.length })}
                           </span>
                         </span>
                         {!isOpen && r.summary && (
@@ -413,22 +415,22 @@ export default function AgentView() {
                           )}
                           {r.agreements && (
                             <p dir="auto" className="whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-slate-700">
-                              <span className="font-medium">הסכמות: </span>
+                              <span className="font-medium">{t('agreementsColon')} </span>
                               {r.agreements}
                             </p>
                           )}
                           {followUp.length > 0 && (
                             <ul className="space-y-0.5 text-xs">
-                              {followUp.map((t) => (
-                                <li key={t.id} className={t.status === 'done' ? 'text-slate-500 line-through' : 'text-slate-700'}>
-                                  • {t.description}
-                                  {t.due_date ? ` (${formatDate(t.due_date)})` : ''}
+                              {followUp.map((task) => (
+                                <li key={task.id} className={task.status === 'done' ? 'text-slate-500 line-through' : 'text-slate-700'}>
+                                  • {task.description}
+                                  {task.due_date ? ` (${formatDate(task.due_date)})` : ''}
                                 </li>
                               ))}
                             </ul>
                           )}
-                          <ConfirmButton className="btn-ghost text-sm text-red-600" message="למחוק את הסיכום? המשימות שנוצרו ממנו יישארו." onConfirm={() => delReview.mutate(r.id)}>
-                            <Trash2 size={14} /> מחיקה
+                          <ConfirmButton className="btn-ghost text-sm text-red-600" message={t('deleteReviewConfirm')} onConfirm={() => delReview.mutate(r.id)}>
+                            <Trash2 size={14} /> {t('delete')}
                           </ConfirmButton>
                         </div>
                       )}
@@ -439,8 +441,8 @@ export default function AgentView() {
             </section>
 
             <section className="space-y-3">
-              <SectionHead title="הערות מנהל" />
-              <p className="-mt-2 text-xs text-slate-600">גלויות רק למנהלים.</p>
+              <SectionHead title={t('managerNotes')} />
+              <p className="-mt-2 text-xs text-slate-600">{t('visibleToAdminsOnly')}</p>
               <form
                 className="space-y-2"
                 onSubmit={(e) => {
@@ -449,20 +451,20 @@ export default function AgentView() {
                   addNote.mutate({ agent_id: id, body: noteText, note_date: today }, { onSuccess: () => setNoteText('') })
                 }}
               >
-                <Field label="הערה חדשה">
-                  <textarea className="input min-h-20" dir="auto" placeholder="הערה חופשית על הסוכן…" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
+                <Field label={t('newNote')}>
+                  <textarea className="input min-h-20" dir="auto" placeholder={t('freeNoteAboutAgent')} value={noteText} onChange={(e) => setNoteText(e.target.value)} />
                 </Field>
                 <button className="btn-secondary" disabled={!noteText.trim() || addNote.isPending}>
-                  הוסף הערה
+                  {t('addNote')}
                 </button>
               </form>
-              {(notes.data ?? []).length === 0 && <p className="text-sm text-slate-600">אין הערות עדיין.</p>}
+              {(notes.data ?? []).length === 0 && <p className="text-sm text-slate-600">{t('noNotesYet')}</p>}
               <ul className="space-y-2">
                 {(notes.data ?? []).map((n) => (
                   <li key={n.id} className="card p-3">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-xs text-slate-600">{formatDate(n.note_date)}</p>
-                      <ConfirmButton className="btn-ghost !px-2 text-slate-500 hover:text-red-600" message="למחוק את ההערה?" label="מחיקת ההערה" onConfirm={() => delNote.mutate(n.id)}>
+                      <ConfirmButton className="btn-ghost !px-2 text-slate-500 hover:text-red-600" message={t('deleteNoteConfirm')} label={t('deleteNoteLabel')} onConfirm={() => delNote.mutate(n.id)}>
                         <Trash2 size={15} />
                       </ConfirmButton>
                     </div>
@@ -475,54 +477,54 @@ export default function AgentView() {
             </section>
           </div>
           <div className="mt-8 space-y-3 border-t border-slate-200 pt-5" id="agent-evaluation">
-            <SectionHead title="הערכה וסיכום ביצועים">
+            <SectionHead title={t('performanceReviewTitle')}>
               <button className="btn-secondary !px-4 print:hidden" onClick={() => window.print()}>
-                <Printer size={15} /> הדפס
+                <Printer size={15} /> {t('print')}
               </button>
             </SectionHead>
-            <p className="text-sm text-slate-600 print:hidden">סיכום ביצועים ל-{period.label}, להדפסה או לשמירה כ-PDF.</p>
+            <p className="text-sm text-slate-600 print:hidden">{t('performanceSummaryForPeriod', { period: period.label })}</p>
             <div className="card space-y-4 p-4 sm:p-5">
               <div>
-                <h3 className="text-lg font-bold text-brand-800">סיכום ביצועים — {name}</h3>
+                <h3 className="text-lg font-bold text-brand-800">{t('performanceSummaryNamed', { name })}</h3>
                 <p className="text-sm text-slate-600">{period.label}</p>
               </div>
               <table className="w-full text-sm">
                 <tbody>
                   {[
-                    ['פגישות שהתקיימו', metrics?.meetings_held],
-                    ['רופאים בקצב קשר תקין', metrics?.cadence_ok_pct != null ? `${metrics.cadence_ok_pct}%` : '—'],
-                    ['משימות שהושלמו בתקופה', metrics?.tasks_done],
-                    ['משימות פתוחות / באיחור / תקועות', `${metrics?.tasks_open ?? 0} / ${metrics?.tasks_overdue ?? 0} / ${metrics?.tasks_blocked ?? 0}`],
-                    ['סריקות שנוספו', metrics?.scans_created],
-                    ['ספירות מתכלים', metrics?.consumable_counts],
-                    ['רופאים פוטנציאליים חדשים', metrics?.new_potential_doctors],
-                    ['ניתוחים בבתי החולים שבאחריותו', metrics?.surgeries_covered],
+                    [t('meetingsHeld'), metrics?.meetings_held],
+                    [t('doctorsOnTrackCadence'), metrics?.cadence_ok_pct != null ? `${metrics.cadence_ok_pct}%` : '—'],
+                    [t('tasksCompletedInPeriod'), metrics?.tasks_done],
+                    [t('openOverdueBlockedTasks'), `${metrics?.tasks_open ?? 0} / ${metrics?.tasks_overdue ?? 0} / ${metrics?.tasks_blocked ?? 0}`],
+                    [t('scansAdded'), metrics?.scans_created],
+                    [t('consumableCounts'), metrics?.consumable_counts],
+                    [t('newPotentialDoctors'), metrics?.new_potential_doctors],
+                    [t('surgeriesInHisResponsibleHospitals'), metrics?.surgeries_covered],
                   ].map(([k, v]) => (
                     <tr key={String(k)} className="border-b border-slate-100">
-                      <td className="py-2 pl-3 text-slate-700">{k}</td>
-                      <td className="py-2 text-left font-semibold text-slate-800">{v ?? '—'}</td>
+                      <td className="py-2 ps-3 text-slate-700">{k}</td>
+                      <td className="py-2 text-start font-semibold text-slate-800">{v ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               <div>
-                <h4 className="mb-2 font-semibold text-slate-800">יעדים</h4>
+                <h4 className="mb-2 font-semibold text-slate-800">{t('goals')}</h4>
                 <GoalBars goals={myGoals} data={data} />
                 {myGoals.length > 0 && (
                   <p className="mt-2 text-xs text-slate-600">
-                    ממוצע התקדמות: {Math.round(myGoals.map((g) => goalProgress(g, data).pct).reduce((a, b) => a + b, 0) / myGoals.length)}%
+                    {t('averageProgress', { pct: Math.round(myGoals.map((g) => goalProgress(g, data).pct).reduce((a, b) => a + b, 0) / myGoals.length) })}
                   </p>
                 )}
               </div>
               {periodReviews.length > 0 && (
                 <div>
-                  <h4 className="mb-2 font-semibold text-slate-800">שיחות בתקופה</h4>
+                  <h4 className="mb-2 font-semibold text-slate-800">{t('talksInPeriod')}</h4>
                   <ul className="space-y-2 text-sm">
                     {periodReviews.map((r) => (
                       <li key={r.id} dir="auto" className="text-slate-700">
                         <span className="font-medium">
                           {formatDate(r.review_date)} · {REVIEW_KINDS[r.kind]}
-                          {r.rating ? ` · הערכה ${r.rating}/5` : ''}:
+                          {r.rating ? t('ratingOf5Suffix', { rating: r.rating }) : ''}:
                         </span>{' '}
                         {r.summary}
                       </li>
@@ -530,7 +532,7 @@ export default function AgentView() {
                   </ul>
                 </div>
               )}
-              <p className="text-xs text-slate-500">{Object.entries(AUTO_METRICS).length} מדדים נמדדים אוטומטית מהמערכת; יעדי מכירות מעודכנים ידנית על ידי המנהל.</p>
+              <p className="text-xs text-slate-500">{t('autoMetricsNote', { count: Object.entries(AUTO_METRICS).length })}</p>
             </div>
           </div>
         </TabPanel>

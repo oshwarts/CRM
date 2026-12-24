@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useImageUrl } from '../lib/learnApi'
 import { classNames } from '../lib/utils'
 
@@ -23,6 +24,7 @@ function youtubeId(url: string): string | null {
 
 /** a YouTube video plays inside the page; any other link opens in a new tab */
 export function VideoLink({ url }: { url: string }) {
+  const { t } = useTranslation('learn')
   if (!url.trim()) return null
   const id = youtubeId(url.trim())
   if (id && /^[\w-]{6,20}$/.test(id)) {
@@ -31,7 +33,7 @@ export function VideoLink({ url }: { url: string }) {
         <iframe
           className="h-full w-full"
           src={`https://www.youtube-nocookie.com/embed/${id}`}
-          title="וידאו"
+          title={t('video')}
           allow="accelerometer; encrypted-media; picture-in-picture"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
@@ -42,7 +44,7 @@ export function VideoLink({ url }: { url: string }) {
   const safe = /^https?:\/\//i.test(url.trim())
   return safe ? (
     <a href={url.trim()} target="_blank" rel="noopener noreferrer" className="btn-secondary inline-flex">
-      ▶ פתח את הוידאו
+      ▶ {t('openVideo')}
     </a>
   ) : null
 }

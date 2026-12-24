@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileText, FolderUp, Image as ImageIcon, Link2, Pencil, Plus, Presentation, Search, Trash2 } from 'lucide-react'
 import {
   openInfoDocument,
@@ -30,6 +31,7 @@ function iconFor(d: InfoDocument) {
 const fmtSize = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(b / 1024))}KB`)
 
 export default function Info() {
+  const { t } = useTranslation('common')
   const { isAdmin } = useAuth()
   const docs = useInfoDocuments()
   const categories = useInfoCategories()
@@ -68,7 +70,7 @@ export default function Info() {
           d.category?.name,
           ...d.tags,
           ...d.procedures.map((p) => procName.get(p.procedure_id)),
-          d.procedures.length ? '' : 'כללי',
+          d.procedures.length ? '' : t('infoGeneral'),
         ]
           .filter(Boolean)
           .join(' '),
@@ -81,17 +83,17 @@ export default function Info() {
         a.title.localeCompare(b.title, 'he'),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docs.data, catFilter, procFilter, procedures.data, q, procName, catSort])
+  }, [docs.data, catFilter, procFilter, procedures.data, q, procName, catSort, t])
 
   // not searching → grouped by procedure (documents of several procedures appear in each)
   const sections = useMemo(() => {
-    const order = [...(procedures.data ?? []).map((p) => ({ key: p.id, name: p.name })), { key: GENERAL, name: 'כללי — לכל הפרוצדורות' }]
+    const order = [...(procedures.data ?? []).map((p) => ({ key: p.id, name: p.name })), { key: GENERAL, name: t('infoGeneralForAllProcedures') }]
     return order
       .filter((s) => !procFilter || expandProcedure(procFilter, procedures.data ?? []).has(s.key))
       .map((s) => ({ ...s, docs: matches.filter((d) => procIdsOf(d).includes(s.key)) }))
       .filter((s) => s.docs.length > 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matches, procedures.data, procFilter])
+  }, [matches, procedures.data, procFilter, t])
 
   async function open(d: InfoDocument) {
     setError((await openInfoDocument(d)) ?? '')
@@ -103,7 +105,7 @@ export default function Info() {
       <li key={d.id} className="flex items-stretch gap-1">
         <button
           onClick={() => open(d)}
-          className="card flex min-w-0 flex-1 items-start gap-3 p-3 text-right transition hover:border-brand-300 hover:shadow-sm"
+          className="card flex min-w-0 flex-1 items-start gap-3 p-3 text-end transition hover:border-brand-300 hover:shadow-sm"
         >
           <span className={classNames('grid h-10 w-10 shrink-0 place-items-center rounded-lg', cls)}>
             <Icon size={20} />
@@ -117,10 +119,10 @@ export default function Info() {
               {showProcs &&
                 procIdsOf(d).map((id) => (
                   <span key={id} className="chip border-brand-200 bg-brand-50 !px-2 !py-0 text-brand-700">
-                    {id === GENERAL ? 'כללי' : procName.get(id)}
+                    {id === GENERAL ? t('infoGeneral') : procName.get(id)}
                   </span>
                 ))}
-              {d.kind === 'file' ? fmtSize(d.file_size) : 'קישור'}
+              {d.kind === 'file' ? fmtSize(d.file_size) : t('infoLink')}
               {' · '}
               {formatDate(d.created_at.slice(0, 10))}
               {d.uploader?.full_name ? ` · ${d.uploader.full_name}` : ''}
@@ -128,9 +130,9 @@ export default function Info() {
             {d.description && <span className="mt-1 line-clamp-2 block text-xs text-slate-500">{d.description}</span>}
             {d.tags.length > 0 && (
               <span className="mt-1 flex flex-wrap gap-1">
-                {d.tags.map((t) => (
-                  <span key={t} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500">
-                    #{t}
+                {d.tags.map((tag) => (
+                  <span key={tag} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500">
+                    #{tag}
                   </span>
                 ))}
               </span>
@@ -138,13 +140,13 @@ export default function Info() {
           </span>
         </button>
         <div className="flex flex-col justify-center gap-0.5">
-          <button className="btn-ghost !px-2" onClick={() => setEditing(d)} aria-label="עריכה">
+          <button className="btn-ghost !px-2" onClick={() => setEditing(d)} aria-label={t('edit')}>
             <Pencil size={17} />
           </button>
           {isAdmin && (
             <ConfirmButton
               className="btn-ghost !px-2 text-red-500"
-              onConfirm={() => del.mutate(d, { onError: (e) => setError(e instanceof Error ? e.message : 'המחיקה נכשלה') })}
+              onConfirm={() => del.mutate(d, { onError: (e) => setError(e instanceof Error ? e.message : t('infoDeleteFailed')) })}
             >
               <Trash2 size={17} />
             </ConfirmButton>
@@ -174,40 +176,40 @@ export default function Info() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">מידע קליני</h1>
-          <p className="text-sm text-slate-500">פרוטוקולים, מחקרים ומידע על הציוד — לפי פרוצדורה</p>
+          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{t('infoPageTitle')}</h1>
+          <p className="text-sm text-slate-500">{t('infoPageSubtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={() => setImporting(true)}>
             <FolderUp size={16} />
-            ייבוא תיקייה
+            {t('infoImportFolder')}
           </button>
           <button className="btn-primary" onClick={() => setAdding(true)}>
             <Plus size={16} />
-            העלאת מסמך
+            {t('infoUploadDocument')}
           </button>
         </div>
       </div>
 
       <div className="card space-y-3 p-3 sm:p-4">
         <label className="relative block">
-          <Search size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={18} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
-            className="input !py-2.5 !pr-10 text-base"
-            placeholder="חיפוש במסמכים: שם, תגית, הליך"
+            className="input !py-2.5 !pe-10 text-base"
+            placeholder={t('infoSearchPlaceholder')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {chip('', 'הכול')}
+          {chip('', t('infoAll'))}
           {(procedures.data ?? []).map((p) => chip(p.id, p.name))}
-          {chip(GENERAL, 'כללי')}
+          {chip(GENERAL, t('infoGeneral'))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select className="input !w-auto" aria-label="קטגוריה" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
-            <option value="">כל הקטגוריות</option>
+          <select className="input !w-auto" aria-label={t('infoCategory')} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+            <option value="">{t('infoAllCategories')}</option>
             {(categories.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -215,7 +217,7 @@ export default function Info() {
             ))}
           </select>
           <span className="text-sm text-slate-400">
-            {matches.length} מסמכים{searching || procFilter || catFilter ? ' תואמים' : ''}
+            {searching || procFilter || catFilter ? t('infoDocsCountMatching', { count: matches.length }) : t('infoDocsCount', { count: matches.length })}
           </span>
           {(searching || procFilter || catFilter) && (
             <button
@@ -226,7 +228,7 @@ export default function Info() {
                 setCatFilter('')
               }}
             >
-              נקה
+              {t('infoClear')}
             </button>
           )}
         </div>
@@ -236,8 +238,8 @@ export default function Info() {
 
       {matches.length === 0 ? (
         <EmptyState
-          title={docs.data?.length ? 'לא נמצאו מסמכים' : 'עדיין לא הועלו מסמכים'}
-          hint={docs.data?.length ? 'נסה לשנות את החיפוש או הסינון' : 'לחץ על "העלאת מסמך" כדי להתחיל'}
+          title={docs.data?.length ? t('infoNoDocsFound') : t('infoNoDocsYet')}
+          hint={docs.data?.length ? t('infoTryChangingFilter') : t('infoClickToStart')}
         />
       ) : searching ? (
         <ul className="grid gap-2 lg:grid-cols-2">{matches.map((d) => card(d, true))}</ul>

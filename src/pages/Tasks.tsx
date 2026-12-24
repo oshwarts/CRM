@@ -1,5 +1,6 @@
 import { SwipeToComplete } from '../components/SwipeToComplete'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from '../lib/toast'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Briefcase, Building2, CalendarDays, ChevronDown, ChevronLeft, Flame, GraduationCap, ListChecks, Pencil, Plus, Repeat, Search, Stethoscope, User } from 'lucide-react'
@@ -25,15 +26,16 @@ import { bucketOf, compareOpen, daysFrom, dueLabel, taskError, TASK_CATEGORIES, 
 
 const CATEGORY_ICON: Record<TaskCategory, typeof Briefcase> = { work: Briefcase, personal: User, study: GraduationCap }
 
-const BUCKETS: { key: Bucket; label: string; tone: string }[] = [
-  { key: 'overdue', label: 'באיחור', tone: 'text-red-600' },
-  { key: 'today', label: 'להיום', tone: 'text-amber-700' },
-  { key: 'week', label: 'בשבוע הקרוב', tone: 'text-slate-800' },
-  { key: 'later', label: 'מאוחר יותר', tone: 'text-slate-800' },
-  { key: 'none', label: 'ללא תאריך', tone: 'text-slate-500' },
+const BUCKETS: { key: Bucket; labelKey: string; tone: string }[] = [
+  { key: 'overdue', labelKey: 'bucketOverdue', tone: 'text-red-600' },
+  { key: 'today', labelKey: 'bucketToday', tone: 'text-amber-700' },
+  { key: 'week', labelKey: 'bucketWeek', tone: 'text-slate-800' },
+  { key: 'later', labelKey: 'bucketLater', tone: 'text-slate-800' },
+  { key: 'none', labelKey: 'bucketNone', tone: 'text-slate-500' },
 ]
 
 export default function Tasks() {
+  const { t: tr } = useTranslation('tasks')
   const { user, isAdmin } = useAuth()
   const tasks = useTasks()
   const agents = useAgents()
@@ -103,6 +105,7 @@ export default function Tasks() {
 
   const groups = BUCKETS.map((b) => ({
     ...b,
+    label: tr(b.labelKey),
     items: openList.filter((t) => bucketOf(t.due_date) === b.key).sort(compareOpen), // urgent first, then by date
   })).filter((g) => g.items.length)
 
@@ -137,7 +140,7 @@ export default function Tasks() {
   const myOverdue = mine.filter((t) => bucketOf(t.due_date) === 'overdue').length
 
   function fail(e: unknown) {
-    setError(taskError(e, 'הפעולה נכשלה'))
+    setError(taskError(e, tr('actionFailed')))
   }
 
   function addQuick() {
@@ -174,7 +177,7 @@ export default function Tasks() {
         onError: fail,
         // a repeating task opens the next one when completed, so only the others can be undone
         onSuccess: () =>
-          toast(done ? 'המשימה סומנה כבוצעה' : 'המשימה נפתחה מחדש', t.recurrence === 'none' ? { action: { label: 'ביטול', run: () => setDone.mutate({ task: t, done: !done }) } } : {}),
+          toast(done ? tr('taskMarkedDone') : tr('taskReopened'), t.recurrence === 'none' ? { action: { label: tr('undo'), run: () => setDone.mutate({ task: t, done: !done }) } } : {}),
       },
     )
   }
@@ -189,7 +192,7 @@ export default function Tasks() {
     return (
       <li key={t.id}>
         <SwipeToComplete disabled={t.is_done} onComplete={() => markDone(t, true)}>
-        <div className={classNames('card p-3', t.priority === 'urgent' && !t.is_done && 'border-r-4 border-r-red-400')}>
+        <div className={classNames('card p-3', t.priority === 'urgent' && !t.is_done && 'border-e-4 border-e-red-400')}>
         <div className="flex items-start gap-1">
           <label className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center">
             <input
@@ -197,11 +200,11 @@ export default function Tasks() {
               className="h-6 w-6 cursor-pointer accent-emerald-600"
               checked={t.is_done}
               onChange={(e) => markDone(t, e.target.checked)}
-              aria-label={`${t.is_done ? 'פתח מחדש' : 'סמן כבוצע'}: ${t.description.slice(0, 60)}`}
+              aria-label={`${t.is_done ? tr('reopen') : tr('markDoneShort')}: ${t.description.slice(0, 60)}`}
             />
           </label>
           <div className="min-w-0 flex-1">
-            <button className="block min-h-[40px] w-full py-2 text-right" onClick={() => setEditing(t)}>
+            <button className="block min-h-[40px] w-full py-2 text-end" onClick={() => setEditing(t)}>
               <span dir="auto" className={classNames('block whitespace-pre-line break-words text-sm font-medium', t.is_done ? 'text-slate-400 line-through' : 'text-slate-800')}>
                 {t.description}
               </span>
@@ -220,12 +223,12 @@ export default function Tasks() {
               )}
               {t.priority === 'urgent' && !t.is_done && (
                 <span className="chip border-red-200 bg-red-50 !px-2 !py-0 text-red-600">
-                  <Flame size={12} /> דחוף
+                  <Flame size={12} /> {tr('urgent')}
                 </span>
               )}
               {t.recurrence !== 'none' && (
                 <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-slate-600">
-                  <Repeat size={12} /> {t.recurrence === 'weekly' ? 'שבועית' : 'חודשית'}
+                  <Repeat size={12} /> {t.recurrence === 'weekly' ? tr('weekly') : tr('monthly')}
                 </span>
               )}
               {isMine && category === 'all' && taskCategory !== 'work' && (
@@ -235,7 +238,7 @@ export default function Tasks() {
               )}
               {(t.coordinator || t.coordinator_text) && (
                 <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-slate-600">
-                  מתאם אמי: {[t.coordinator?.name, t.coordinator_text].filter(Boolean).join(" · ")}
+                  {tr('amiCoordinator')} {[t.coordinator?.name, t.coordinator_text].filter(Boolean).join(" · ")}
                 </span>
               )}
               {t.doctor && (
@@ -250,15 +253,15 @@ export default function Tasks() {
               )}
               {t.project && (
                 <Link to={`/projects/${t.project.id}`} className="chip border-brand-200 bg-brand-50 !px-2 !py-0 text-brand-700 hover:underline max-sm:!min-h-10">
-                  פרויקט: {t.project.name}
+                  {tr('projectLabel')} {t.project.name}
                   {t.area ? ` · ${t.area.name}` : ''}
                 </Link>
               )}
-              {t.status === 'blocked' && !t.is_done && <span className="chip border-red-200 bg-red-50 !px-2 !py-0 text-red-600">תקוע</span>}
-              {t.waiting_for && !t.is_done && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-amber-700">ממתין ל: {t.waiting_for}</span>}
+              {t.status === 'blocked' && !t.is_done && <span className="chip border-red-200 bg-red-50 !px-2 !py-0 text-red-600">{tr('blocked')}</span>}
+              {t.waiting_for && !t.is_done && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-amber-700">{tr('waitingFor')} {t.waiting_for}</span>}
               {t.meeting && (
                 <Link to={`/meetings/${t.meeting.id}`} className="chip border-brand-200 bg-brand-50 !px-2 !py-0 text-brand-700 hover:underline max-sm:!min-h-10">
-                  פגישה: {t.meeting.subject}
+                  {tr('meetingLabel')} {t.meeting.subject}
                 </Link>
               )}
               {isAdmin && t.assignee && t.assignee.id !== user?.id && (
@@ -267,11 +270,11 @@ export default function Tasks() {
                 </span>
               )}
               <PendingMark id={t.id} />
-              {t.is_done && t.done_at && <span className="text-slate-400">בוצע {formatDate(t.done_at)}</span>}
+              {t.is_done && t.done_at && <span className="text-slate-400">{tr('doneOn', { date: formatDate(t.done_at) })}</span>}
             </div>
           </div>
           <div className="flex shrink-0 items-center">
-            <button className="btn-ghost hidden !px-2 sm:inline-flex" onClick={() => setEditing(t)} aria-label="עריכה">
+            <button className="btn-ghost hidden !px-2 sm:inline-flex" onClick={() => setEditing(t)} aria-label={tr('edit')}>
               <Pencil size={15} />
             </button>
             <button
@@ -285,7 +288,7 @@ export default function Tasks() {
                 })
               }
               aria-expanded={expanded}
-              aria-label={total > 0 ? `שלבים, ${done} מתוך ${total}` : 'שלבים'}
+              aria-label={total > 0 ? tr('stepsProgressAria', { done, total }) : tr('stepsAria')}
             >
               {total > 0 && <span className="text-xs">{done}/{total}</span>}
               {expanded ? <ChevronDown size={16} /> : <ChevronLeft size={16} />}
@@ -294,8 +297,8 @@ export default function Tasks() {
         </div>
 
         {total > 0 && (
-          <div className="mr-11 mt-1 flex items-center gap-2">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="התקדמות בשלבים">
+          <div className="me-11 mt-1 flex items-center gap-2">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={tr('stepsProgress')}>
               <div className="h-full bg-emerald-500 transition-all" style={{ width: `${(done / total) * 100}%` }} />
             </div>
             <span className="shrink-0 text-xs font-medium text-slate-500">
@@ -305,7 +308,7 @@ export default function Tasks() {
         )}
 
         {expanded && (
-          <div className="mr-11 mt-2 space-y-1">
+          <div className="me-11 mt-2 space-y-1">
             {t.subtasks.map((s) => {
               const sd = s.is_done ? null : daysFrom(s.due_date)
               const late = sd !== null && sd < 0
@@ -317,7 +320,7 @@ export default function Tasks() {
                       className="h-6 w-6 shrink-0 accent-emerald-600"
                       checked={s.is_done}
                       onChange={(e) => toggleSub.mutate({ id: s.id, is_done: e.target.checked }, { onError: fail })}
-                      aria-label={`${s.is_done ? 'פתח מחדש' : 'סמן כבוצע'}: ${s.text.slice(0, 60)}`}
+                      aria-label={`${s.is_done ? tr('reopen') : tr('markDoneShort')}: ${s.text.slice(0, 60)}`}
                     />
                     <span dir="auto" className={classNames('min-w-0 [overflow-wrap:anywhere]', s.is_done ? 'text-slate-400 line-through' : 'text-slate-700')}>
                       {s.text}
@@ -329,7 +332,7 @@ export default function Tasks() {
                     <input
                       type="date"
                       className="w-[7.5rem] rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs text-slate-600"
-                      aria-label={`תאריך יעד לשלב: ${s.text.slice(0, 40)}`}
+                      aria-label={tr('subtaskDueAria', { text: s.text.slice(0, 40) })}
                       value={s.due_date ?? ''}
                       onChange={(e) => setSubDue.mutate({ id: s.id, due_date: e.target.value || null }, { onError: fail })}
                     />
@@ -352,20 +355,20 @@ export default function Tasks() {
               <input
                 className="input !py-1.5 text-sm"
                 dir="auto"
-                aria-label="שלב חדש"
+                aria-label={tr('newStepAria')}
                 enterKeyHint="done"
-                placeholder="הוסף שלב…"
+                placeholder={tr('addStepPlaceholder')}
                 value={subText[t.id] ?? ''}
                 onChange={(e) => setSubText((x) => ({ ...x, [t.id]: e.target.value }))}
               />
               <input
                 type="date"
                 className="input !w-auto !py-1.5 text-sm"
-                aria-label="תאריך יעד לשלב החדש"
+                aria-label={tr('newStepDueAria')}
                 value={subDue[t.id] ?? ''}
                 onChange={(e) => setSubDue_((x) => ({ ...x, [t.id]: e.target.value }))}
               />
-              <button className="btn-secondary !px-3" aria-label="הוסף שלב">
+              <button className="btn-secondary !px-3" aria-label={tr('addStepButton')}>
                 <Plus size={16} />
               </button>
             </form>
@@ -401,16 +404,16 @@ export default function Tasks() {
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-brand-800 sm:text-3xl">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#00326d] text-white"><ListChecks size={20} /></span>
-            משימות
+            {tr('tasksTitle')}
           </h1>
           <p className="flex flex-wrap gap-x-2 text-sm text-slate-500">
-            <span>{loading || failed ? ' ' : myOpen === 0 ? 'אין משימות פתוחות' : myOpen === 1 ? 'משימה פתוחה אחת' : `${myOpen} משימות פתוחות`}</span>
-            {!loading && !failed && myOverdue > 0 && <span className="whitespace-nowrap font-medium text-red-600">{myOverdue} באיחור</span>}
+            <span>{loading || failed ? ' ' : myOpen === 0 ? tr('noOpenTasksShort') : myOpen === 1 ? tr('oneOpenTask') : tr('openTasksCount', { count: myOpen })}</span>
+            {!loading && !failed && myOverdue > 0 && <span className="whitespace-nowrap font-medium text-red-600">{tr('overdueSuffix', { count: myOverdue })}</span>}
           </p>
         </div>
         <button className="btn-secondary shrink-0" onClick={() => setAdding(true)} disabled={loading}>
           <Plus size={16} />
-          משימה חדשה
+          {tr('newTask')}
         </button>
       </div>
 
@@ -424,21 +427,21 @@ export default function Tasks() {
         <input
           className="input !border-0 !shadow-none"
           dir="auto"
-          aria-label="הוספה מהירה של משימה"
+          aria-label={tr('quickAddAria')}
           enterKeyHint="done"
-          placeholder="משימה חדשה…"
+          placeholder={tr('newTaskPlaceholder')}
           disabled={loading || failed}
           value={quickText}
           onChange={(e) => setQuickText(e.target.value)}
         />
         <button className="btn-primary shrink-0" disabled={!quickText.trim() || quick.isPending || loading || failed}>
           <Plus size={16} />
-          הוסף
+          {tr('addButton')}
         </button>
       </form>
       {quickGuess && (
         <div className="-mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-700">
-          <span>זיהיתי ויישמר עם המשימה:</span>
+          <span>{tr('detectedWillSave')}</span>
           {quickGuess.found.map((f, i) => (
             <span key={i} className="chip border-violet-200 bg-white !px-2 !py-0 text-violet-700">
               {f.label}
@@ -449,13 +452,13 @@ export default function Tasks() {
 
       <div className="card space-y-3 p-3">
         <label className="relative block">
-          <Search size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input type="search" className="input !pr-10" aria-label="חיפוש במשימות" placeholder="חיפוש: משימה, רופא, בית חולים…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search size={18} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input type="search" className="input !pe-10" aria-label={tr('searchTasksAria')} placeholder={tr('searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {isAdmin && (
-          <select className="input !py-1.5 text-sm sm:!w-auto" value={who} onChange={(e) => setWho(e.target.value)} aria-label="משימות של">
-            <option value="me">המשימות שלי</option>
-            <option value="all">כל הסוכנים</option>
+          <select className="input !py-1.5 text-sm sm:!w-auto" value={who} onChange={(e) => setWho(e.target.value)} aria-label={tr('tasksOfAria')}>
+            <option value="me">{tr('myTasks')}</option>
+            <option value="all">{tr('allAgents')}</option>
             {(agents.data ?? [])
               .filter((a) => a.id !== user?.id)
               .map((a) => (
@@ -466,8 +469,8 @@ export default function Tasks() {
           </select>
         )}
  
-        <div role="radiogroup" aria-label="אילו משימות להציג" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
-          {([['open', 'פתוחות', counts.open], ['done', 'בוצעו', counts.done], ['all', 'הכול', counts.open + counts.done]] as const).map(([k, label, n]) => (
+        <div role="radiogroup" aria-label={tr('whichTasksAria')} className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+          {([['open', tr('statusOpen'), counts.open], ['done', tr('statusDone'), counts.done], ['all', tr('statusAll'), counts.open + counts.done]] as const).map(([k, label, n]) => (
             <button
               key={k}
               type="button"
@@ -481,11 +484,11 @@ export default function Tasks() {
           ))}
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
-          {chip(urgentOnly, 'דחוף בלבד', () => setUrgentOnly((v) => !v))}
+          {chip(urgentOnly, tr('urgentOnly'), () => setUrgentOnly((v) => !v))}
           {isMine && (
             <>
               <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-slate-200" />
-              <div role="radiogroup" aria-label="קטגוריה" className="flex shrink-0 items-center gap-1.5">
+              <div role="radiogroup" aria-label={tr('categoryAria')} className="flex shrink-0 items-center gap-1.5">
                 {category !== 'all' &&
                   chip(true, `${TASK_CATEGORY_LABELS[category]} (${categoryCounts[category]})`, () => setCategory('all'))}
                 {category === 'all' &&
@@ -504,12 +507,12 @@ export default function Tasks() {
         <ErrorState error={tasks.error} />
       ) : list.length === 0 ? (
         <EmptyState
-          title={filtered ? 'לא נמצאו משימות' : status === 'done' ? 'עדיין אין משימות שבוצעו' : 'אין משימות להצגה'}
-          hint={filtered ? 'נסה לנקות את החיפוש או את הסינון' : status === 'open' ? 'הוסף משימה בשורת ההוספה המהירה למעלה' : undefined}
+          title={filtered ? tr('noTasksFound') : status === 'done' ? tr('noDoneTasksYet') : tr('noTasksToShow')}
+          hint={filtered ? tr('tryClearFilter') : status === 'open' ? tr('addViaQuickBar') : undefined}
           action={
             filtered ? (
               <button className="btn-secondary" onClick={() => { setQ(''); setUrgentOnly(false); setStatus('open') }}>
-                נקה סינון
+                {tr('clearFilter')}
               </button>
             ) : undefined
           }
@@ -529,7 +532,7 @@ export default function Tasks() {
           {status !== 'open' && doneList.length > 0 && (
             <section className="space-y-2">
               <h2 className="flex items-baseline gap-2 text-base font-semibold text-slate-500">
-                בוצעו <span className="text-sm font-normal text-slate-400">{doneList.length}</span>
+                {tr('doneSectionTitle')} <span className="text-sm font-normal text-slate-400">{doneList.length}</span>
               </h2>
               <ul className="space-y-2">{doneList.map(card)}</ul>
             </section>
@@ -539,11 +542,11 @@ export default function Tasks() {
 
       {!loading && !failed && status === 'open' && counts.done > 0 && (
         <button type="button" className="btn-secondary w-full" onClick={() => { setStatus('done'); window.scrollTo({ top: 0 }) }}>
-          הצג משימות שבוצעו ({counts.done})
+          {tr('showDoneTasks', { count: counts.done })}
         </button>
       )}
 
-      <AddFab label="משימה חדשה" onClick={() => setAdding(true)} disabled={loading || failed} />
+      <AddFab label={tr('newTask')} onClick={() => setAdding(true)} disabled={loading || failed} />
 
       {adding && <TaskFormModal onClose={() => setAdding(false)} defaults={isAdmin && who !== 'me' && who !== 'all' ? { assignee_id: who } : undefined} />}
       {editing && <TaskFormModal task={editing} onClose={() => setEditing(null)} />}

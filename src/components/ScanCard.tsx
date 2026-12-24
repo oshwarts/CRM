@@ -1,4 +1,6 @@
 import { memo } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { ScanContactLine } from './ScanCoordination'
 import { CalendarClock, CalendarPlus, Check, Pencil, Phone, Trash2 } from 'lucide-react'
 import { PendingMark } from './PendingMark'
@@ -6,8 +8,6 @@ import { ConfirmButton } from './ui'
 import { rowFlags } from '../lib/scanAlerts'
 import { implantSummary } from '../lib/scanExport'
 import {
-  SCAN_PROCEDURE_LABELS,
-  SCAN_STATUS_LABELS,
   type ImplantField,
   type PatientScanRow,
 } from '../lib/types'
@@ -17,19 +17,13 @@ type Patch = Partial<
   Pick<PatientScanRow, 'scanned' | 'disk_collected' | 'plan_ready'>
 >
 
-const TOGGLES: { key: keyof Patch; label: string }[] = [
-  { key: 'scanned', label: 'נסרק' },
-  { key: 'disk_collected', label: 'דיסק הועלה' },
-  { key: 'plan_ready', label: 'תוכנית מוכנה' },
-]
-
 /** "today", "in 3 days", "2 days ago" — only while the scan is still open */
-function relDays(d: number | null): string {
+function relDays(d: number | null, t: TFunction): string {
   if (d === null) return ''
-  if (d === 0) return 'היום'
-  if (d === 1) return 'מחר'
-  if (d === -1) return 'אתמול'
-  return d > 0 ? `בעוד ${d} ימים` : `לפני ${-d} ימים`
+  if (d === 0) return t('card.today')
+  if (d === 1) return t('card.tomorrow')
+  if (d === -1) return t('card.yesterday')
+  return d > 0 ? t('card.inDays', { count: d }) : t('card.daysAgo', { count: -d })
 }
 
 const ICON_BTN =
@@ -46,7 +40,7 @@ export type ScanActions = {
   patch: (id: string, p: Patch) => void
 }
 
-export const deleteMessage = (name: string) => `למחוק את ${name}? כל פרטי המטופל והמידות יימחקו, והפעולה אינה הפיכה.`
+export const deleteMessage = (name: string, t: TFunction) => t('card.deleteConfirm', { name })
 
 /** `today` is only here so that a card is drawn again when the day changes (the alerts count days from the clock) */
 export const ScanCard = memo(function ScanCard({
@@ -63,6 +57,12 @@ export const ScanCard = memo(function ScanCard({
   today: string
   actions: ScanActions
 }) {
+  const { t } = useTranslation('scans')
+  const TOGGLES: { key: keyof Patch; label: string }[] = [
+    { key: 'scanned', label: t('card.toggleScanned') },
+    { key: 'disk_collected', label: t('card.toggleDisk') },
+    { key: 'plan_ready', label: t('card.togglePlan') },
+  ]
   const { overdueRow, soon, noCtSoon, noDiskSoon, missing, rescanKind, hasEvents } = rowFlags(s)
   const implants = implantSummary(s, implantRows)
   const tone = noCtSoon
@@ -80,9 +80,9 @@ export const ScanCard = memo(function ScanCard({
               : 'border-slate-200 bg-white'
 
   const ctDays = s.ct_date ? daysUntil(s.ct_date) : null
-  const ctRel = !s.scanned && s.status !== 'cancelled' ? relDays(ctDays) : ''
+  const ctRel = !s.scanned && s.status !== 'cancelled' ? relDays(ctDays, t) : ''
   const ctUrgent = ctDays !== null && !s.scanned && s.status !== 'cancelled' && ctDays <= 0
-  const what = [SCAN_PROCEDURE_LABELS[s.procedure_type], s.side].filter(Boolean).join(' ')
+  const what = [t(`procedureType.${s.procedure_type}`), s.side].filter(Boolean).join(' ')
   const surgeon = s.surgeon ? `${s.surgeon.title} ${s.surgeon.name}` : ''
   const hasAlerts = noCtSoon || noDiskSoon || missing.length > 0 || s.rescan
 
@@ -95,7 +95,7 @@ export const ScanCard = memo(function ScanCard({
             className="h-5 w-5"
             checked={selected}
             onChange={() => actions.toggle(s.id)}
-            aria-label={`בחר את ${s.patient_name}`}
+            aria-label={t('row.selectPatient', { patientName: s.patient_name })}
           />
         </label>
         <div className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ export const ScanCard = memo(function ScanCard({
                       : 'border-slate-200 bg-white/70 text-slate-600',
               )}
             >
-              {SCAN_STATUS_LABELS[s.status]}
+              {t(`status.${s.status}`)}
             </span>
           </div>
           <p className="text-sm text-slate-600 [overflow-wrap:anywhere]">
@@ -129,7 +129,7 @@ export const ScanCard = memo(function ScanCard({
         <div className="min-w-0 rounded-xl bg-white/70 px-2.5 py-1.5">
           <dt className="text-xs text-slate-500">CT</dt>
           <dd className="font-semibold text-slate-800">
-            {s.ct_date ? formatDate(s.ct_date) : <span className="font-normal text-slate-500">לא נקבע</span>}
+            {s.ct_date ? formatDate(s.ct_date) : <span className="font-normal text-slate-500">{t('card.notSet')}</span>}
           </dd>
           {(s.ct_time || ctRel) && (
             <dd className={classNames('text-xs', ctUrgent ? 'font-medium text-red-600' : 'text-slate-500')}>
@@ -138,17 +138,17 @@ export const ScanCard = memo(function ScanCard({
           )}
         </div>
         <div className="min-w-0 rounded-xl bg-white/70 px-2.5 py-1.5">
-          <dt className="text-xs text-slate-500">ניתוח</dt>
+          <dt className="text-xs text-slate-500">{t('card.surgery')}</dt>
           <dd className="font-semibold text-slate-800">
-            {s.surgery_date ? formatDate(s.surgery_date) : <span className="font-normal text-slate-500">לא נקבע</span>}
+            {s.surgery_date ? formatDate(s.surgery_date) : <span className="font-normal text-slate-500">{t('card.notSet')}</span>}
           </dd>
         </div>
       </dl>
 
       {hasAlerts && (
         <div className="mt-2 flex flex-wrap gap-1">
-          {noCtSoon && <span className="chip border-fuchsia-200 bg-fuchsia-100 text-fuchsia-700">ניתוח השבוע — אין CT</span>}
-          {!noCtSoon && noDiskSoon && <span className="chip border-orange-200 bg-orange-100 text-orange-700">ניתוח השבוע — אין דיסק</span>}
+          {noCtSoon && <span className="chip border-fuchsia-200 bg-fuchsia-100 text-fuchsia-700">{t('card.noCtThisWeek')}</span>}
+          {!noCtSoon && noDiskSoon && <span className="chip border-orange-200 bg-orange-100 text-orange-700">{t('card.noDiskThisWeek')}</span>}
           {missing.map((m) => (
             <span key={m} className="chip border-sky-200 bg-sky-100 text-sky-700">{m}</span>
           ))}
@@ -162,8 +162,8 @@ export const ScanCard = memo(function ScanCard({
               )}
             >
               {s.rescan_done
-                ? 'סריקה חוזרת בוצעה'
-                : `סריקה חוזרת ${s.rescan_date ? formatDate(s.rescan_date) : '— ללא תאריך'}`}
+                ? t('row.rescanDone')
+                : t('row.rescanPending', { date: s.rescan_date ? formatDate(s.rescan_date) : t('row.noDate') })}
               {s.rescan_reason && !s.rescan_done ? ` · ${s.rescan_reason}` : ''}
             </span>
           )}
@@ -176,9 +176,9 @@ export const ScanCard = memo(function ScanCard({
         </p>
       )}
       {implants && <p className="mt-2 text-xs text-slate-500 [overflow-wrap:anywhere]">{implants}</p>}
-      {s.anaesthesia_note && <p className="mt-1 text-xs text-slate-500 [overflow-wrap:anywhere]">מרדים: {s.anaesthesia_note}</p>}
+      {s.anaesthesia_note && <p className="mt-1 text-xs text-slate-500 [overflow-wrap:anywhere]">{t('card.anaesthesiaNote', { note: s.anaesthesia_note })}</p>}
 
-      <div className="mt-2 grid grid-cols-3 gap-1.5 border-t border-slate-200/70 pt-2" role="group" aria-label={`התקדמות של ${s.patient_name}`}>
+      <div className="mt-2 grid grid-cols-3 gap-1.5 border-t border-slate-200/70 pt-2" role="group" aria-label={t('card.progressAria', { patientName: s.patient_name })}>
         {TOGGLES.map(({ key, label }) => {
           const on = !!s[key]
           return (
@@ -203,23 +203,23 @@ export const ScanCard = memo(function ScanCard({
 
       <div className="mt-1.5 flex items-center gap-0.5">
         {s.patient_phone && (
-          <a href={`tel:${s.patient_phone.replace(/[^\d+]/g, '')}`} className={ICON_BTN} aria-label={`התקשר ל${s.patient_name}`} title="התקשר">
+          <a href={`tel:${s.patient_phone.replace(/[^\d+]/g, '')}`} className={ICON_BTN} aria-label={t('card.callAria', { patientName: s.patient_name })} title={t('card.callTitle')}>
             <Phone size={18} />
           </a>
         )}
-        <button type="button" className={ICON_BTN} disabled={!hasEvents} onClick={() => actions.invite(s)} aria-label={`זימון Outlook: ${s.patient_name}`} title="זימון Outlook">
+        <button type="button" className={ICON_BTN} disabled={!hasEvents} onClick={() => actions.invite(s)} aria-label={t('row.outlookInviteAria', { patientName: s.patient_name })} title={t('row.outlookInviteTitle')}>
           <CalendarPlus size={18} />
         </button>
-        <button type="button" className={ICON_BTN} onClick={() => actions.status(s)} aria-label={`נדחה, בוטל או בוצע: ${s.patient_name}`} title="נדחה / בוטל / בוצע">
+        <button type="button" className={ICON_BTN} onClick={() => actions.status(s)} aria-label={t('row.statusAria', { patientName: s.patient_name })} title={t('row.statusTitle')}>
           <CalendarClock size={18} />
         </button>
-        <button type="button" className={ICON_BTN} onClick={() => actions.edit(s)} aria-label={`עריכת ${s.patient_name}`} title="עריכה">
+        <button type="button" className={ICON_BTN} onClick={() => actions.edit(s)} aria-label={t('row.editAria', { patientName: s.patient_name })} title={t('common.edit')}>
           <Pencil size={18} />
         </button>
         <ConfirmButton
           className={classNames(ICON_BTN, 'ms-auto text-red-500 hover:text-red-600')}
-          label={`מחיקת ${s.patient_name}`}
-          message={deleteMessage(s.patient_name)}
+          label={t('row.deleteAria', { patientName: s.patient_name })}
+          message={deleteMessage(s.patient_name, t)}
           onConfirm={() => actions.remove(s)}
         >
           <Trash2 size={18} />

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FolderUp } from 'lucide-react'
 import { INFO_MAX_BYTES, useInfoCategories, useInfoDocuments, useProcedures, useSaveInfoDoc } from '../lib/api'
 import { ALLOWED_EXT, guessCategory, guessProcedure, sha256, titleOf } from '../lib/infoImport'
@@ -21,6 +22,7 @@ const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)}MB`
 
 /** pick a whole folder (Data/Knee/Mako/…) — procedure and category are guessed, then reviewed */
 export function InfoFolderImport({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('common')
   const { isAdmin } = useAuth()
   const procedures = useProcedures()
   const categories = useInfoCategories()
@@ -40,8 +42,8 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
     const all = [...(list ?? [])]
     const files = all.filter((f) => ALLOWED_EXT.test(f.name) && !f.name.startsWith('~$'))
     setSkipped(all.length - files.length)
-    if (files.length === 0) return setError('לא נמצאו קבצים נתמכים בתיקייה (PDF, Word, מצגות, תמונות).')
-    setBusy('בודק קבצים…')
+    if (files.length === 0) return setError(t('infoImportNoSupportedFiles'))
+    setBusy(t('infoImportCheckingFiles'))
 
     // identical files (same size and same content) are marked as duplicates
     const bySize = new Map<number, File[]>()
@@ -58,18 +60,18 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
       let note = ''
       if (f.size > INFO_MAX_BYTES) {
         include = false
-        note = 'גדול מ-50MB — העלה כקישור'
+        note = t('infoImportTooBig50')
       } else if (f.size > LARGE_LIMIT && !isAdmin) {
         include = false
-        note = 'גדול מ-25MB — דורש אישור מנהל, העלה אותו בנפרד'
+        note = t('infoImportTooBig25')
       } else if (known.has(`${f.name}|${f.size}`)) {
         include = false
-        note = 'כבר קיים בספרייה'
+        note = t('infoImportAlreadyExists')
       } else if (hashes.has(f)) {
         const h = hashes.get(f)!
         if (seen.has(h)) {
           include = false
-          note = `כפילות של "${seen.get(h)}"`
+          note = t('infoImportDuplicateOf', { name: seen.get(h) })
         } else seen.set(h, f.name)
       }
       return {
@@ -91,7 +93,7 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
     const todo = rows.filter((r) => r.include)
     try {
       for (const [i, r] of todo.entries()) {
-        setBusy(`מעלה ${i + 1} מתוך ${todo.length}: ${r.title}`)
+        setBusy(t('infoImportUploadingN', { i: i + 1, count: todo.length, title: r.title }))
         await save.mutateAsync({
           title: r.title.trim() || titleOf(r.file.name),
           description: '',
@@ -106,24 +108,23 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
       onClose()
     } catch (e) {
       setBusy('')
-      setError(e instanceof Error ? e.message : 'ההעלאה נכשלה')
+      setError(e instanceof Error ? e.message : t('infoImportUploadFailed'))
     }
   }
 
   const count = rows.filter((r) => r.include).length
 
   return (
-    <Modal open onClose={busy ? () => {} : onClose} title="ייבוא תיקייה של מסמכים" size="xl">
+    <Modal open onClose={busy ? () => {} : onClose} title={t('infoImportModalTitle')} size="xl">
       <div className="space-y-4">
         <p className="text-sm text-slate-500">
-          בחר תיקייה (למשל <b>Data</b>) שמחולקת לתיקיות משנה כמו <span dir="ltr">Knee / Hip</span> ו-
-          <span dir="ltr">Mako / Manual</span>. המערכת תשייך כל קובץ לפרוצדורה לפי שמות התיקיות, ותנחש קטגוריה לפי שם הקובץ.
-          תוכל לתקן הכול לפני ההעלאה. עובד במחשב (לא בטלפון).
+          {t('infoImportIntroPre')} <b>Data</b> {t('infoImportIntroMid1')} <span dir="ltr">Knee / Hip</span> {t('infoImportIntroMid2')}
+          <span dir="ltr">Mako / Manual</span>. {t('infoImportIntroPost')}
         </p>
 
         <button type="button" className="btn-secondary" onClick={() => inputRef.current?.click()} disabled={!!busy}>
           <FolderUp size={16} />
-          {rows.length ? 'בחר תיקייה אחרת' : 'בחר תיקייה'}
+          {rows.length ? t('infoImportChooseAnotherFolder') : t('infoImportChooseFolder')}
         </button>
         <input
           ref={inputRef}
@@ -136,18 +137,18 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
             e.target.value = ''
           }}
         />
-        {skipped > 0 && <p className="text-xs text-slate-400">{skipped} קבצים שאינם מסמכים דולגו.</p>}
+        {skipped > 0 && <p className="text-xs text-slate-400">{t('infoImportSkippedFiles', { count: skipped })}</p>}
 
         {rows.length > 0 && (
           <div tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-right text-slate-500">
+                <tr className="border-b border-slate-200 bg-slate-50 text-end text-slate-500">
                   <th className="p-2" />
-                  <th className="p-2 font-medium">שם המסמך</th>
-                  <th className="p-2 font-medium">פרוצדורה</th>
-                  <th className="p-2 font-medium">קטגוריה</th>
-                  <th className="p-2 font-medium">גודל</th>
+                  <th className="p-2 font-medium">{t('infoDocNameLabel')}</th>
+                  <th className="p-2 font-medium">{t('infoImportProcedureHeader')}</th>
+                  <th className="p-2 font-medium">{t('infoCategory')}</th>
+                  <th className="p-2 font-medium">{t('infoImportSizeHeader')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,14 +159,14 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
                     </td>
                     <td className="p-2">
                       <input dir="auto" className="input !py-1" value={r.title} onChange={(e) => patch(i, { title: e.target.value })} />
-                      <span dir="ltr" className="mt-0.5 block text-left text-[11px] text-slate-400">
+                      <span dir="ltr" className="mt-0.5 block text-start text-[11px] text-slate-400">
                         {r.path}
                       </span>
                       {r.note && <span className="block text-xs text-amber-600">{r.note}</span>}
                     </td>
                     <td className="p-2">
                       <select className="input !py-1" value={r.procedureId} onChange={(e) => patch(i, { procedureId: e.target.value })}>
-                        <option value="">כללי</option>
+                        <option value="">{t('infoGeneral')}</option>
                         {(procedures.data ?? []).map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name}
@@ -175,7 +176,7 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
                     </td>
                     <td className="p-2">
                       <select className="input !py-1" value={r.categoryId} onChange={(e) => patch(i, { categoryId: e.target.value })}>
-                        <option value="">ללא קטגוריה</option>
+                        <option value="">{t('infoImportNoCategory')}</option>
                         {(categories.data ?? []).map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -193,12 +194,12 @@ export function InfoFolderImport({ onClose }: { onClose: () => void }) {
 
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
-          {busy && <span className="ml-auto text-sm text-slate-500">{busy}</span>}
+          {busy && <span className="ms-auto text-sm text-slate-500">{busy}</span>}
           <button className="btn-secondary" onClick={onClose} disabled={!!busy}>
-            ביטול
+            {t('cancel')}
           </button>
           <button className="btn-primary" onClick={upload} disabled={!!busy || count === 0}>
-            העלה {count > 0 ? `${count} מסמכים` : ''}
+            {count > 0 ? t('infoImportUploadNDocs', { count }) : t('infoUploadButton')}
           </button>
         </div>
       </div>

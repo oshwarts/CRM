@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, Clock, FolderKanban, Scissors, Stethoscope, Sun } from 'lucide-react'
 import { useDoctors, useFavorites, useMeetings, usePatientScans, useTasks } from '../lib/api'
@@ -18,6 +19,7 @@ import { MeetingFormModal } from './MeetingFormModal'
 
 /** "My day": surgeries and meetings of today and tomorrow, my tasks, and the doctors I should get back to */
 export function TodayBlock() {
+  const { t } = useTranslation('common')
   const { user } = useAuth()
   const scans = usePatientScans()
   const meetings = useMeetings()
@@ -29,7 +31,7 @@ export function TodayBlock() {
 
   const today = useToday()
   const tomorrow = plusDaysISO(1)
-  const dayWord = (iso: string) => (iso === today ? 'היום' : 'מחר')
+  const dayWord = (iso: string) => (iso === today ? t('today') : t('tomorrow'))
 
   const surgeries = useMemo(
     () =>
@@ -69,7 +71,7 @@ export function TodayBlock() {
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-500">
           <Sun size={18} aria-hidden />
         </span>
-        היום שלי
+        {t('myDay')}
       </h2>
 
       {[scans, meetings, doctors, favorites].some((q) => q.error && !q.data) && <ErrorState error={[scans, meetings, doctors, favorites].find((q) => q.error && !q.data)?.error} />}
@@ -77,7 +79,7 @@ export function TodayBlock() {
       {surgeries.length > 0 && (
         <div>
           <h3 className={sub}>
-            <Scissors size={13} aria-hidden /> ניתוחים היום ומחר
+            <Scissors size={13} aria-hidden /> {t('surgeriesTodayTomorrow')}
           </h3>
           <ul className="divide-y divide-slate-100">
             {surgeries.map((s) => (
@@ -92,8 +94,8 @@ export function TodayBlock() {
                   <span dir="auto" className="min-w-0 break-words text-slate-600">
                     {[s.hospital?.name, s.surgeon ? `${s.surgeon.title} ${s.surgeon.name}`.trim() : ''].filter(Boolean).join(' · ')}
                   </span>
-                  {!s.plan_ready && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-xs text-amber-700">תוכנית לא מוכנה</span>}
-                  {s.ct_date && !s.disk_collected && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-xs text-amber-700">דיסק לא הועלה</span>}
+                  {!s.plan_ready && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-xs text-amber-700">{t('planNotReady')}</span>}
+                  {s.ct_date && !s.disk_collected && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0 text-xs text-amber-700">{t('diskNotUploaded')}</span>}
                 </Link>
               </li>
             ))}
@@ -104,7 +106,7 @@ export function TodayBlock() {
       {todaysMeetings.length > 0 && (
         <div>
           <h3 className={sub}>
-            <CalendarDays size={13} aria-hidden /> פגישות היום ומחר
+            <CalendarDays size={13} aria-hidden /> {t('meetingsTodayTomorrow')}
           </h3>
           <ul className="divide-y divide-slate-100">
             {todaysMeetings.map((m) => (
@@ -114,7 +116,7 @@ export function TodayBlock() {
                     {dayWord(m.meeting_date as string)}
                     {m.meeting_time ? ` ${formatTime(m.meeting_time)}` : ''}
                   </span>
-                  <span dir="auto" className="min-w-0 break-words font-medium text-slate-800">{m.subject || 'פגישה'}</span>
+                  <span dir="auto" className="min-w-0 break-words font-medium text-slate-800">{m.subject || t('meeting')}</span>
                   <span dir="auto" className="min-w-0 break-words text-slate-600">
                     {[m.meeting_doctors.flatMap((x) => (x.doctor ? [x.doctor.name] : [])).join(', '), m.hospital?.name, m.location].filter(Boolean).join(' · ')}
                   </span>
@@ -128,7 +130,7 @@ export function TodayBlock() {
       {projectAlerts.length > 0 && (
         <div>
           <h3 className={sub}>
-            <FolderKanban size={13} aria-hidden /> פרויקטים שדורשים תשומת לב
+            <FolderKanban size={13} aria-hidden /> {t('projectsNeedingAttention')}
           </h3>
           <ul className="divide-y divide-slate-100">
             {projectAlerts.slice(0, 4).map(({ p, stats }) => (
@@ -140,10 +142,10 @@ export function TodayBlock() {
                   <span className="flex items-center gap-2 text-xs">
                     {stats.blocked.length > 0 && (
                       <span className="inline-flex items-center gap-1 text-red-600">
-                        <AlertTriangle size={12} aria-hidden /> {stats.blocked.length} {stats.blocked.length === 1 ? 'תקועה' : 'תקועות'}
+                        <AlertTriangle size={12} aria-hidden /> {t('blockedCount', { count: stats.blocked.length })}
                       </span>
                     )}
-                    {stats.overdue.length > 0 && <span className="text-amber-700">{stats.overdue.length} באיחור</span>}
+                    {stats.overdue.length > 0 && <span className="text-amber-700">{t('overdueCount', { count: stats.overdue.length })}</span>}
                     <span className="text-slate-600">{stats.percent}%</span>
                   </span>
                 </Link>
@@ -161,7 +163,7 @@ export function TodayBlock() {
       {toContact.length > 0 && (
         <div>
           <h3 className={sub}>
-            <Stethoscope size={13} aria-hidden /> רופאים לחזור אליהם
+            <Stethoscope size={13} aria-hidden /> {t('doctorsToFollowUp')}
           </h3>
           <ul className="divide-y divide-slate-100">
             {toContact.slice(0, 6).map(({ d, st }) => (
@@ -172,22 +174,22 @@ export function TodayBlock() {
                   </span>
                   <span className="block text-xs text-slate-600">
                     {cadenceLabel(d.contact_cadence_days)} ·{' '}
-                    {st.lastDate ? `קשר אחרון ${formatDate(st.lastDate)}` : 'אין פגישה מתועדת'}
+                    {st.lastDate ? t('lastContactOn', { date: formatDate(st.lastDate) }) : t('noMeetingLogged')}
                   </span>
                 </Link>
                 <div className="flex items-center gap-2">
                   <span className={classNames('text-xs', st.status === 'due' ? 'font-medium text-red-600' : 'text-amber-700')}>
-                    <Clock size={12} aria-hidden className="ml-0.5 inline" />
+                    <Clock size={12} aria-hidden className="ms-0.5 inline" />
                     {st.status === 'due' ? lateByLabel(Math.abs(daysUntil(st.dueDate) ?? 0)) : inDaysLabel(st.daysToDue ?? 0)}
                   </span>
-                  <button className="btn-secondary !px-3 !py-1 text-xs" onClick={() => setScheduleFor(d.id)} aria-label={`קבע פגישה עם ${d.title} ${d.name}`}>
-                    קבע פגישה
+                  <button className="btn-secondary !px-3 !py-1 text-xs" onClick={() => setScheduleFor(d.id)} aria-label={t('scheduleMeetingWith', { name: `${d.title} ${d.name}` })}>
+                    {t('scheduleMeeting')}
                   </button>
                 </div>
               </li>
             ))}
           </ul>
-          {toContact.length > 6 && <p className="mt-1 text-xs text-slate-600">ועוד {toContact.length - 6}…</p>}
+          {toContact.length > 6 && <p className="mt-1 text-xs text-slate-600">{t('andMore', { count: toContact.length - 6 })}</p>}
         </div>
       )}
 

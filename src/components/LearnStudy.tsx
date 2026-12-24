@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronLeft, ChevronRight, RotateCcw, Shuffle, X } from 'lucide-react'
 import { useRecordAnswer, useSaveAttempt } from '../lib/learnApi'
 import type { LearnCard, LearnProgress } from '../lib/types'
@@ -15,11 +16,12 @@ function shuffle<T>(list: T[]): T[] {
 }
 
 /** the content is in English: left-to-right inside the Hebrew page */
-const text = 'whitespace-pre-wrap text-left'
+const text = 'whitespace-pre-wrap text-start'
 
 /* ---------------------------------------------------------------- flashcards */
 
 export function FlashStudy({ cards, progress, auto, onExit }: { cards: LearnCard[]; progress: LearnProgress[]; auto?: boolean; onExit?: () => void }) {
+  const { t } = useTranslation('learn')
   const record = useRecordAnswer()
   const byCard = useMemo(() => new Map(progress.map((p) => [p.card_id, p])), [progress])
   const [onlyUnknown, setOnlyUnknown] = useState(true)
@@ -37,25 +39,23 @@ export function FlashStudy({ cards, progress, auto, onExit }: { cards: LearnCard
     setSession({ queue: ids, total: ids.length, known: 0, missed: 0 })
   }
 
-  if (cards.length === 0) return <p className="text-sm text-slate-400">אין עדיין שאלות בנושא הזה.</p>
+  if (cards.length === 0) return <p className="text-sm text-slate-400">{t('noQuestionsInTopicYet')}</p>
 
   if (!session) {
     const unknown = cards.filter((c) => !byCard.get(c.id)?.known).length
     return (
       <div className="card space-y-4 p-5">
-        <p className="text-sm text-slate-600">
-          כרטיסיות הפוך-וזכור: רואים שאלה, חושבים, הופכים לתשובה ומסמנים "ידעתי" או "לא ידעתי". שאלות שלא ידעת חוזרות עד שתדע אותן.
-        </p>
+        <p className="text-sm text-slate-600">{t('flashcardsExplain')}</p>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={onlyUnknown} onChange={(e) => setOnlyUnknown(e.target.checked)} />
-          רק שאלות שעוד לא ידעתי ({unknown} מתוך {cards.length})
+          {t('onlyUnknownQuestions', { unknown, total: cards.length })}
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={mix} onChange={(e) => setMix(e.target.checked)} />
-          <Shuffle size={14} /> סדר אקראי
+          <Shuffle size={14} /> {t('randomOrder')}
         </label>
         <button className="btn-primary" onClick={start} disabled={onlyUnknown && unknown === 0}>
-          {onlyUnknown && unknown === 0 ? 'ידעת הכול — בטל את הסינון כדי לחזור' : 'התחל'}
+          {onlyUnknown && unknown === 0 ? t('knewEverythingClearFilter') : t('start')}
         </button>
       </div>
     )
@@ -65,12 +65,10 @@ export function FlashStudy({ cards, progress, auto, onExit }: { cards: LearnCard
   if (!current) {
     return (
       <div className="card space-y-3 p-5 text-center">
-        <p className="text-lg font-bold text-emerald-700">סיימת את הסבב!</p>
-        <p className="text-sm text-slate-500">
-          {session.total} שאלות · {session.missed} פעמים שלא ידעת לפני שידעת
-        </p>
+        <p className="text-lg font-bold text-emerald-700">{t('roundFinished')}</p>
+        <p className="text-sm text-slate-500">{t('flashSessionSummary', { total: session.total, missed: session.missed })}</p>
         <button className="btn-primary" onClick={() => (auto && onExit ? onExit() : setSession(null))}>
-          חזרה
+          {t('back')}
         </button>
       </div>
     )
@@ -93,10 +91,10 @@ export function FlashStudy({ cards, progress, auto, onExit }: { cards: LearnCard
     <div className="space-y-3">
       <div className="flex items-center justify-between text-xs text-slate-500">
         <span>
-          נשארו {new Set(session.queue).size} · נלמדו {done} מתוך {session.total}
+          {t('flashcardsStatus', { remaining: new Set(session.queue).size, done, total: session.total })}
         </span>
         <button className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-600" onClick={() => (auto && onExit ? onExit() : setSession(null))}>
-          <X size={13} /> סיום
+          <X size={13} /> {t('finish')}
         </button>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
@@ -106,29 +104,29 @@ export function FlashStudy({ cards, progress, auto, onExit }: { cards: LearnCard
         type="button"
         onClick={() => setFlipped((f) => !f)}
         className={classNames(
-          'card flex min-h-56 w-full flex-col justify-center gap-2 p-6 text-left transition',
+          'card flex min-h-56 w-full flex-col justify-center gap-2 p-6 text-start transition',
           flipped ? 'border-emerald-300 bg-emerald-50/50' : 'hover:border-brand-300',
         )}
         dir="ltr"
       >
-        <span dir="rtl" className="text-xs font-medium text-slate-400">{flipped ? 'תשובה' : 'שאלה'}</span>
+        <span dir="rtl" className="text-xs font-medium text-slate-400">{flipped ? t('answer') : t('question')}</span>
         <span className={classNames(text, 'text-lg leading-relaxed text-slate-800')}>{flipped ? current.answer : current.question}</span>
         {flipped && current.explanation && <span className={classNames(text, 'text-sm text-slate-500')}>{current.explanation}</span>}
         {!flipped && current.image_path && <LearnImage path={current.image_path} />}
-        {!flipped && <span className="mt-2 text-xs text-slate-400">לחץ כדי להפוך</span>}
+        {!flipped && <span className="mt-2 text-xs text-slate-400">{t('clickToFlip')}</span>}
       </button>
       {flipped ? (
         <div className="grid grid-cols-2 gap-2">
           <button className="btn-secondary !border-red-200 !py-3 !text-red-600" onClick={() => answer(false)}>
-            <X size={16} /> לא ידעתי
+            <X size={16} /> {t('didntKnow')}
           </button>
           <button className="btn-primary !bg-[#17805a] !py-3 hover:!bg-[#126a4a]" onClick={() => answer(true)}>
-            <Check size={16} /> ידעתי
+            <Check size={16} /> {t('knew')}
           </button>
         </div>
       ) : (
         <button className="btn-secondary w-full !py-3" onClick={() => setFlipped(true)}>
-          הצג תשובה
+          {t('showAnswer')}
         </button>
       )}
     </div>
@@ -153,6 +151,7 @@ function buildQuiz(cards: LearnCard[], known: Set<string>, count: number): Q[] {
 }
 
 export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: string; cards: LearnCard[]; progress: LearnProgress[]; passPct?: number }) {
+  const { t } = useTranslation('learn')
   const record = useRecordAnswer()
   const saveAttempt = useSaveAttempt()
   const byCard = useMemo(() => new Map(progress.map((p) => [p.card_id, p])), [progress])
@@ -165,24 +164,22 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
   const [finished, setFinished] = useState(false)
   const distinct = new Set(cards.map((c) => c.answer.trim())).size
 
-  if (cards.length === 0) return <p className="text-sm text-slate-400">אין עדיין שאלות בנושא הזה.</p>
-  if (distinct < 4) return <p className="text-sm text-slate-400">למבחן אמריקאי צריך לפחות 4 תשובות שונות בנושא.</p>
+  if (cards.length === 0) return <p className="text-sm text-slate-400">{t('noQuestionsInTopicYet')}</p>
+  if (distinct < 4) return <p className="text-sm text-slate-400">{t('quizNeedsFourAnswers')}</p>
 
   if (!quiz) {
     return (
       <div className="card space-y-4 p-5">
-        <p className="text-sm text-slate-600">
-          מבחן אמריקאי: שאלה עם 4 תשובות. אפשר לדלג על שאלה, לחזור אחורה, ובסוף לחזור לשאלות שלא נענו. השאלות שעוד לא ידעת מופיעות קודם. כל תשובה נשמרת בהתקדמות שלך.
-        </p>
+        <p className="text-sm text-slate-600">{t('quizExplain')}</p>
         <label className="flex items-center gap-2 text-sm">
-          מספר שאלות
+          {t('numberOfQuestions')}
           <select className="input !w-auto" value={size} onChange={(e) => setSize(Number(e.target.value))}>
             {[5, 10, 20, 40].filter((n) => n < cards.length).map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
             ))}
-            <option value={cards.length}>הכול ({cards.length})</option>
+            <option value={cards.length}>{t('allCount', { count: cards.length })}</option>
           </select>
         </label>
         <button
@@ -196,7 +193,7 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
             setFinished(false)
           }}
         >
-          התחל מבחן
+          {t('startQuiz')}
         </button>
       </div>
     )
@@ -222,16 +219,16 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
           <p className="text-3xl font-bold text-slate-800">
             {score}/{total}
           </p>
-          <p className="text-sm text-slate-500">{pct}% נכון{unanswered.length > 0 ? ` · ${unanswered.length} לא נענו` : ''}</p>
+          <p className="text-sm text-slate-500">{t('percentCorrect', { pct })}{unanswered.length > 0 ? t('unansweredSuffix', { count: unanswered.length }) : ''}</p>
           {passPct !== undefined && (
             <p className={classNames('text-sm font-semibold', pct >= passPct ? 'text-emerald-600' : 'text-red-600')}>
-              {pct >= passPct ? `עברת! (ציון עובר ${passPct}%)` : `עוד לא עברת — נדרש ${passPct}%. אפשר לנסות שוב.`}
+              {pct >= passPct ? t('youPassed', { pct: passPct }) : t('notPassedYet', { pct: passPct })}
             </p>
           )}
         </div>
         {missed.length > 0 && (
           <div className="card space-y-3 p-4">
-            <p className="text-sm font-semibold text-slate-700">לחזור על:</p>
+            <p className="text-sm font-semibold text-slate-700">{t('reviewAgain')}</p>
             {missed.map((q) => (
               <div key={q.card.id} dir="ltr" className="border-b border-slate-100 pb-2 text-sm last:border-0">
                 <p className={classNames(text, 'font-medium text-slate-800')}>{q.card.question}</p>
@@ -241,7 +238,7 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
           </div>
         )}
         <button className="btn-primary w-full" onClick={() => setQuiz(null)}>
-          <RotateCcw size={15} /> מבחן חדש
+          <RotateCcw size={15} /> {t('newQuiz')}
         </button>
       </div>
     )
@@ -258,7 +255,7 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
             setI(k)
             setReviewing(false)
           }}
-          aria-label={`שאלה ${k + 1}`}
+          aria-label={t('questionNumber', { n: k + 1 })}
           className={classNames(
             'h-8 w-8 rounded-lg border text-xs font-medium transition',
             !reviewing && k === i && 'ring-2 ring-brand-500 ring-offset-1',
@@ -278,8 +275,8 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
         <div className="card space-y-3 p-5 text-center">
           {unanswered.length > 0 ? (
             <>
-              <p className="text-lg font-semibold text-amber-700">נשארו {unanswered.length} שאלות שלא נענו</p>
-              <p className="text-sm text-slate-500">שאלה: {unanswered.map((k) => k + 1).join(', ')}</p>
+              <p className="text-lg font-semibold text-amber-700">{t('unansweredRemaining', { count: unanswered.length })}</p>
+              <p className="text-sm text-slate-500">{t('questionsLabel', { list: unanswered.map((k) => k + 1).join(', ') })}</p>
               <div className="flex flex-wrap justify-center gap-2">
                 <button
                   className="btn-primary"
@@ -288,19 +285,19 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
                     setReviewing(false)
                   }}
                 >
-                  חזור לשאלות שלא נענו
+                  {t('backToUnanswered')}
                 </button>
                 <button className="btn-secondary" onClick={finish}>
-                  סיים בכל זאת
+                  {t('finishAnyway')}
                 </button>
               </div>
-              <p className="text-xs text-slate-400">שאלה שלא נענתה נספרת כטעות בציון.</p>
+              <p className="text-xs text-slate-400">{t('unansweredCountsAsWrong')}</p>
             </>
           ) : (
             <>
-              <p className="text-lg font-semibold text-emerald-700">ענית על כל השאלות</p>
+              <p className="text-lg font-semibold text-emerald-700">{t('allQuestionsAnswered')}</p>
               <button className="btn-primary" onClick={finish}>
-                סיום וצפייה בציון
+                {t('finishAndSeeScore')}
               </button>
             </>
           )}
@@ -328,9 +325,9 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
     <div className="space-y-3">
       <div className="flex items-center justify-between text-xs text-slate-500">
         <span>
-          שאלה {i + 1} מתוך {total} · נענו {total - unanswered.length}
+          {t('questionXofY', { i: i + 1, total, answered: total - unanswered.length })}
         </span>
-        <span>ניקוד: {score}</span>
+        <span>{t('scoreLabel', { score })}</span>
       </div>
       {strip}
       <div className="card p-5" dir="ltr">
@@ -367,10 +364,10 @@ export function QuizStudy({ topicId, cards, progress, passPct }: { topicId: stri
       )}
       <div className="flex gap-2">
         <button className="btn-secondary !py-2.5" disabled={i === 0} onClick={() => setI(i - 1)}>
-          <ChevronRight size={16} /> הקודמת
+          <ChevronRight size={16} /> {t('previous')}
         </button>
         <button className={(answered ? "btn-primary" : "btn-secondary") + " flex-1 !py-2.5"} onClick={forward}>
-          {last ? (unanswered.length > 0 ? 'לסיכום ולשאלות שנשארו' : 'סיום וצפייה בציון') : answered ? 'הבאה' : 'דלג'}
+          {last ? (unanswered.length > 0 ? t('toSummaryAndRemaining') : t('finishAndSeeScore')) : answered ? t('next') : t('skip')}
           {!last && <ChevronLeft size={16} />}
         </button>
       </div>

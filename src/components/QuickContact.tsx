@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Mail, MessageCircle, Navigation, Phone } from 'lucide-react'
 import { classNames } from '../lib/utils'
 
@@ -23,11 +24,12 @@ export function telHref(raw: string): string {
 
 /** big one-tap buttons: call, WhatsApp, e-mail, navigate — only the ones that have the data */
 export function QuickContact({ phone, email, place, className }: { phone?: string | null; email?: string | null; place?: string | null; className?: string }) {
+  const { t } = useTranslation('doctors')
   const items = [
-    telHref(phone ?? '') && { key: 'call', href: telHref(phone ?? ''), label: 'שיחה', icon: Phone, external: false },
-    whatsappNumber(phone ?? '').length >= 7 && { key: 'wa', href: `https://wa.me/${whatsappNumber(phone ?? '')}`, label: 'וואטסאפ', icon: MessageCircle, external: true },
-    email && { key: 'mail', href: `mailto:${email}`, label: 'מייל', icon: Mail, external: false },
-    place && { key: 'nav', href: `https://waze.com/ul?q=${encodeURIComponent(place)}&navigate=yes`, label: 'ניווט', icon: Navigation, external: true },
+    telHref(phone ?? '') && { key: 'call', href: telHref(phone ?? ''), label: t('quickContactCall'), icon: Phone, external: false },
+    whatsappNumber(phone ?? '').length >= 7 && { key: 'wa', href: `https://wa.me/${whatsappNumber(phone ?? '')}`, label: t('quickContactWhatsapp'), icon: MessageCircle, external: true },
+    email && { key: 'mail', href: `mailto:${email}`, label: t('quickContactEmail'), icon: Mail, external: false },
+    place && { key: 'nav', href: `https://waze.com/ul?q=${encodeURIComponent(place)}&navigate=yes`, label: t('quickContactNavigate'), icon: Navigation, external: true },
   ].filter((x): x is { key: string; href: string; label: string; icon: typeof Phone; external: boolean } => !!x)
   if (items.length === 0) return null
   return (

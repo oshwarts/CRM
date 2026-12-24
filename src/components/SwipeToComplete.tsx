@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 
 const THRESHOLD = 90
@@ -8,6 +9,7 @@ const THRESHOLD = 90
  * Vertical scrolling is untouched; the checkbox stays for mouse and keyboard.
  */
 export function SwipeToComplete({ onComplete, disabled, children }: { onComplete: () => void; disabled?: boolean; children: ReactNode }) {
+  const { t } = useTranslation('tasks')
   const [dx, setDx] = useState(0)
   const start = useRef<{ x: number; y: number; active: boolean } | null>(null)
   if (disabled) return <>{children}</>
@@ -16,10 +18,10 @@ export function SwipeToComplete({ onComplete, disabled, children }: { onComplete
     <div className="relative overflow-hidden rounded-2xl" style={{ touchAction: 'pan-y' }}>
       <div aria-hidden className={`absolute inset-0 flex items-center justify-between px-5 text-sm font-semibold text-white transition-colors ${armed ? 'bg-[#1d9a6c]' : 'bg-[#1d9a6c]/60'} ${dx === 0 ? 'invisible' : ''}`}>
         <span className="flex items-center gap-1.5">
-          <Check size={18} /> בוצע
+          <Check size={18} /> {t('done')}
         </span>
         <span className="flex items-center gap-1.5">
-          בוצע <Check size={18} />
+          {t('done')} <Check size={18} />
         </span>
       </div>
       <div

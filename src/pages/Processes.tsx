@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, Pencil, Plus, Trash2, Workflow } from 'lucide-react'
 import { useAuth } from '../context/AuthProvider'
@@ -11,6 +12,7 @@ import { ConfirmButton, EmptyState, ErrorState, Spinner, Tab, TabList, TabPanel,
 
 /** processes: onboarding of an agent, a new hospital, an agent leaving, training... A manager starts them from editable templates; an agent sees his steps */
 export default function Processes() {
+  const { t: tr } = useTranslation('processes')
   const { isAdmin, user } = useAuth()
   const navigate = useNavigate()
   const processes = useProcesses()
@@ -36,13 +38,13 @@ export default function Processes() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-brand-800 sm:text-3xl">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#00326d] text-white"><Workflow size={20} aria-hidden /></span>
-            תהליכים
+            {tr('pageTitle')}
           </h1>
-          <p className="text-sm text-slate-500">{isAdmin ? 'קליטת סוכן או בית חולים, הכשרה, עזיבה: תבנית אחת, והשלבים הופכים למשימות' : 'השלבים שהוקצו לך בתהליכים'}</p>
+          <p className="text-sm text-slate-500">{isAdmin ? tr('pageSubtitleAdmin') : tr('pageSubtitleAgent')}</p>
         </div>
         {isAdmin && (
           <button className="btn-primary" onClick={() => setStarting(true)}>
-            <Plus size={16} aria-hidden /> התחל תהליך
+            <Plus size={16} aria-hidden /> {tr('startProcessAction')}
           </button>
         )}
       </div>
@@ -51,14 +53,14 @@ export default function Processes() {
 
       <Tabs value={tab} onChange={setTab}>
         <TabList>
-          {isAdmin && <Tab id="active">{`פעילים (${open.length})`}</Tab>}
-          <Tab id="mine">{`השלבים שלי (${mySteps.length})`}</Tab>
-          {isAdmin && <Tab id="closed">{`הסתיימו (${closed.length})`}</Tab>}
-          {isAdmin && <Tab id="templates">{`תבניות (${templates.data?.length ?? 0})`}</Tab>}
+          {isAdmin && <Tab id="active">{tr('tabActive', { count: open.length })}</Tab>}
+          <Tab id="mine">{tr('tabMine', { count: mySteps.length })}</Tab>
+          {isAdmin && <Tab id="closed">{tr('tabClosed', { count: closed.length })}</Tab>}
+          {isAdmin && <Tab id="templates">{tr('tabTemplates', { count: templates.data?.length ?? 0 })}</Tab>}
         </TabList>
 
         <TabPanel id="active">
-          {open.length === 0 ? <EmptyState title="אין תהליכים פעילים" hint="התחל תהליך מתבנית: קליטת סוכן, קבלת בית חולים, הכשרה או עזיבה" /> : (
+          {open.length === 0 ? <EmptyState title={tr('emptyActiveTitle')} hint={tr('emptyActiveHint')} /> : (
             <ul className="space-y-2">
               {open.map((p) => <ProcessCard key={p.id} p={p} />)}
             </ul>
@@ -66,11 +68,11 @@ export default function Processes() {
         </TabPanel>
 
         <TabPanel id="mine">
-          {mySteps.length === 0 ? <EmptyState title="אין שלבים פתוחים שלך" hint="שלבים בתהליכים שהוקצו לך יופיעו כאן" /> : (
+          {mySteps.length === 0 ? <EmptyState title={tr('emptyMineTitle')} hint={tr('emptyMineHint')} /> : (
             <ul className="space-y-2">
               {mySteps.map((s) => (
                 <li key={s.id} className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-                  <button type="button" role="checkbox" aria-checked={false} aria-label={`סמן כבוצע: ${s.description}`} onClick={() => setDone.mutate({ id: s.id, done: true })} className="grid h-11 w-11 shrink-0 place-items-center rounded-full">
+                  <button type="button" role="checkbox" aria-checked={false} aria-label={tr('markDoneAria', { description: s.description })} onClick={() => setDone.mutate({ id: s.id, done: true })} className="grid h-11 w-11 shrink-0 place-items-center rounded-full">
                     <span className="h-6 w-6 rounded-full border-2 border-slate-300 bg-white" />
                   </button>
                   <div className="min-w-0 flex-1 py-1">
@@ -78,7 +80,7 @@ export default function Processes() {
                     {s.notes && <p dir="auto" className="text-xs text-slate-500">{s.notes}</p>}
                     <p className="text-xs text-slate-500">
                       <Link to={`/processes/${s.process.id}`} className="text-brand-700 hover:underline">{s.process.name}</Link>
-                      {s.due_date && <span className={classNames(s.due_date < today && 'font-medium text-red-600')}> · עד {formatDate(s.due_date)}</span>}
+                      {s.due_date && <span className={classNames(s.due_date < today && 'font-medium text-red-600')}>{tr('dueBySuffix', { date: formatDate(s.due_date) })}</span>}
                     </p>
                   </div>
                 </li>
@@ -88,33 +90,33 @@ export default function Processes() {
         </TabPanel>
 
         <TabPanel id="closed">
-          {closed.length === 0 ? <EmptyState title="עדיין לא הסתיימו תהליכים" /> : <ul className="space-y-2">{closed.map((p) => <ProcessCard key={p.id} p={p} />)}</ul>}
+          {closed.length === 0 ? <EmptyState title={tr('emptyClosedTitle')} /> : <ul className="space-y-2">{closed.map((p) => <ProcessCard key={p.id} p={p} />)}</ul>}
         </TabPanel>
 
         <TabPanel id="templates">
           <div className="mb-2 flex justify-end">
-            <button className="btn-secondary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> תבנית חדשה</button>
+            <button className="btn-secondary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> {tr('newTemplateAction')}</button>
           </div>
-          {templates.isLoading ? <Spinner /> : (templates.data ?? []).length === 0 ? <EmptyState title="אין תבניות" /> : (
+          {templates.isLoading ? <Spinner /> : (templates.data ?? []).length === 0 ? <EmptyState title={tr('emptyTemplatesTitle')} /> : (
             <ul className="space-y-2">
               {(templates.data ?? []).map((t) => (
                 <li key={t.id} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p dir="auto" className="font-semibold text-slate-800">{t.name}</p>
-                      <p className="text-xs text-slate-500">{KIND_LABELS[t.kind]} · {t.steps.length} שלבים{t.description ? ` · ${t.description}` : ''}</p>
+                      <p className="text-xs text-slate-500">{KIND_LABELS[t.kind]} · {tr('stepsCount', { count: t.steps.length })}{t.description ? ` · ${t.description}` : ''}</p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      <button className="btn-secondary" onClick={() => setEditing(t)}><Pencil size={16} aria-hidden /> עריכה</button>
-                      <button className="btn-ghost" onClick={() => setEditing({ ...t, id: undefined, name: `${t.name} (עותק)` })} aria-label={`שכפול ${t.name}`}><Copy size={16} aria-hidden /> שכפול</button>
-                      <ConfirmButton className="btn-ghost !text-red-600" message={`למחוק את התבנית "${t.name}"? תהליכים שכבר התחילו לא יימחקו.`} label={`מחיקת ${t.name}`} onConfirm={() => del.mutate(t.id)}>
-                        <Trash2 size={16} aria-hidden /> מחיקה
+                      <button className="btn-secondary" onClick={() => setEditing(t)}><Pencil size={16} aria-hidden /> {tr('editAction')}</button>
+                      <button className="btn-ghost" onClick={() => setEditing({ ...t, id: undefined, name: `${t.name}${tr('duplicateCopySuffix')}` })} aria-label={tr('duplicateAria', { name: t.name })}><Copy size={16} aria-hidden /> {tr('duplicateAction')}</button>
+                      <ConfirmButton className="btn-ghost !text-red-600" message={tr('deleteTemplateMessage', { name: t.name })} label={tr('deleteTemplateAria', { name: t.name })} onConfirm={() => del.mutate(t.id)}>
+                        <Trash2 size={16} aria-hidden /> {tr('deleteAction')}
                       </ConfirmButton>
                     </div>
                   </div>
                   <ol className="mt-2 list-decimal space-y-0.5 ps-5 text-sm text-slate-700">
                     {t.steps.map((s) => (
-                      <li key={s.id} dir="auto">{s.title} <span className="text-xs text-slate-400">· יום {s.day_offset}</span></li>
+                      <li key={s.id} dir="auto">{s.title} <span className="text-xs text-slate-400">· {tr('dayLabel', { day: s.day_offset })}</span></li>
                     ))}
                   </ol>
                 </li>

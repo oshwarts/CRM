@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Check, GraduationCap, Lock, Plus, Repeat, Route, Settings2 } from 'lucide-react'
 import { useAuth } from '../context/AuthProvider'
 import { bestPercent, useApprove, useCanEditLearning, useLearnAttempts, useLearnProgress, useLearnTopics, usePendingApprovals, useSaveTopic, useTracks } from '../lib/learnApi'
@@ -8,10 +9,10 @@ import { LearnStats } from '../components/LearnStats'
 import { EmptyState, ErrorState, Field, Modal, Spinner } from '../components/ui'
 import { classNames, todayISO } from '../lib/utils'
 
-const AUDIENCE: Record<string, string> = { new: 'לסוכן חדש', veteran: 'לסוכן ותיק', all: '' }
-
 /** the learning module: my tracks, the spaced-repetition review, and all topics */
 export default function Learn() {
+  const { t } = useTranslation('learn')
+  const AUDIENCE: Record<string, string> = { new: t('audienceNew'), veteran: t('audienceVeteran'), all: '' }
   const { user, isAdmin } = useAuth()
   const canEdit = useCanEditLearning()
   const topics = useLearnTopics()
@@ -41,19 +42,19 @@ export default function Learn() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-brand-800 sm:text-3xl">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#00326d] text-white"><GraduationCap size={20} /></span>
-            לומדה
+            {t('pageTitle')}
           </h1>
-          <p className="text-sm text-slate-500">שיעורים, כרטיסיות, מבחנים ומקרים קליניים. ההתקדמות נשמרת לכל משתמש.</p>
+          <p className="text-sm text-slate-500">{t('pageSubtitle')}</p>
         </div>
         <div className="flex gap-2">
           {isAdmin && (
             <button className="btn-secondary" onClick={() => setManaging(true)}>
-              <Settings2 size={15} /> מסלולים
+              <Settings2 size={15} /> {t('tracks')}
             </button>
           )}
           {canEdit && (
             <button className="btn-primary" onClick={() => setAdding(true)}>
-              <Plus size={16} /> נושא חדש
+              <Plus size={16} /> {t('newTopic')}
             </button>
           )}
         </div>
@@ -64,11 +65,11 @@ export default function Learn() {
           <span className="flex items-start gap-3">
             <Repeat size={22} className="mt-0.5 shrink-0 text-brand-600" aria-hidden="true" />
             <span>
-              <span className="block font-semibold text-slate-800">{due} שאלות לחזרה היום</span>
-              <span className="block text-xs text-slate-600">כמה דקות של חזרה בזמן הנכון משפרות זיכרון</span>
+              <span className="block font-semibold text-slate-800">{t('dueToday', { count: due })}</span>
+              <span className="block text-xs text-slate-600">{t('dueHint')}</span>
             </span>
           </span>
-          <span className="btn-primary w-full sm:w-auto">התחל חזרה</span>
+          <span className="btn-primary w-full sm:w-auto">{t('startReview')}</span>
         </Link>
       )}
 
@@ -77,10 +78,10 @@ export default function Learn() {
       {canEdit && waiting.length > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold text-amber-900">{waiting.length} פריטים ממתינים לאישור מנהל</p>
+            <p className="font-semibold text-amber-900">{t('waitingApproval', { count: waiting.length })}</p>
             {isAdmin && (
               <button className="btn-primary !bg-[#17805a] hover:!bg-[#126a4a]" disabled={approve.isPending} onClick={() => approve.mutate(waiting)}>
-                <Check size={15} /> אשר הכול
+                <Check size={15} /> {t('approveAll')}
               </button>
             )}
           </div>
@@ -92,38 +93,38 @@ export default function Learn() {
                 </Link>
                 {isAdmin && (
                   <button className="btn-secondary !px-3 !py-1 text-xs" onClick={() => approve.mutate([w])}>
-                    אשר
+                    {t('approve')}
                   </button>
                 )}
               </li>
             ))}
-            {waiting.length > 8 && <li className="text-xs text-amber-700">ועוד {waiting.length - 8}…</li>}
+            {waiting.length > 8 && <li className="text-xs text-amber-700">{t('andMore', { count: waiting.length - 8 })}</li>}
           </ul>
         </div>
       )}
 
       {(tracks.data ?? [])
-        .filter((t) => t.items.length > 0)
-        .map((t) => {
+        .filter((tr) => tr.items.length > 0)
+        .map((tr) => {
           let blocked = false
-          const doneCount = t.items.filter((i) => (best.get(i.topic_id) ?? -1) >= i.pass_pct).length
+          const doneCount = tr.items.filter((i) => (best.get(i.topic_id) ?? -1) >= i.pass_pct).length
           return (
-            <section key={t.id} className="card space-y-3 p-4">
+            <section key={tr.id} className="card space-y-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-semibold text-brand-800">
                   <Route size={16} className="text-brand-500" />
-                  {t.title}
-                  {AUDIENCE[t.audience] && <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-[11px] text-slate-500">{AUDIENCE[t.audience]}</span>}
+                  {tr.title}
+                  {AUDIENCE[tr.audience] && <span className="chip border-slate-200 bg-slate-50 !px-2 !py-0 text-[11px] text-slate-500">{AUDIENCE[tr.audience]}</span>}
                 </h2>
                 <span className="text-xs text-slate-500">
-                  {doneCount}/{t.items.length} שלבים הושלמו
+                  {t('stepsCompleted', { done: doneCount, total: tr.items.length })}
                 </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full bg-emerald-500" style={{ width: `${(doneCount / t.items.length) * 100}%` }} />
+                <div className="h-full bg-emerald-500" style={{ width: `${(doneCount / tr.items.length) * 100}%` }} />
               </div>
               <ol className="space-y-2">
-                {t.items.map((it, i) => {
+                {tr.items.map((it, i) => {
                   const topic = topicOf(it.topic_id)
                   const score = best.get(it.topic_id)
                   const passed = score !== undefined && score >= it.pass_pct
@@ -137,7 +138,7 @@ export default function Learn() {
                       <span className="min-w-0 flex-1">
                         <span dir="auto" className="block break-words font-medium text-slate-800">{topic?.title ?? '—'}</span>
                         <span className="block text-xs text-slate-600">
-                          {passed ? `עברת בציון ${score}%` : locked ? 'נפתח אחרי שתעבור את השלב הקודם' : score !== undefined ? `ציון אחרון גבוה: ${score}% · נדרש ${it.pass_pct}%` : `מבחן מסכם · ציון עובר ${it.pass_pct}%`}
+                          {passed ? t('passedWithScore', { score }) : locked ? t('unlocksAfterPrevious') : score !== undefined ? t('lastScoreHigh', { score, required: it.pass_pct }) : t('finalExamRequired', { required: it.pass_pct })}
                         </span>
                       </span>
                     </>
@@ -160,22 +161,22 @@ export default function Learn() {
         })}
 
       <section className="space-y-2">
-        <h2 className="font-semibold text-brand-800">כל הנושאים</h2>
+        <h2 className="font-semibold text-brand-800">{t('allTopics')}</h2>
         {(topics.data ?? []).length === 0 ? (
-          <EmptyState title="אין נושאים" hint={canEdit ? 'הוסף נושא ואז שיעורים, שאלות ומקרים' : 'עדיין לא הוסיפו נושאי למידה'} />
+          <EmptyState title={t('noTopics')} hint={canEdit ? t('noTopicsHintEdit') : t('noTopicsHintView')} />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {(topics.data ?? []).map((t) => {
-              const known = (progress.data ?? []).filter((p) => p.topic_id === t.id && p.known).length
-              const pct = t.cards ? Math.round((known / t.cards) * 100) : 0
+            {(topics.data ?? []).map((tp) => {
+              const known = (progress.data ?? []).filter((p) => p.topic_id === tp.id && p.known).length
+              const pct = tp.cards ? Math.round((known / tp.cards) * 100) : 0
               return (
-                <li key={t.id}>
-                  <Link to={`/learn/${t.id}`} className="card block p-4 transition hover:border-brand-300">
-                    <p dir="auto" className="break-words font-semibold text-slate-800">{t.title}</p>
-                    {t.description && <p dir="auto" className="break-words text-xs text-slate-500">{t.description}</p>}
+                <li key={tp.id}>
+                  <Link to={`/learn/${tp.id}`} className="card block p-4 transition hover:border-brand-300">
+                    <p dir="auto" className="break-words font-semibold text-slate-800">{tp.title}</p>
+                    {tp.description && <p dir="auto" className="break-words text-xs text-slate-500">{tp.description}</p>}
                     <p className="mt-2 text-xs text-slate-500">
-                      {t.cards} שאלות {t.cards > 0 && `· ידוע ${known} (${pct}%)`}
-                      {best.get(t.id) !== undefined && ` · מבחן: ${best.get(t.id)}%`}
+                      {t('questionsCount', { count: tp.cards })} {tp.cards > 0 && t('knownCount', { count: known, pct })}
+                      {best.get(tp.id) !== undefined && t('examScore', { score: best.get(tp.id) })}
                     </p>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
                       <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
@@ -188,7 +189,7 @@ export default function Learn() {
         )}
       </section>
 
-      <Modal open={adding} onClose={() => setAdding(false)} title="נושא חדש" size="md">
+      <Modal open={adding} onClose={() => setAdding(false)} title={t('newTopic')} size="md">
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -196,18 +197,18 @@ export default function Learn() {
             save.mutate({ title, description, sort: (topics.data ?? []).length }, { onSuccess: () => { setAdding(false); setTitle(''); setDescription('') } })
           }}
         >
-          <Field label="שם הנושא">
+          <Field label={t('fieldTopicName')}>
             <input className="input" required dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label="תיאור קצר">
+          <Field label={t('fieldShortDescription')}>
             <input className="input" dir="auto" value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-secondary" onClick={() => setAdding(false)}>
-              ביטול
+              {t('cancel')}
             </button>
             <button className="btn-primary" disabled={!title.trim() || save.isPending}>
-              צור
+              {t('create')}
             </button>
           </div>
         </form>

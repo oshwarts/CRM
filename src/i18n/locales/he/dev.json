@@ -1,0 +1,19 @@
+{
+  "switchModeLabel": "מצב מפתח — עבור למשתמש",
+  "me": "אני ({{name}})",
+  "testUsers": "משתמשי בדיקה (פיקטיביים)",
+  "existingUsers": "משתמשים קיימים",
+  "admin": "מנהל",
+  "agent": "סוכן",
+  "switchFailed": "ההחלפה נכשלה",
+  "confirmResetTestUser": "למחוק את כל מה שמשתמש הבדיקה יצר (משימות, פרויקטים, פגישות, רופאים, סריקות…)?",
+  "devModePrefix": "מצב מפתח: ",
+  "actingAsPrefix": "פועל כ-",
+  "testUserSuffix": " — משתמש פיקטיבי",
+  "realChangesSuffix": " — השינויים נשמרים באמת ומתועדים על שמך",
+  "resetTestUser": "איפוס",
+  "resetTestUserFull": " משתמש בדיקה",
+  "resetFailed": "האיפוס נכשל",
+  "backToMe": "חזרה אליי",
+  "failed": "נכשל"
+}

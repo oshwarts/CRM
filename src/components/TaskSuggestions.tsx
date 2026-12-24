@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Building2, CalendarDays, Flame, Repeat, Sparkles, Stethoscope } from 'lucide-react'
 import { useDoctors, useHospitals } from '../lib/api'
 import { guessTask, type TaskGuess } from '../lib/taskParse'
@@ -17,11 +18,12 @@ export function useTaskGuess(text: string): TaskGuess | null {
 }
 
 export function TaskSuggestions({ guess, onApply }: { guess: TaskGuess | null; onApply: (g: TaskGuess) => void }) {
+  const { t } = useTranslation('tasks')
   if (!guess) return null
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm">
       <Sparkles size={14} className="shrink-0 text-violet-500" />
-      <span className="text-violet-700">זיהיתי:</span>
+      <span className="text-violet-700">{t('detected')}</span>
       {guess.found.map((f, i) => {
         const Icon = ICON[f.kind]
         return (
@@ -30,8 +32,8 @@ export function TaskSuggestions({ guess, onApply }: { guess: TaskGuess | null; o
           </span>
         )
       })}
-      <button type="button" className="btn-primary mr-auto !px-3 text-xs" onClick={() => onApply(guess)}>
-        החל על הטופס
+      <button type="button" className="btn-primary me-auto !px-3 text-xs" onClick={() => onApply(guess)}>
+        {t('applyToForm')}
       </button>
     </div>
   )

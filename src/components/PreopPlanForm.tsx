@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { allFields, optionLabel, type FormField, type PlaneTable, type PreopSchema } from '../lib/preopForm'
 
 type Values = Record<string, unknown>
@@ -11,13 +12,14 @@ function PickField({
   value: unknown
   onChange: (v: string) => void
 }) {
+  const { t } = useTranslation('doctors')
   const cur = value === null || value === undefined ? '' : String(value)
   const known = field.options.some((o) => o.value === cur)
   return (
     <label className="block">
       <span className="label">{field.label}</span>
       <select className="input" value={cur} onChange={(e) => onChange(e.target.value)}>
-        <option value="">— לא נקבע</option>
+        <option value="">{t('notSet')}</option>
         {cur && !known && <option value={cur}>{cur}</option>}
         {field.options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -29,16 +31,17 @@ function PickField({
   )
 }
 
-const PLANE_HE: Record<string, string> = { Coronal: 'קורונלי', Transverse: 'טרנסברסלי', Sagittal: 'סגיטלי' }
+const PLANE_KEY: Record<string, string> = { Coronal: 'planeCoronal', Transverse: 'planeTransverse', Sagittal: 'planeSagittal' }
 
 /** femur / tibia rows against coronal / transverse / sagittal columns, like the MAKO planning screen */
 function PlaneGrid({ table, values, onChange }: { table: PlaneTable; values: Values; onChange: (v: Values) => void }) {
+  const { t } = useTranslation('doctors')
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200">
       <div className="hidden grid-cols-[repeat(3,minmax(0,1fr))_5rem] bg-slate-50 text-center text-xs font-semibold text-slate-600 sm:grid sm:[direction:ltr]">
         {table.planes.map((pl) => (
-          <div key={pl} className="border-r border-slate-200 p-2">
-            {pl} <span className="font-normal text-slate-400">· {PLANE_HE[pl]}</span>
+          <div key={pl} className="border-e border-slate-200 p-2">
+            {pl} <span className="font-normal text-slate-400">· {t(PLANE_KEY[pl])}</span>
           </div>
         ))}
         <div className="p-2" />
@@ -47,9 +50,9 @@ function PlaneGrid({ table, values, onChange }: { table: PlaneTable; values: Val
         <div key={row.name} className="grid border-t border-slate-200 first:border-t-0 sm:grid-cols-[repeat(3,minmax(0,1fr))_5rem] sm:[direction:ltr]">
           <div className="order-first bg-brand-50 p-2 text-center text-sm font-bold text-brand-700 sm:order-last sm:grid sm:place-items-center">{row.name}</div>
           {row.cells.map((cell, ci) => (
-            <div key={ci} dir="rtl" className="space-y-2 border-slate-200 p-2 sm:border-r">
+            <div key={ci} dir="rtl" className="space-y-2 border-slate-200 p-2 sm:border-e">
               <p className="text-xs font-semibold text-slate-500 sm:hidden">
-                {table.planes[ci]} · {PLANE_HE[table.planes[ci]]}
+                {table.planes[ci]} · {t(PLANE_KEY[table.planes[ci]])}
               </p>
               {cell.map((fl) => (
                 <PickField key={fl.key} field={fl} value={values[fl.key]} onChange={(v) => onChange({ ...values, [fl.key]: v })} />
@@ -71,6 +74,7 @@ export function PreopPlanForm({
   values: Values
   onChange: (v: Values) => void
 }) {
+  const { t } = useTranslation('doctors')
   return (
     <div className="space-y-4">
       {schema.groups.map((g, gi) => (
@@ -107,7 +111,7 @@ export function PreopPlanForm({
       ))}
 
       <label className="block">
-        <span className="label">הערות</span>
+        <span className="label">{t('notes')}</span>
         <textarea
           className="input min-h-16"
           value={String(values.surgeon_notes ?? '')}
@@ -120,6 +124,7 @@ export function PreopPlanForm({
 
 /** compact read-only summary used on the saved plan card */
 export function PreopPlanSummary({ schema, values }: { schema: PreopSchema; values: Values }) {
+  const { t } = useTranslation('doctors')
   const fieldByKey = new Map(allFields(schema).map((f) => [f.key, f]))
   const notes = String(values.surgeon_notes ?? '')
   let any = false
@@ -147,7 +152,7 @@ export function PreopPlanSummary({ schema, values }: { schema: PreopSchema; valu
     return { title: g.title, blocks, planeRows, planes: g.planeTable?.planes ?? [] }
   })
 
-  if (!any && !notes) return <p className="text-sm text-slate-400">לא הוזנו פרטים.</p>
+  if (!any && !notes) return <p className="text-sm text-slate-400">{t('noDetailsEntered')}</p>
 
   return (
     <div className="space-y-3">
@@ -191,12 +196,12 @@ export function PreopPlanSummary({ schema, values }: { schema: PreopSchema; valu
                 </div>
               )}
               {g.planeRows.length > 0 && (
-                <div tabIndex={0} role="region" aria-label="טבלת תכנון לפי מישורים" className="hidden overflow-x-auto pt-1 sm:block">
+                <div tabIndex={0} role="region" aria-label={t('planeTableLabel')} className="hidden overflow-x-auto pt-1 sm:block">
                   <table dir="ltr" className="w-full min-w-[420px] border-collapse text-sm">
                     <thead>
                       <tr className="text-xs text-slate-400">
                         {g.planes.map((pl) => (
-                          <th key={pl} className="border-r border-slate-200 p-1 text-center font-semibold">
+                          <th key={pl} className="border-e border-slate-200 p-1 text-center font-semibold">
                             {pl}
                           </th>
                         ))}
@@ -207,7 +212,7 @@ export function PreopPlanSummary({ schema, values }: { schema: PreopSchema; valu
                       {g.planeRows.map((r) => (
                         <tr key={r.name} className="border-t border-slate-200 align-top">
                           {r.cells.map((cell, ci) => (
-                            <td key={ci} dir="rtl" className="border-r border-slate-200 p-1.5 text-right text-slate-700">
+                            <td key={ci} dir="rtl" className="border-e border-slate-200 p-1.5 text-end text-slate-700">
                               {cell.map(({ fl, text }) => (
                                 <div key={fl.key}>
                                   <span className="text-xs text-slate-400">{fl.label}: </span>
@@ -228,7 +233,7 @@ export function PreopPlanSummary({ schema, values }: { schema: PreopSchema; valu
         ))}
       {notes && (
         <div>
-          <p className="mb-1 text-xs font-semibold text-slate-500">הערות</p>
+          <p className="mb-1 text-xs font-semibold text-slate-500">{t('notes')}</p>
           <p className="whitespace-pre-wrap text-sm text-slate-700">{notes}</p>
         </div>
       )}

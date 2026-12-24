@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { findDefaultCompany, useAllCaseVolumes, useCompanies, useCompetitorIntel, useHospitals, useRoboticSystems } from '../lib/api'
 import { LOSS_REASONS } from '../lib/competitors'
 import { classNames } from '../lib/utils'
@@ -14,6 +15,7 @@ function Bar({ value, max, tone = 'bg-brand-500' }: { value: number; max: number
 
 /** wins and losses against the competitors, the reasons for losing, the market share and who has a robot where */
 export function CompetitorAnalysis() {
+  const { t } = useTranslation('reports')
   const intel = useCompetitorIntel()
   const volumes = useAllCaseVolumes()
   const hospitals = useHospitals()
@@ -25,7 +27,7 @@ export function CompetitorAnalysis() {
     const all = intel.data ?? []
     const lost = all.filter((i) => i.outcome === 'lost')
     const reasons = new Map<string, number>()
-    for (const i of lost) reasons.set(i.loss_reason || 'לא צוין', (reasons.get(i.loss_reason || 'לא צוין') ?? 0) + 1)
+    for (const i of lost) reasons.set(i.loss_reason || t('notSpecified'), (reasons.get(i.loss_reason || t('notSpecified')) ?? 0) + 1)
     const byCompetitor = new Map<string, { won: number; lost: number; open: number }>()
     for (const i of all) {
       const e = byCompetitor.get(i.competitor) ?? { won: 0, lost: 0, open: 0 }
@@ -50,7 +52,7 @@ export function CompetitorAnalysis() {
     for (const v of volumes.data ?? []) {
       if (v.year !== shownYear) continue
       const key = v.company?.id ?? 'none'
-      const e = byCompany.get(key) ?? { name: v.company?.name ?? 'ללא חברה', count: 0, id: v.company?.id ?? null }
+      const e = byCompany.get(key) ?? { name: v.company?.name ?? t('noCompany'), count: 0, id: v.company?.id ?? null }
       e.count += v.count
       byCompany.set(key, e)
     }
@@ -62,7 +64,7 @@ export function CompetitorAnalysis() {
   const trend = useMemo(() => {
     const m = new Map<string, Map<number, number>>()
     for (const v of volumes.data ?? []) {
-      const name = v.company?.name ?? 'ללא חברה'
+      const name = v.company?.name ?? t('noCompany')
       const row = m.get(name) ?? new Map<number, number>()
       row.set(v.year, (row.get(v.year) ?? 0) + v.count)
       m.set(name, row)
@@ -101,14 +103,14 @@ export function CompetitorAnalysis() {
   return (
     <div className="space-y-5">
       <section className="card p-4">
-        <h2 className="mb-1 text-base font-semibold text-brand-800">ניצחונות והפסדים</h2>
+        <h2 className="mb-1 text-base font-semibold text-brand-800">{t('winsAndLosses')}</h2>
         <p className="mb-3 text-xs text-slate-500">
-          {decided === 0 ? 'עדיין לא סומנו תוצאות. בעריכת רישום אפשר לסמן "ניצחנו" או "הפסדנו" ולבחור סיבה.' : `${outcomes.won} ניצחונות · ${outcomes.lost} הפסדים · ${outcomes.open} פתוחים · אחוז הצלחה ${Math.round((outcomes.won / decided) * 100)}%`}
+          {decided === 0 ? t('noOutcomesMarkedYet') : t('winsLossesOpenSuccessRate', { won: outcomes.won, lost: outcomes.lost, open: outcomes.open, rate: Math.round((outcomes.won / decided) * 100) })}
         </p>
         {outcomes.lost > 0 && (
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
-              <p className="mb-2 text-sm font-medium text-slate-700">למה הפסדנו</p>
+              <p className="mb-2 text-sm font-medium text-slate-700">{t('whyWeLost')}</p>
               <ul className="space-y-1.5">
                 {[...outcomes.reasons, ...LOSS_REASONS.filter((r) => !outcomes.reasons.some(([x]) => x === r)).map((r) => [r, 0] as [string, number])].map(([reason, n]) => (
                   <li key={reason} className="flex items-center gap-2 text-sm">
@@ -120,14 +122,14 @@ export function CompetitorAnalysis() {
               </ul>
             </div>
             <div tabIndex={0} className="overflow-x-auto">
-              <p className="mb-2 text-sm font-medium text-slate-700">לפי מתחרה</p>
+              <p className="mb-2 text-sm font-medium text-slate-700">{t('byCompetitor')}</p>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="p-1.5 text-right font-medium">מתחרה</th>
-                    <th className="p-1.5 text-center font-medium">ניצחנו</th>
-                    <th className="p-1.5 text-center font-medium">הפסדנו</th>
-                    <th className="p-1.5 text-center font-medium">פתוח</th>
+                    <th className="p-1.5 text-end font-medium">{t('competitor')}</th>
+                    <th className="p-1.5 text-center font-medium">{t('won')}</th>
+                    <th className="p-1.5 text-center font-medium">{t('lost')}</th>
+                    <th className="p-1.5 text-center font-medium">{t('openStatus')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -149,11 +151,11 @@ export function CompetitorAnalysis() {
       <section className="card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-brand-800">נתח שוק לפי כמויות מקרים</h2>
-            <p className="text-xs text-slate-500">לפי נתוני "כמויות מקרים" (דוחות) — כל חברה לפי מספר המקרים בשנה.</p>
+            <h2 className="text-base font-semibold text-brand-800">{t('marketShareByCaseVolume')}</h2>
+            <p className="text-xs text-slate-500">{t('marketShareExplanation')}</p>
           </div>
           {years.length > 0 && (
-            <select className="input !w-auto" value={shownYear ?? ''} onChange={(e) => setYear(Number(e.target.value))} aria-label="שנה">
+            <select className="input !w-auto" value={shownYear ?? ''} onChange={(e) => setYear(Number(e.target.value))} aria-label={t('year')}>
               {years.map((y) => (
                 <option key={y} value={y}>
                   {y}
@@ -163,7 +165,7 @@ export function CompetitorAnalysis() {
           )}
         </div>
         {share.rows.length === 0 ? (
-          <EmptyState title="אין נתוני כמויות" hint="הזן כמויות מקרים בדוחות כדי לראות נתח שוק" />
+          <EmptyState title={t('noVolumeData')} hint={t('enterVolumesToSeeMarketShareHint')} />
         ) : (
           <>
             <ul className="space-y-1.5">
@@ -172,9 +174,9 @@ export function CompetitorAnalysis() {
                   <div className="mb-1 flex items-baseline justify-between gap-2 sm:mb-0 sm:contents">
                     <span className={classNames('sm:w-36 sm:shrink-0', r.id === ours ? 'font-semibold text-brand-700' : 'text-slate-700')}>
                       {r.name}
-                      {r.id === ours ? ' (אנחנו)' : ''}
+                      {r.id === ours ? ` ${t('usParens')}` : ''}
                     </span>
-                    <span className="shrink-0 text-xs text-slate-600 sm:order-last sm:w-20 sm:text-left">
+                    <span className="shrink-0 text-xs text-slate-600 sm:order-last sm:w-20 sm:text-start">
                       {r.count} · {share.total ? Math.round((r.count / share.total) * 100) : 0}%
                     </span>
                   </div>
@@ -184,11 +186,11 @@ export function CompetitorAnalysis() {
             </ul>
             {trendYears.length > 1 && (
               <div tabIndex={0} className="mt-4 overflow-x-auto">
-                <p className="mb-1 text-sm font-medium text-slate-700">מגמה שנתית (מקרים)</p>
+                <p className="mb-1 text-sm font-medium text-slate-700">{t('yearlyTrendCases')}</p>
                 <table className="w-full min-w-[320px] text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="p-1.5 text-right font-medium">חברה</th>
+                      <th className="p-1.5 text-end font-medium">{t('company')}</th>
                       {trendYears.map((y) => (
                         <th key={y} className="p-1.5 text-center font-medium">
                           {y}
@@ -216,10 +218,10 @@ export function CompetitorAnalysis() {
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-1 text-base font-semibold text-brand-800">מי משתמש במה, לפי בית חולים</h2>
-        <p className="mb-3 text-xs text-slate-500">הרובוטים שמסומנים בכל בית חולים (בהגדרות → בתי חולים) וכמות המקרים בשנה שנבחרה{shownYear ? ` (${shownYear})` : ''}.</p>
+        <h2 className="mb-1 text-base font-semibold text-brand-800">{t('whoUsesWhatByHospital')}</h2>
+        <p className="mb-3 text-xs text-slate-500">{t('whoUsesWhatExplanation', { year: shownYear ? ` (${shownYear})` : '' })}</p>
         {matrix.length === 0 ? (
-          <p className="text-sm text-slate-400">אין עדיין נתונים.</p>
+          <p className="text-sm text-slate-400">{t('noDataYet')}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {matrix.map((h) => (
@@ -227,9 +229,9 @@ export function CompetitorAnalysis() {
                 <div className="flex items-start justify-between gap-3">
                   <p dir="auto" className="min-w-0 text-sm font-medium text-slate-800">{h.name}</p>
                   {h.cases.total > 0 && (
-                    <p className="shrink-0 text-left text-xs text-slate-600">
-                      {h.cases.total} מקרים
-                      <span className="block font-semibold text-slate-800">{Math.round((h.cases.ours / h.cases.total) * 100)}% אצלנו</span>
+                    <p className="shrink-0 text-start text-xs text-slate-600">
+                      {t('nCases', { n: h.cases.total })}
+                      <span className="block font-semibold text-slate-800">{t('percentOurs', { percent: Math.round((h.cases.ours / h.cases.total) * 100) })}</span>
                     </p>
                   )}
                 </div>

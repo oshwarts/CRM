@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Bot, Building2, CalendarDays, ChevronDown, Map as MapIcon, MapPin, Package, Phone, ScanLine, Stethoscope, User } from 'lucide-react'
 import { useMapData, useMeetings, usePatientScans } from '../lib/api'
@@ -22,6 +24,7 @@ const MORE_TABS = ['meetings', 'surgeries', 'info', 'volumes', 'competitors']
 const TABS = [...PRIMARY_TABS, ...MORE_TABS]
 
 export default function HospitalView() {
+  const { t } = useTranslation('hospitals')
   const { id } = useParams<{ id: string }>()
   const [params, setParams] = useSearchParams()
   const tab = TABS.includes(params.get('tab') ?? '') ? (params.get('tab') as string) : 'overview'
@@ -70,7 +73,7 @@ export default function HospitalView() {
           key: `p-${s.id}`,
           date: s.surgery_date,
           surgeon: s.doctor ? `${s.doctor.title} ${s.doctor.name}` : '—',
-          what: [s.procedure || 'ניתוח', s.company].filter(Boolean).join(' · '),
+          what: [s.procedure || t('view.surgery'), s.company].filter(Boolean).join(' · '),
           cases: s.cases,
           status: s.status,
         })
@@ -92,11 +95,11 @@ export default function HospitalView() {
   if (!h)
     return (
       <EmptyState
-        title="בית החולים לא נמצא"
-        hint="ייתכן שנמחק, או שהקישור שגוי"
+        title={t('view.hospitalNotFound')}
+        hint={t('view.hospitalNotFoundHint')}
         action={
           <Link to="/map" className="btn-secondary">
-            לרשימת בתי החולים
+            {t('view.toHospitalList')}
           </Link>
         }
       />
@@ -120,15 +123,15 @@ export default function HospitalView() {
   const { year, prevYear, rows: volumeRows } = volumeComparison(h.case_volumes)
 
   const tabLabel: Record<string, string> = {
-    overview: 'סקירה',
-    doctors: `רופאים (${doctors.length})`,
-    contacts: `אנשי קשר (${h.contacts.length})`,
-    tasks: `משימות (${linkedTasks.open.length})`,
-    meetings: `פגישות (${meetings.length})`,
-    surgeries: `ניתוחים (${upcoming.length})`,
-    info: 'מידע ומיקומים',
-    volumes: 'כמויות מקרים',
-    competitors: 'מתחרים',
+    overview: t('view.tabOverview'),
+    doctors: `${t('view.tabDoctors')} (${doctors.length})`,
+    contacts: `${t('view.tabContacts')} (${h.contacts.length})`,
+    tasks: `${t('view.tabTasks')} (${linkedTasks.open.length})`,
+    meetings: `${t('view.tabMeetings')} (${meetings.length})`,
+    surgeries: `${t('view.tabSurgeries')} (${upcoming.length})`,
+    info: t('view.tabInfo'),
+    volumes: t('view.tabVolumes'),
+    competitors: t('view.tabCompetitors'),
   }
   const moreInTab = MORE_TABS.includes(tab)
 
@@ -159,7 +162,7 @@ export default function HospitalView() {
                     <User size={12} /> {a.full_name}
                   </Link>
                 ))}
-                {agents.length === 0 && <span className="chip border-amber-200 bg-amber-50 text-amber-700">לא הוגדר סוכן מטפל</span>}
+                {agents.length === 0 && <span className="chip border-amber-200 bg-amber-50 text-amber-700">{t('view.noAssignedAgent')}</span>}
               </div>
             </div>
           </div>
@@ -171,7 +174,7 @@ export default function HospitalView() {
               <a
                 href={`tel:${callContact.phone}`}
                 className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
-                aria-label={`התקשר ל${callContact.name}`}
+                aria-label={t('list.callName', { name: callContact.name })}
               >
                 <Phone size={15} aria-hidden />
                 <span className="max-w-[10rem] truncate">{callContact.name}</span>
@@ -183,15 +186,15 @@ export default function HospitalView() {
 
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-1 text-sm">
             <Link to={`/map?hospital=${h.id}`} className="inline-flex min-h-[40px] items-center gap-1 font-medium text-brand-600 hover:underline">
-              <MapIcon size={14} /> הצג במפה
+              <MapIcon size={14} /> {t('view.showOnMap')}
             </Link>
             {hasMako && (
               <>
                 <Link to={`/scans?hospital=${h.id}`} className="inline-flex min-h-[40px] items-center gap-1 font-medium text-brand-600 hover:underline">
-                  <ScanLine size={14} /> סריקות MAKO
+                  <ScanLine size={14} /> {t('view.makoScans')}
                 </Link>
                 <Link to={`/consumables?hospital=${h.id}`} className="inline-flex min-h-[40px] items-center gap-1 font-medium text-brand-600 hover:underline">
-                  <Package size={14} /> ספירת מתכלים
+                  <Package size={14} /> {t('view.consumablesCount')}
                 </Link>
               </>
             )}
@@ -201,17 +204,17 @@ export default function HospitalView() {
 
       <HospitalCommercial hospital={h} />
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" role="group" aria-label="מדדים מהירים">
-        <Kpi label="רופאים" value={doctors.length} onClick={() => setTab('doctors')} />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" role="group" aria-label={t('view.quickMetrics')}>
+        <Kpi label={t('view.tabDoctors')} value={doctors.length} onClick={() => setTab('doctors')} />
         <Kpi
-          label="פגישה אחרונה"
-          value={daysSince != null ? `לפני ${daysSince} ימים` : 'אין'}
+          label={t('view.lastMeeting')}
+          value={daysSince != null ? t('list.daysAgo', { n: daysSince }) : t('view.none')}
           hint={lastMeeting ? formatDate(lastMeeting) : undefined}
           warn={daysSince == null || daysSince > 60}
           onClick={() => setTab('meetings')}
         />
-        <Kpi label="ניתוחים ב-30 יום" value={in30} onClick={() => setTab('surgeries')} />
-        <Kpi label="משימות פתוחות" value={linkedTasks.open.length} warn={linkedTasks.open.length > 0} onClick={() => setTab('tasks')} />
+        <Kpi label={t('view.surgeries30Days')} value={in30} onClick={() => setTab('surgeries')} />
+        <Kpi label={t('view.openTasks')} value={linkedTasks.open.length} warn={linkedTasks.open.length > 0} onClick={() => setTab('tasks')} />
       </div>
 
       <div ref={tabsTop} className="scroll-mt-16" />
@@ -219,9 +222,9 @@ export default function HospitalView() {
         {/* a phone: the four everyday tabs and "עוד" (a grid of the rest) instead of nine tabs that scroll sideways; a wide screen: all of them */}
         <div className="sm:hidden [&_[role=tab]]:!px-1.5 [&_[role=tab]]:!text-[13px]">
           <TabList>
-            {PRIMARY_TABS.map((t) => (
-              <Tab key={t} id={t}>
-                {t === 'doctors' ? 'רופאים' : t === 'contacts' ? 'אנשי קשר' : tabLabel[t]}
+            {PRIMARY_TABS.map((pt) => (
+              <Tab key={pt} id={pt}>
+                {pt === 'doctors' ? t('view.tabDoctors') : pt === 'contacts' ? t('view.tabContacts') : tabLabel[pt]}
               </Tab>
             ))}
             <button
@@ -234,12 +237,12 @@ export default function HospitalView() {
                 moreInTab ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700',
               )}
             >
-              {moreInTab ? tabLabel[tab] : 'עוד'}
+              {moreInTab ? tabLabel[tab] : t('view.more')}
               <ChevronDown size={14} aria-hidden className={classNames('transition', moreOpen && 'rotate-180')} />
             </button>
           </TabList>
           {moreOpen && (
-            <div role="group" aria-label="עוד לשוניות" className="-mt-2 mb-4 grid grid-cols-2 gap-2" onKeyDown={(e) => e.key === 'Escape' && setMoreOpen(false)}>
+            <div role="group" aria-label={t('view.moreTabs')} className="-mt-2 mb-4 grid grid-cols-2 gap-2" onKeyDown={(e) => e.key === 'Escape' && setMoreOpen(false)}>
               {MORE_TABS.map((t) => (
                 <button
                   key={t}
@@ -269,39 +272,39 @@ export default function HospitalView() {
 
         <TabPanel id="overview">
           <div className="grid gap-4 lg:grid-cols-2">
-            <Section title="מה הלאה" icon={CalendarDays}>
+            <Section title={t('view.whatsNext')} icon={CalendarDays}>
               <ul className="space-y-1.5 text-sm text-slate-600">
                 <li>
-                  פגישה הבאה:{' '}
+                  {t('view.nextMeeting')}:{' '}
                   {nextMeeting ? (
                     <Link to={`/meetings/${nextMeeting.id}`} className="inline-flex min-h-[40px] items-center font-medium text-brand-600 hover:underline">
-                      {formatDate(nextMeeting.meeting_date)} · {nextMeeting.subject || 'פגישה'}
+                      {formatDate(nextMeeting.meeting_date)} · {nextMeeting.subject || t('view.meeting')}
                     </Link>
                   ) : (
-                    <span className="text-slate-400">לא נקבעה</span>
+                    <span className="text-slate-400">{t('view.notScheduled')}</span>
                   )}
                 </li>
                 <li>
-                  ניתוח הבא:{' '}
+                  {t('view.nextSurgery')}:{' '}
                   {upcoming[0] ? (
                     <span className="font-medium">
                       {formatDate(upcoming[0].date)} · {upcoming[0].surgeon} · {upcoming[0].what}
                     </span>
                   ) : (
-                    <span className="text-slate-400">אין ניתוחים מתוכננים</span>
+                    <span className="text-slate-400">{t('view.noPlannedSurgeries')}</span>
                   )}
                 </li>
                 {(h.surgery_days ?? []).length > 0 && (
                   <li>
-                    ימי ניתוחים: <span className="font-medium">{formatDays(h.surgery_days)}</span>
+                    {t('view.surgeryDays')}: <span className="font-medium">{formatDays(h.surgery_days)}</span>
                   </li>
                 )}
               </ul>
             </Section>
 
-            <Section title={year ? `כמות מקרים ${year}${prevYear ? ` מול ${prevYear}` : ''}` : 'כמות מקרים'} icon={Stethoscope}>
+            <Section title={year ? t('view.caseVolumeYear', { year, prevYear: prevYear ? t('view.vsYear', { prevYear }) : '' }) : t('view.caseVolume')} icon={Stethoscope}>
               {volumeRows.length === 0 ? (
-                <p className="text-sm text-slate-400">לא הוזנו כמויות מקרים</p>
+                <p className="text-sm text-slate-400">{t('view.noVolumesEntered')}</p>
               ) : (
                 <ul className="space-y-1 text-sm">
                   {volumeRows.map((v) => {
@@ -312,7 +315,7 @@ export default function HospitalView() {
                         <span className="shrink-0">
                           <span className="font-medium">{v.now}</span>
                           {prevYear != null && diff !== 0 && (
-                            <span className={classNames('mr-2 text-xs', diff > 0 ? 'text-green-600' : 'text-red-500')}>
+                            <span className={classNames('me-2 text-xs', diff > 0 ? 'text-green-600' : 'text-red-500')}>
                               {diff > 0 ? '▲' : '▼'} {Math.abs(diff)}
                             </span>
                           )}
@@ -324,25 +327,25 @@ export default function HospitalView() {
               )}
             </Section>
 
-            <Section title="איפה נמצאים" icon={MapPin} className="lg:col-span-2">
+            <Section title={t('view.whereIsWhat')} icon={MapPin} className="lg:col-span-2">
               <Locations hospitalId={h.id} compact />
               <button type="button" className="mt-1 inline-flex min-h-[40px] items-center text-sm font-medium text-brand-600 hover:underline" onClick={() => setTab('info')}>
-                מידע, הערכת מקרים ומיקומים ←
+                {t('view.infoEstimatesLocations')} ←
               </button>
             </Section>
 
-            <Section title="פגישות אחרונות" icon={CalendarDays} className="lg:col-span-2">
-              <MeetingList meetings={pastMeetings.slice(0, 3)} />
+            <Section title={t('view.recentMeetings')} icon={CalendarDays} className="lg:col-span-2">
+              <MeetingList meetings={pastMeetings.slice(0, 3)} t={t} />
             </Section>
           </div>
         </TabPanel>
 
         <TabPanel id="doctors">
           {doctors.length === 0 ? (
-            <EmptyState title="אין רופאים משויכים" hint="משייכים רופא לבית חולים בכרטיס הרופא" />
+            <EmptyState title={t('view.noAssociatedDoctors')} hint={t('view.noAssociatedDoctorsHint')} />
           ) : (
             <>
-            <ClinicSchedule doctors={doctors} />
+            <ClinicSchedule doctors={doctors} t={t} />
             <div className="grid gap-2 sm:grid-cols-2">
               {doctors.map((dh) => {
                 const d = dh.doctor!
@@ -359,12 +362,12 @@ export default function HospitalView() {
                     {(dh.role_at_hospital || d.position) && <p className="text-sm text-slate-500">{dh.role_at_hospital || d.position}</p>}
                     {dh.clinic_days?.length > 0 && (
                       <p className="mt-0.5 text-xs text-brand-700">
-                        מרפאה: {formatDays(dh.clinic_days)}
+                        {t('view.clinic')}: {formatDays(dh.clinic_days)}
                         {dh.clinic_hours ? ` · ${dh.clinic_hours}` : ''}
                       </p>
                     )}
                     <p className={classNames('mt-1 text-xs', ago == null || ago > 90 ? 'text-amber-600' : 'text-slate-400')}>
-                      {last ? `פגישה אחרונה ${formatDate(last)} (לפני ${ago} ימים)` : 'עוד לא נפגשנו'}
+                      {last ? t('view.lastMeetingDaysAgo', { date: formatDate(last), n: ago }) : t('view.notMetYet')}
                     </p>
                   </Link>
                 )
@@ -379,7 +382,7 @@ export default function HospitalView() {
         </TabPanel>
 
         <TabPanel id="meetings">
-          <MeetingList meetings={meetings} />
+          <MeetingList meetings={meetings} t={t} />
         </TabPanel>
 
         <TabPanel id="surgeries">
@@ -387,7 +390,7 @@ export default function HospitalView() {
             <SurgeryDays hospitalId={h.id} days={h.surgery_days} />
           </div>
           {surgeryRows.length === 0 ? (
-            <EmptyState title="אין ניתוחים בבית חולים זה" hint="ניתוח חדש — בכפתור 'ניתוח' למעלה" />
+            <EmptyState title={t('view.noSurgeriesAtHospital')} hint={t('view.noSurgeriesHint')} />
           ) : (
             <div className="card divide-y divide-slate-100">
               {shownSurgeries.map((s) => (
@@ -399,7 +402,7 @@ export default function HospitalView() {
                     </p>
                     <p className="break-words text-xs text-slate-500">
                       {s.surgeon}
-                      {s.status === 'cancelled' ? ' · בוטל' : s.status === 'done' ? ' · בוצע' : s.date < today ? ' · טרם עודכן' : ''}
+                      {s.status === 'cancelled' ? ` · ${t('view.cancelled')}` : s.status === 'done' ? ` · ${t('view.done')}` : s.date < today ? ` · ${t('view.notYetUpdated')}` : ''}
                     </p>
                   </div>
                   <span className={classNames('shrink-0 text-xs', s.date >= today && s.status === 'planned' ? 'font-medium text-brand-600' : 'text-slate-500')}>
@@ -417,7 +420,7 @@ export default function HospitalView() {
 
         <TabPanel id="volumes">
           {doctors.length === 0 ? (
-            <EmptyState title="שייך תחילה רופאים" hint="כמויות המקרים מוזנות לפי רופא" />
+            <EmptyState title={t('view.assignDoctorsFirst')} hint={t('view.caseVolumesByDoctor')} />
           ) : (
             <CaseVolumesEditor
               hospitalId={h.id}
@@ -440,7 +443,7 @@ export default function HospitalView() {
 
 function Kpi({ label, value, hint, warn, onClick }: { label: string; value: string | number; hint?: string; warn?: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="card flex min-h-[52px] flex-col justify-center px-3 py-1.5 text-right transition hover:border-brand-200 sm:p-4">
+    <button type="button" onClick={onClick} className="card flex min-h-[52px] flex-col justify-center px-3 py-1.5 text-end transition hover:border-brand-200 sm:p-4">
       <span className="text-xs leading-tight text-slate-500">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className={classNames('text-base font-semibold leading-tight sm:mt-1 sm:text-xl', warn ? 'text-amber-700' : 'text-brand-800')}>{value}</span>
@@ -461,8 +464,8 @@ function Section({ title, icon: Icon, className, children }: { title: string; ic
   )
 }
 
-function MeetingList({ meetings }: { meetings: NonNullable<ReturnType<typeof useMeetings>['data']> }) {
-  if (meetings.length === 0) return <p className="text-sm text-slate-400">עדיין לא תועדו פגישות בבית חולים זה</p>
+function MeetingList({ meetings, t }: { meetings: NonNullable<ReturnType<typeof useMeetings>['data']>; t: TFunction }) {
+  if (meetings.length === 0) return <p className="text-sm text-slate-400">{t('view.noMeetingsRecordedYet')}</p>
   return (
     <div className="space-y-2">
       {meetings.map((m) => {
@@ -473,7 +476,7 @@ function MeetingList({ meetings }: { meetings: NonNullable<ReturnType<typeof use
         return (
           <Link key={m.id} to={`/meetings/${m.id}`} className="card block p-3 hover:border-brand-200">
             <div className="flex items-start justify-between gap-3">
-              <p className="line-clamp-2 min-w-0 break-words font-medium text-slate-800">{m.subject || 'פגישה'}</p>
+              <p className="line-clamp-2 min-w-0 break-words font-medium text-slate-800">{m.subject || t('view.meeting')}</p>
               <span className="shrink-0 text-sm text-slate-400">{formatDate(m.meeting_date)}</span>
             </div>
             <p className="text-sm text-slate-500">
@@ -488,15 +491,15 @@ function MeetingList({ meetings }: { meetings: NonNullable<ReturnType<typeof use
 }
 
 /** which doctors receive on which day of the week at this hospital */
-function ClinicSchedule({ doctors }: { doctors: { clinic_days: number[]; clinic_hours: string; clinic_note: string; doctor: { id: string; name: string; title: string } | null }[] }) {
+function ClinicSchedule({ doctors, t }: { doctors: { clinic_days: number[]; clinic_hours: string; clinic_note: string; doctor: { id: string; name: string; title: string } | null }[]; t: TFunction }) {
   const byDay = DAY_NAMES.map((name, day) => ({
     name,
     list: doctors.filter((dh) => dh.doctor && (dh.clinic_days ?? []).includes(day)),
   })).filter((d) => d.list.length > 0)
   if (byDay.length === 0) return null
   return (
-    <section className="card mb-3 p-4" aria-label="מרפאות לפי יום">
-      <h2 className="mb-2 text-base font-semibold text-slate-800">מרפאות לפי יום</h2>
+    <section className="card mb-3 p-4" aria-label={t('view.clinicsByDay')}>
+      <h2 className="mb-2 text-base font-semibold text-slate-800">{t('view.clinicsByDay')}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
         {byDay.map(({ name, list }) => (
           <div key={name} className="contents">

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { AlertTriangle, ArrowDown, Check, Copy, Search, X, ArrowUp, Building2, CalendarDays, Clock, GripVertical, Mail, Pencil, Phone, Plus, Trash2, User, Users } from 'lucide-react'
 import { useTasks } from '../lib/api'
 import { useDeleteArea, useDeleteProject, useProjectUpdates, useProjects, useMoveTask, useReorderAreas, useSaveArea, useSetAreaContact, useSetTaskStatus, useSetTasksContact } from '../lib/projectsApi'
@@ -22,28 +24,29 @@ function Bar({ percent }: { percent: number }) {
   )
 }
 
-const dueText = (d: string | null) => {
+const dueText = (d: string | null, tr: TFunction) => {
   const n = daysUntil(d)
-  return n === null ? '' : n === 0 ? 'היום' : n === 1 ? 'מחר' : n === -1 ? 'אתמול' : formatDate(d)
+  return n === null ? '' : n === 0 ? tr('todayWord') : n === 1 ? tr('tomorrowWord') : n === -1 ? tr('yesterdayWord') : formatDate(d)
 }
 
 /** a task line used in the area list, the board and the next-steps list */
 function TaskLine({ t, onOpen, showArea, onStatus, selected, onSelect, last }: { t: TaskRow; onOpen: () => void; showArea?: boolean; onStatus: (s: string) => void; selected?: boolean; onSelect?: () => void; last?: { date: string; body: string } }) {
+  const { t: tr } = useTranslation('projects')
   const st = TASK_STATUS[t.status] ?? TASK_STATUS.todo
   const owner = t.assignee?.full_name || t.external_owner
   return (
     <div className="flex items-start gap-2 py-2">
       {onSelect && (
         <label className="grid h-8 w-7 shrink-0 cursor-pointer place-items-center">
-          <input type="checkbox" className="h-5 w-5" checked={!!selected} onChange={onSelect} aria-label={`בחר משימה: ${t.description}`} />
+          <input type="checkbox" className="h-5 w-5" checked={!!selected} onChange={onSelect} aria-label={tr('selectTaskAria', { description: t.description })} />
         </label>
       )}
       <button
         type="button"
         role="checkbox"
         aria-checked={t.status === 'done'}
-        aria-label={t.status === 'done' ? `החזר לפתוחה: ${t.description}` : `סמן כבוצעה: ${t.description}`}
-        title={t.status === 'done' ? 'החזר לפתוחה' : 'סמן כבוצעה'}
+        aria-label={t.status === 'done' ? tr('reopenTaskAria', { description: t.description }) : tr('completeTaskAria', { description: t.description })}
+        title={t.status === 'done' ? tr('reopenTaskTitle') : tr('completeTaskTitle')}
         onClick={() => onStatus(t.status === 'done' ? 'todo' : 'done')}
         className="-my-1 grid h-11 w-11 shrink-0 place-items-center rounded-full"
       >
@@ -53,7 +56,7 @@ function TaskLine({ t, onOpen, showArea, onStatus, selected, onSelect, last }: {
       </button>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:gap-2">
       <div className="block w-full min-w-0 sm:flex-1">
-      <button className="block min-h-8 w-full min-w-0 text-right" onClick={onOpen}>
+      <button className="block min-h-8 w-full min-w-0 text-end" onClick={onOpen}>
         <span dir="auto" className={classNames('block text-sm', t.status === 'done' ? 'text-slate-400 line-through' : 'text-slate-800')}>
           {t.description}
         </span>
@@ -68,30 +71,30 @@ function TaskLine({ t, onOpen, showArea, onStatus, selected, onSelect, last }: {
           )}
           {t.due_date && (
             <span className={classNames('inline-flex items-center gap-1', isOverdue(t) && 'font-medium text-red-600')}>
-              <CalendarDays size={11} /> {dueText(t.due_date)}
+              <CalendarDays size={11} /> {dueText(t.due_date, tr)}
             </span>
           )}
           {t.contact && (
             <span className="inline-flex max-w-full flex-wrap items-center gap-1 rounded bg-sky-50 px-1.5 py-0.5 text-sky-700">
-              <Users size={11} /> מול: {t.contact.name}
+              <Users size={11} /> {tr('withLabel', { name: t.contact.name })}
               {t.contact.role ? ` · ${t.contact.role}` : ''}
               {t.contact.phone && (
-                <a href={`tel:${t.contact.phone}`} dir="ltr" className="mr-1 inline-block min-h-[28px] underline" onClick={(e) => e.stopPropagation()}>
+                <a href={`tel:${t.contact.phone}`} dir="ltr" className="me-1 inline-block min-h-[28px] underline" onClick={(e) => e.stopPropagation()}>
                   {t.contact.phone}
                 </a>
               )}
               {t.contact.office_phone && (
-                <a href={`tel:${t.contact.office_phone}`} dir="ltr" className="mr-1 inline-block min-h-[28px] underline" title="טלפון במשרד" onClick={(e) => e.stopPropagation()}>
-                  {t.contact.office_phone} (משרד)
+                <a href={`tel:${t.contact.office_phone}`} dir="ltr" className="me-1 inline-block min-h-[28px] underline" title={tr('officePhoneTitle')} onClick={(e) => e.stopPropagation()}>
+                  {t.contact.office_phone} {tr('officePhoneSuffix')}
                 </a>
               )}
             </span>
           )}
           {(t.coordinator || t.coordinator_text) && (
             <span className="inline-flex items-center gap-1 rounded bg-violet-50 px-1.5 py-0.5 text-violet-700">
-              <Users size={11} /> מתאם אמי: {[t.coordinator?.name, t.coordinator_text].filter(Boolean).join(" · ")}
+              <Users size={11} /> {tr('coordinatorLabel', { name: [t.coordinator?.name, t.coordinator_text].filter(Boolean).join(" · ") })}
               {t.coordinator?.phone && (
-                <a href={`tel:${t.coordinator.phone}`} dir="ltr" className="mr-1 inline-block min-h-[28px] underline" onClick={(e) => e.stopPropagation()}>
+                <a href={`tel:${t.coordinator.phone}`} dir="ltr" className="me-1 inline-block min-h-[28px] underline" onClick={(e) => e.stopPropagation()}>
                   {t.coordinator.phone}
                 </a>
               )}
@@ -99,12 +102,12 @@ function TaskLine({ t, onOpen, showArea, onStatus, selected, onSelect, last }: {
           )}
           {last && (
             <span dir="auto" className="inline-flex max-w-full items-center gap-1 truncate text-slate-500">
-              <CalendarDays size={11} className="shrink-0" /> עדכון אחרון {formatDate(last.date)}: {last.body || 'קובץ'}
+              <CalendarDays size={11} className="shrink-0" /> {tr('lastUpdateLabel', { date: formatDate(last.date), body: last.body || tr('fileFallback') })}
             </span>
           )}
           {t.waiting_for && t.status !== 'done' && (
             <span className="inline-flex items-center gap-1 text-amber-600">
-              <Clock size={11} /> ממתין ל: {t.waiting_for}
+              <Clock size={11} /> {tr('waitingForLabel', { who: t.waiting_for })}
             </span>
           )}
         </span>
@@ -113,7 +116,7 @@ function TaskLine({ t, onOpen, showArea, onStatus, selected, onSelect, last }: {
         className={classNames('min-h-8 shrink-0 rounded-lg border px-2 py-1 text-xs', st.chip)}
         value={t.status}
         onChange={(e) => onStatus(e.target.value)}
-        aria-label={`סטטוס: ${t.description}`}
+        aria-label={tr('statusAria', { description: t.description })}
       >
         {STATUS_ORDER.map((s) => (
           <option key={s} value={s}>
@@ -127,6 +130,7 @@ function TaskLine({ t, onOpen, showArea, onStatus, selected, onSelect, last }: {
 }
 
 export default function ProjectView() {
+  const { t: tr } = useTranslation('projects')
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const projects = useProjects()
@@ -175,7 +179,7 @@ export default function ProjectView() {
   if (projects.isLoading || allTasks.isLoading) return <Spinner />
   if (projects.error && !projects.data) return <ErrorState error={projects.error} /> // cached data stays visible when only a background refresh failed
   if (allTasks.error && !allTasks.data) return <ErrorState error={allTasks.error} /> // cached data stays visible when only a background refresh failed
-  if (!project) return <EmptyState title="הפרויקט לא נמצא" hint="ייתכן שאין לך גישה אליו או שנמחק" />
+  if (!project) return <EmptyState title={tr('projectNotFoundTitle')} hint={tr('projectNotFoundHint')} />
 
   const areas = project.areas
   const byArea = (areaId: string | null) =>
@@ -255,25 +259,25 @@ export default function ProjectView() {
                   <Building2 size={14} aria-hidden="true" /> {project.hospital.name}
                 </span>
               )}
-              {project.owner && <span>אחראי: {project.owner.full_name}</span>}
-              {project.start_date && <span>התחלה {formatDate(project.start_date)}</span>}
+              {project.owner && <span>{tr('ownerLabel', { name: project.owner.full_name })}</span>}
+              {project.start_date && <span>{tr('startDateLabel', { date: formatDate(project.start_date) })}</span>}
               {project.target_date && (
                 <span className={classNames(lateProject && 'font-medium text-red-600')}>
-                  יעד {formatDate(project.target_date)}
-                  {lateProject ? ' (עבר)' : ''}
+                  {tr('targetDate', { date: formatDate(project.target_date) })}
+                  {lateProject ? tr('overdueSuffix') : ''}
                 </span>
               )}
             </p>
           </div>
           <div className="flex shrink-0 gap-1">
-            <button className="btn-secondary" onClick={() => setEditing(true)} aria-label="עריכת פרויקט">
+            <button className="btn-secondary" onClick={() => setEditing(true)} aria-label={tr('editProjectAria')}>
               <Pencil size={15} />
-              <span className="hidden sm:inline">עריכה</span>
+              <span className="hidden sm:inline">{tr('editAction')}</span>
             </button>
             <ConfirmButton
               className="btn-ghost text-red-500"
-              label="מחיקת הפרויקט"
-              message="למחוק את הפרויקט עם כל התחומים, המשימות והעדכונים שלו? הפעולה אינה הפיכה."
+              label={tr('deleteProjectLabel')}
+              message={tr('deleteProjectMessage')}
               onConfirm={() => del.mutate(project.id, { onSuccess: () => navigate('/projects') })}
             >
               <Trash2 size={16} />
@@ -286,7 +290,7 @@ export default function ProjectView() {
           </p>
         )}
         <div className="mt-3 flex items-center gap-3">
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="התקדמות הפרויקט" aria-valuemin={0} aria-valuemax={100} aria-valuenow={stats.percent}>
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={tr('progressAriaLabel')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={stats.percent}>
             <div className="h-full bg-emerald-500 transition-all" style={{ width: `${stats.percent}%` }} />
           </div>
           <span className="shrink-0 text-sm font-medium text-slate-700">
@@ -297,10 +301,10 @@ export default function ProjectView() {
           <div className="mt-2 flex flex-wrap gap-1.5">
             {stats.blocked.length > 0 && (
               <span className="chip border-red-200 bg-red-50 !px-2 !py-0.5 text-xs text-red-600">
-                <AlertTriangle size={11} aria-hidden="true" /> {stats.blocked.length} תקועות
+                <AlertTriangle size={11} aria-hidden="true" /> {tr('stuckCount', { count: stats.blocked.length })}
               </span>
             )}
-            {stats.overdue.length > 0 && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0.5 text-xs text-amber-700">{stats.overdue.length} באיחור</span>}
+            {stats.overdue.length > 0 && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0.5 text-xs text-amber-700">{tr('overdueCount', { count: stats.overdue.length })}</span>}
           </div>
         )}
       </div>
@@ -309,23 +313,23 @@ export default function ProjectView() {
       {(tab === 'areas' || tab === 'board' || tab === 'timeline' || filtering) && tab !== 'updates' && (
         <div className="card grid grid-cols-1 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center">
           <label className="relative block min-w-0 flex-1 sm:min-w-40">
-            <Search size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+            <Search size={15} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
             <input
               type="search"
-              className="input !py-1.5 !pr-9"
-              aria-label="חיפוש במשימות"
-              placeholder="חיפוש במשימות: טקסט, איש קשר, תחום…"
+              className="input !py-1.5 !pe-9"
+              aria-label={tr('searchTasksAria')}
+              placeholder={tr('searchTasksPlaceholder')}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </label>
           <div className="flex items-center gap-2">
             <Users size={16} className="shrink-0 text-sky-700" aria-hidden="true" />
-            <select className="input min-w-0 flex-1 sm:!w-auto sm:min-w-48 sm:flex-none" value={contactFilter} onChange={(e) => pickPerson(e.target.value)} aria-label="סינון לפי איש קשר">
-              <option value="">כל אנשי הקשר</option>
+            <select className="input min-w-0 flex-1 sm:!w-auto sm:min-w-48 sm:flex-none" value={contactFilter} onChange={(e) => pickPerson(e.target.value)} aria-label={tr('contactFilterAria')}>
+              <option value="">{tr('allContacts')}</option>
               {people.map((e) => (
                 <option key={e.key} value={e.key}>
-                  {e.label} ({e.open} פתוחות)
+                  {tr('contactOpenCount', { label: e.label, count: e.open })}
                 </option>
               ))}
             </select>
@@ -338,7 +342,7 @@ export default function ProjectView() {
                 setQ('')
               }}
             >
-              <X size={14} /> נקה סינון
+              <X size={14} /> {tr('clearFilterAction')}
             </button>
           )}
         </div>
@@ -360,7 +364,7 @@ export default function ProjectView() {
                 )}
                 {person.contact?.office_phone && (
                   <a href={`tel:${person.contact.office_phone}`} dir="ltr" className="inline-flex min-h-[28px] items-center gap-1 text-brand-600 hover:underline">
-                    <Phone size={13} /> {person.contact.office_phone} <span className="text-xs text-slate-400">(משרד)</span>
+                    <Phone size={13} /> {person.contact.office_phone} <span className="text-xs text-slate-400">{tr('officePhoneSuffix')}</span>
                   </a>
                 )}
                 {person.contact?.email && (
@@ -370,7 +374,7 @@ export default function ProjectView() {
                 )}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {personTasks.filter((t) => t.status !== 'done').length} משימות פתוחות · {personTasks.filter((t) => t.status === 'blocked').length} תקועות · {personTasks.filter((t) => t.status === 'done').length} הושלמו
+                {tr('openTasksSummaryCounts', { open: personTasks.filter((t) => t.status !== 'done').length, blocked: personTasks.filter((t) => t.status === 'blocked').length, done: personTasks.filter((t) => t.status === 'done').length })}
               </p>
             </div>
             <button
@@ -380,20 +384,20 @@ export default function ProjectView() {
                   .filter((t) => t.status !== 'done')
                   .map((t) => {
                     const last = lastNote.get(t.id)
-                    return `• ${t.description}${t.area ? ` (${t.area.name})` : ''} — ${TASK_STATUS[t.status]?.label ?? ''}${t.due_date ? `, יעד ${formatDate(t.due_date)}` : ''}${t.waiting_for ? `, ממתין ל: ${t.waiting_for}` : ''}${last ? `, עדכון אחרון ${formatDate(last.date)}: ${last.body}` : ''}`
+                    return `• ${t.description}${t.area ? ` (${t.area.name})` : ''} — ${TASK_STATUS[t.status]?.label ?? ''}${t.due_date ? `, ${tr('targetDate', { date: formatDate(t.due_date) })}` : ''}${t.waiting_for ? `, ${tr('waitingForLabel', { who: t.waiting_for })}` : ''}${last ? `, ${tr('lastUpdateLabel', { date: formatDate(last.date), body: last.body })}` : ''}`
                   })
-                const phones = [person.contact?.phone, person.contact?.office_phone && `${person.contact.office_phone} (משרד)`].filter(Boolean).join(' · ')
-                const text = `משימות פתוחות מול ${person.contact ? person.contact.name : person.external_owner}${phones ? ` (${phones})` : ''} — ${project.name}\n${lines.join('\n')}`
+                const phones = [person.contact?.phone, person.contact?.office_phone && `${person.contact.office_phone} ${tr('officePhoneSuffix')}`].filter(Boolean).join(' · ')
+                const text = `${tr('copyListHeader', { name: person.contact ? person.contact.name : person.external_owner, project: project.name, phones: phones ? ` (${phones})` : '' })}\n${lines.join('\n')}`
                 try {
                   await navigator.clipboard.writeText(text)
                   setCopied(true)
                   setTimeout(() => setCopied(false), 2000)
                 } catch {
-                  window.prompt('העתק את הרשימה:', text)
+                  window.prompt(tr('copyListPrompt'), text)
                 }
               }}
             >
-              <Copy size={15} /> {copied ? 'הועתק' : 'העתק רשימת משימות פתוחות'}
+              <Copy size={15} /> {copied ? tr('copiedLabel') : tr('copyOpenTasksAction')}
             </button>
           </div>
         </div>
@@ -401,11 +405,11 @@ export default function ProjectView() {
 
       <Tabs value={tab} onChange={setTab}>
         <TabList>
-          <Tab id="summary">סיכום</Tab>
-          <Tab id="areas">תחומים ומשימות</Tab>
-          <Tab id="board">לוח</Tab>
-          <Tab id="timeline">ציר זמן</Tab>
-          <Tab id="updates">יומן עדכונים</Tab>
+          <Tab id="summary">{tr('tabSummary')}</Tab>
+          <Tab id="areas">{tr('tabAreas')}</Tab>
+          <Tab id="board">{tr('tabBoard')}</Tab>
+          <Tab id="timeline">{tr('tabTimeline')}</Tab>
+          <Tab id="updates">{tr('tabUpdates')}</Tab>
         </TabList>
 
         {/* ---- summary: progress per area, what is stuck, next steps ---- */}
@@ -415,10 +419,10 @@ export default function ProjectView() {
               <div className={classNames('card p-4', stats.blocked.length > 0 && 'border-red-200')}>
                 <h2 className="mb-1 flex items-center gap-2 font-semibold text-brand-800">
                   <AlertTriangle size={16} className={stats.blocked.length ? 'text-red-500' : 'text-slate-400'} aria-hidden="true" />
-                  מה תקוע ({stats.blocked.length})
+                  {tr('whatsStuckHeading', { count: stats.blocked.length })}
                 </h2>
                 {stats.blocked.length === 0 ? (
-                  <p className="text-sm text-slate-500">אין משימות תקועות.</p>
+                  <p className="text-sm text-slate-500">{tr('noStuckTasks')}</p>
                 ) : (
                   <div className="divide-y divide-slate-100">
                     {stats.blocked.map((t) => (
@@ -428,9 +432,9 @@ export default function ProjectView() {
                 )}
               </div>
               <div className="card p-4">
-                <h2 className="mb-1 font-semibold text-brand-800">הצעדים הבאים</h2>
+                <h2 className="mb-1 font-semibold text-brand-800">{tr('nextStepsHeading')}</h2>
                 {stats.next.length === 0 ? (
-                  <p className="text-sm text-slate-500">{stats.total ? 'כל המשימות הושלמו או תקועות.' : 'אין משימות.'}</p>
+                  <p className="text-sm text-slate-500">{stats.total ? tr('allDoneOrStuck') : tr('noTasksPeriod')}</p>
                 ) : (
                   <div className="divide-y divide-slate-100">
                     {stats.next.map((t) => (
@@ -443,8 +447,8 @@ export default function ProjectView() {
 
             <div className="space-y-4">
               <div className="card space-y-3 p-4">
-                <h2 className="font-semibold text-brand-800">התקדמות לפי תחום</h2>
-                {areas.length === 0 && noArea.length === 0 && <p className="text-sm text-slate-500">אין עדיין תחומים — הוסף בלשונית "תחומים ומשימות".</p>}
+                <h2 className="font-semibold text-brand-800">{tr('progressByAreaHeading')}</h2>
+                {areas.length === 0 && noArea.length === 0 && <p className="text-sm text-slate-500">{tr('noAreasYet')}</p>}
                 {areas.map((a) => {
                   const s = projectStats(byArea(a.id))
                   return (
@@ -454,7 +458,7 @@ export default function ProjectView() {
                           {a.name}
                         </span>
                         <span className="flex shrink-0 items-center gap-2 text-xs text-slate-600">
-                          {s.blocked.length > 0 && <span className="font-medium text-red-600">{s.blocked.length} תקועות</span>}
+                          {s.blocked.length > 0 && <span className="font-medium text-red-600">{tr('stuckCount', { count: s.blocked.length })}</span>}
                           {s.done}/{s.total}
                         </span>
                       </div>
@@ -473,22 +477,22 @@ export default function ProjectView() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-slate-600">
-                {visibleTasks.length} משימות ב-{areas.length + (noArea.length ? 1 : 0)} תחומים
+                {tr('tasksInAreasCount', { tasks: visibleTasks.length, areas: areas.length + (noArea.length ? 1 : 0) })}
               </p>
               <button type="button" className={classNames('btn-secondary text-sm', reorder && 'border-brand-400 bg-brand-50 text-brand-700')} aria-pressed={reorder} onClick={() => setReorder((v) => !v)}>
                 <ArrowUp size={14} aria-hidden="true" />
-                {reorder ? 'סיום סידור' : 'סידור'}
+                {reorder ? tr('finishSort') : tr('sortAction')}
               </button>
             </div>
-            {filtering && visibleTasks.length === 0 && <EmptyState title="לא נמצאו משימות" hint="נסה לנקות את הסינון או לשנות את החיפוש" />}
-            {[...areas.map((a) => ({ id: a.id as string | null, name: a.name })), ...(noArea.length ? [{ id: null, name: 'ללא תחום' }] : [])]
+            {filtering && visibleTasks.length === 0 && <EmptyState title={tr('noTasksFoundTitle')} hint={tr('noTasksFoundHint')} />}
+            {[...areas.map((a) => ({ id: a.id as string | null, name: a.name })), ...(noArea.length ? [{ id: null, name: tr('noAreaLabel') }] : [])]
               .filter((a) => !filtering || (a.id ? byAreaV(a.id).length > 0 : noAreaV.length > 0))
               .map((a) => {
                 const list = byAreaV(a.id)
                 const s = projectStats(list)
                 const ar = a.id ? areas.find((x) => x.id === a.id) : undefined
                 const areaContact = ar ? tasks.find((x) => x.contact_id && x.contact_id === ar.contact_id)?.contact : undefined
-                const areaContactLabel = areaContact ? `מול: ${areaContact.name}` : ar?.contact_text ? `מול: ${ar.contact_text}` : 'איש קשר לתחום'
+                const areaContactLabel = areaContact ? tr('contactForAreaLabel', { name: areaContact.name }) : ar?.contact_text ? tr('contactForAreaLabel', { name: ar.contact_text }) : tr('contactForAreaPlaceholder')
                 return (
                   <section
                     key={a.id ?? 'none'}
@@ -536,7 +540,7 @@ export default function ProjectView() {
                               <button
                                 className="btn-ghost !px-2 disabled:opacity-30"
                                 disabled={areas[0]?.id === a.id}
-                                aria-label={`הזז את התחום ${a.name} למעלה`}
+                                aria-label={tr('moveAreaUpAria', { name: a.name })}
                                 onClick={() => placeArea(a.id as string, areas[areas.findIndex((x) => x.id === a.id) - 1]?.id ?? null)}
                               >
                                 <ArrowUp size={16} />
@@ -544,7 +548,7 @@ export default function ProjectView() {
                               <button
                                 className="btn-ghost !px-2 disabled:opacity-30"
                                 disabled={areas[areas.length - 1]?.id === a.id}
-                                aria-label={`הזז את התחום ${a.name} למטה`}
+                                aria-label={tr('moveAreaDownAria', { name: a.name })}
                                 onClick={() => placeArea(a.id as string, areas[areas.findIndex((x) => x.id === a.id) + 2]?.id ?? null)}
                               >
                                 <ArrowDown size={16} />
@@ -555,15 +559,15 @@ export default function ProjectView() {
                             <>
                               <button
                                 className="btn-ghost !px-2 text-slate-600"
-                                aria-label={`שנה שם לתחום ${a.name}`}
+                                aria-label={tr('renameAreaAria', { name: a.name })}
                                 onClick={() => {
-                                  const name = window.prompt('שם התחום', a.name)
+                                  const name = window.prompt(tr('renameAreaPrompt'), a.name)
                                   if (name?.trim()) saveArea.mutate({ id: a.id as string, project_id: project.id, name })
                                 }}
                               >
                                 <Pencil size={15} />
                               </button>
-                              <ConfirmButton className="btn-ghost !px-2 text-slate-500 hover:text-red-500" label={`מחיקת התחום ${a.name}`} message="למחוק את התחום? המשימות שלו יישארו בלי תחום." onConfirm={() => delArea.mutate(a.id as string)}>
+                              <ConfirmButton className="btn-ghost !px-2 text-slate-500 hover:text-red-500" label={tr('deleteAreaLabel', { name: a.name })} message={tr('deleteAreaMessage')} onConfirm={() => delArea.mutate(a.id as string)}>
                                 <Trash2 size={15} />
                               </ConfirmButton>
                             </>
@@ -586,7 +590,7 @@ export default function ProjectView() {
                           </button>
                         )}
                         <button className="btn-secondary text-sm text-brand-700" onClick={() => setTaskModal({ areaId: a.id })}>
-                          <Plus size={15} aria-hidden="true" /> משימה
+                          <Plus size={15} aria-hidden="true" /> {tr('addTaskAction')}
                         </button>
                       </div>
                     </div>
@@ -600,7 +604,7 @@ export default function ProjectView() {
                           setDragId(null)
                         }}
                       >
-                        {dragId ? 'שחרר כאן להעברה לתחום' : 'אין משימות בתחום.'}
+                        {dragId ? tr('dropHereToMove') : tr('noTasksInArea')}
                       </p>
                     ) : (
                       <div className="divide-y divide-slate-100">
@@ -629,13 +633,13 @@ export default function ProjectView() {
                           >
                             {reorder && (
                               <div className="flex shrink-0 flex-col items-center pt-1">
-                                <button className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:text-brand-600 disabled:opacity-30" disabled={idx === 0} aria-label={`הזז למעלה: ${t.description}`} onClick={() => place(t.id, a.id, list[idx - 1].id)}>
+                                <button className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:text-brand-600 disabled:opacity-30" disabled={idx === 0} aria-label={tr('moveTaskUpAria', { description: t.description })} onClick={() => place(t.id, a.id, list[idx - 1].id)}>
                                   <ArrowUp size={16} />
                                 </button>
                                 <button
                                   className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:text-brand-600 disabled:opacity-30"
                                   disabled={idx === list.length - 1}
-                                  aria-label={`הזז למטה: ${t.description}`}
+                                  aria-label={tr('moveTaskDownAria', { description: t.description })}
                                   onClick={() => place(t.id, a.id, list[idx + 2]?.id ?? null)}
                                 >
                                   <ArrowDown size={16} />
@@ -674,9 +678,9 @@ export default function ProjectView() {
                 saveArea.mutate({ project_id: project.id, name: newArea, sort: areas.length }, { onSuccess: () => setNewArea('') })
               }}
             >
-              <input className="input min-w-0 flex-1" dir="auto" aria-label="שם תחום חדש" placeholder="תחום חדש (למשל: מימון, הדרכה…)" value={newArea} onChange={(e) => setNewArea(e.target.value)} />
+              <input className="input min-w-0 flex-1" dir="auto" aria-label={tr('newAreaAria')} placeholder={tr('newAreaPlaceholder')} value={newArea} onChange={(e) => setNewArea(e.target.value)} />
               <button className="btn-secondary shrink-0" disabled={!newArea.trim()}>
-                <Plus size={16} /> הוסף תחום
+                <Plus size={16} /> {tr('addAreaAction')}
               </button>
             </form>
           </div>
@@ -685,7 +689,7 @@ export default function ProjectView() {
         {/* ---- board: four columns by status ---- */}
         <TabPanel id="board">
           {/* on a phone one status at a time (chips with the counts); from a tablet up all columns */}
-          <div className="grid grid-cols-2 gap-2 md:hidden" role="group" aria-label="סטטוס">
+          <div className="grid grid-cols-2 gap-2 md:hidden" role="group" aria-label={tr('statusGroupAria')}>
             {STATUS_ORDER.map((s) => (
               <button
                 key={s}
@@ -716,7 +720,7 @@ export default function ProjectView() {
                         <TaskLine t={t} showArea onOpen={() => open(t)} onStatus={(x) => change(t, x)} last={lastNote.get(t.id)} />
                       </div>
                     ))}
-                    {col.length === 0 && <p className="px-1 py-3 text-center text-xs text-slate-500">ריק</p>}
+                    {col.length === 0 && <p className="px-1 py-3 text-center text-xs text-slate-500">{tr('emptyColumn')}</p>}
                   </div>
                 </div>
               )
@@ -736,22 +740,22 @@ export default function ProjectView() {
 
       {picked.size > 0 && tab === 'areas' && (
         <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-40 mx-auto flex max-w-md items-center justify-between gap-2 rounded-xl bg-[#0f2a4d] px-3 py-2 text-sm text-white shadow-lg md:bottom-4">
-          <span>{picked.size} משימות נבחרו</span>
+          <span>{tr('selectedCount', { count: picked.size })}</span>
           <span className="flex gap-2">
             <button className="rounded-lg bg-white/15 px-3 py-1.5 hover:bg-white/25" onClick={() => setBulkContact(true)}>
-              קבע איש קשר
+              {tr('setContactAction')}
             </button>
             <button className="rounded-lg px-2 py-1.5 text-white/70 hover:text-white" onClick={() => setPicked(new Set())}>
-              נקה
+              {tr('clearAction')}
             </button>
           </span>
         </div>
       )}
       {bulkContact && (
         <ContactPickerModal
-          title={`איש קשר ל-${picked.size} משימות`}
+          title={tr('bulkContactTitle', { count: picked.size })}
           hospitalId={project.hospital_id}
-          confirmLabel="החל על המשימות שנבחרו"
+          confirmLabel={tr('applyToSelectedTasks')}
           onClose={() => setBulkContact(false)}
           onConfirm={async (c) => {
             await setTasksContact.mutateAsync({ ids: [...picked], contactId: c.contactId, text: c.text })
@@ -761,15 +765,15 @@ export default function ProjectView() {
       )}
       {areaContactFor && (
         <ContactPickerModal
-          title={`איש קשר לתחום: ${areaContactFor.name}`}
+          title={tr('areaContactTitle', { name: areaContactFor.name })}
           hospitalId={project.hospital_id}
           initial={{ contactId: areaContactFor.contactId, text: areaContactFor.text }}
-          hint="איש הקשר יוגדר לכל המשימות בתחום, וכברירת מחדל גם למשימות חדשות שיתווספו אליו."
-          confirmLabel="החל על התחום"
+          hint={tr('areaContactHint')}
+          confirmLabel={tr('applyToArea')}
           extra={({ overwrite, setOverwrite }) => (
             <label className="flex items-center gap-2 text-sm text-slate-600">
               <input type="checkbox" className="h-4 w-4" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} />
-              להחליף גם במשימות שכבר יש להן איש קשר
+              {tr('overwriteExistingContacts')}
             </label>
           )}
           onClose={() => setAreaContactFor(null)}
@@ -777,7 +781,7 @@ export default function ProjectView() {
         />
       )}
       {editing && <ProjectFormModal project={project} onClose={() => setEditing(false)} />}
-      {(tab === 'areas' || tab === 'board') && picked.size === 0 && !taskModal && <AddFab label="משימה חדשה" onClick={() => setTaskModal({ areaId: null })} />}
+      {(tab === 'areas' || tab === 'board') && picked.size === 0 && !taskModal && <AddFab label={tr('newTaskFab')} onClick={() => setTaskModal({ areaId: null })} />}
 
       {taskModal && <ProjectTaskModal project={project} areas={areas} task={taskModal.task} defaultAreaId={taskModal.areaId} onClose={() => setTaskModal(null)} />}
     </div>
@@ -786,6 +790,7 @@ export default function ProjectView() {
 
 /** the people outside the team the project depends on: hospital contacts and outside parties named on tasks */
 function WorkingWith({ tasks, onPick }: { tasks: TaskRow[]; onPick: (key: string) => void }) {
+  const { t: tr } = useTranslation('projects')
   type Entry = { key: string; name: string; role: string; phone: string; officePhone: string; email: string; open: TaskRow[]; done: number }
   const map = new Map<string, Entry>()
   for (const t of tasks) {
@@ -810,17 +815,17 @@ function WorkingWith({ tasks, onPick }: { tasks: TaskRow[]; onPick: (key: string
     <div className="card p-4">
       <h2 className="mb-2 flex items-center gap-2 font-semibold text-brand-800">
         <Users size={16} className="text-brand-500" />
-        מול מי עובדים
+        {tr('workingWithHeading')}
       </h2>
       {list.length === 0 ? (
-        <p className="text-sm text-slate-500">עדיין לא נבחרו אנשי קשר במשימות. בחר "איש קשר" בעריכת משימה כדי לראות כאן מי אחראי מצד בית החולים.</p>
+        <p className="text-sm text-slate-500">{tr('noContactsYet')}</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {list.map((e) => (
             <li key={e.key} className="py-2 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <button className="text-right" onClick={() => onPick(e.key)} title="הצג את כל המשימות מול איש קשר זה">
+                  <button className="text-end" onClick={() => onPick(e.key)} title={tr('showAllTasksWithContactTitle')}>
                     <span dir="auto" className="font-medium text-slate-800 hover:text-brand-600 hover:underline">
                       {e.name}
                       {e.role && <span className="font-normal text-slate-500"> · {e.role}</span>}
@@ -834,7 +839,7 @@ function WorkingWith({ tasks, onPick }: { tasks: TaskRow[]; onPick: (key: string
                     )}
                     {e.officePhone && (
                       <a href={`tel:${e.officePhone}`} dir="ltr" className="inline-flex min-h-[28px] items-center gap-1 text-brand-600 hover:underline">
-                        <Phone size={12} /> {e.officePhone} (משרד)
+                        <Phone size={12} /> {e.officePhone} {tr('officePhoneSuffix')}
                       </a>
                     )}
                     {e.email && (
@@ -842,22 +847,22 @@ function WorkingWith({ tasks, onPick }: { tasks: TaskRow[]; onPick: (key: string
                         <Mail size={12} /> {e.email}
                       </a>
                     )}
-                    {!e.phone && !e.officePhone && !e.email && e.key.startsWith('x:') && <span>גורם חיצוני (ללא איש קשר במערכת)</span>}
+                    {!e.phone && !e.officePhone && !e.email && e.key.startsWith('x:') && <span>{tr('externalPartyNoContact')}</span>}
                   </p>
                 </div>
                 <span className="shrink-0 text-xs text-slate-500">
-                  {e.open.length} פתוחות{e.done ? ` · ${e.done} הושלמו` : ''}
+                  {tr('openCount', { count: e.open.length })}{e.done ? tr('doneCountSuffix', { count: e.done }) : ''}
                 </span>
               </div>
               {e.open.length > 0 && (
-                <ul className="mt-1 space-y-0.5 pr-3 text-xs text-slate-500">
+                <ul className="mt-1 space-y-0.5 pe-3 text-xs text-slate-500">
                   {e.open.slice(0, 4).map((t) => (
                     <li key={t.id} dir="auto" className="truncate">
                       • {t.description}
-                      {t.status === 'blocked' && <span className="mr-1 text-red-500">(תקוע)</span>}
+                      {t.status === 'blocked' && <span className="me-1 text-red-500">{tr('blockedSuffix')}</span>}
                     </li>
                   ))}
-                  {e.open.length > 4 && <li>ועוד {e.open.length - 4}…</li>}
+                  {e.open.length > 4 && <li>{tr('moreCount', { count: e.open.length - 4 })}</li>}
                 </ul>
               )}
             </li>
@@ -869,6 +874,7 @@ function WorkingWith({ tasks, onPick }: { tasks: TaskRow[]; onPick: (key: string
 }
 
 function Timeline({ tasks, project, onOpen, onStatus }: { tasks: TaskRow[]; project: ProjectWithRelations; onOpen: (t: TaskRow) => void; onStatus: (t: TaskRow, s: string) => void }) {
+  const { t: tr, i18n } = useTranslation('projects')
   const dated = tasks.filter((t) => t.due_date).sort((a, b) => (a.due_date as string).localeCompare(b.due_date as string))
   const undated = tasks.filter((t) => !t.due_date && t.status !== 'done')
   const months = new Map<string, TaskRow[]>()
@@ -876,22 +882,22 @@ function Timeline({ tasks, project, onOpen, onStatus }: { tasks: TaskRow[]; proj
     const k = (t.due_date as string).slice(0, 7)
     months.set(k, [...(months.get(k) ?? []), t])
   }
-  const monthName = (k: string) => new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric' }).format(new Date(`${k}-01T00:00:00`))
+  const monthName = (k: string) => new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-US' : 'he-IL', { month: 'long', year: 'numeric' }).format(new Date(`${k}-01T00:00:00`))
 
-  if (dated.length === 0 && undated.length === 0) return <EmptyState title="אין משימות עם תאריך יעד" hint="הוסף תאריכי יעד למשימות כדי לראות אותן על ציר הזמן" />
+  if (dated.length === 0 && undated.length === 0) return <EmptyState title={tr('noDatedTasksTitle')} hint={tr('noDatedTasksHint')} />
 
   return (
     <div className="space-y-4">
       {project.target_date && (
-        <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">יעד הפרויקט: {formatDate(project.target_date)}</p>
+        <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{tr('projectTargetLabel', { date: formatDate(project.target_date) })}</p>
       )}
       {[...months.entries()].map(([k, list]) => (
         <section key={k}>
           <h3 className="mb-1 text-sm font-semibold text-slate-500">{monthName(k)}</h3>
-          <div className="card divide-y divide-slate-100 border-r-4 border-r-brand-300 px-3">
+          <div className="card divide-y divide-slate-100 border-e-4 border-e-brand-300 px-3">
             {list.map((t) => (
               <div key={t.id} className="flex items-start gap-3">
-                <span className={classNames('w-14 shrink-0 pt-2.5 text-xs', isOverdue(t) ? 'font-semibold text-red-600' : 'text-slate-400')}>{dueText(t.due_date)}</span>
+                <span className={classNames('w-14 shrink-0 pt-2.5 text-xs', isOverdue(t) ? 'font-semibold text-red-600' : 'text-slate-400')}>{dueText(t.due_date, tr)}</span>
                 <div className="min-w-0 flex-1">
                   <TaskLine t={t} showArea onOpen={() => onOpen(t)} onStatus={(s) => onStatus(t, s)} />
                 </div>
@@ -902,7 +908,7 @@ function Timeline({ tasks, project, onOpen, onStatus }: { tasks: TaskRow[]; proj
       ))}
       {undated.length > 0 && (
         <section>
-          <h3 className="mb-1 text-sm font-semibold text-slate-500">ללא תאריך יעד ({undated.length})</h3>
+          <h3 className="mb-1 text-sm font-semibold text-slate-500">{tr('noDueDateHeading', { count: undated.length })}</h3>
           <div className="card divide-y divide-slate-100 px-3">
             {undated.map((t) => (
               <TaskLine key={t.id} t={t} showArea onOpen={() => onOpen(t)} onStatus={(s) => onStatus(t, s)} />

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import L from 'leaflet'
@@ -69,6 +71,7 @@ function MapFocus({
 
 /** `embedded`: inside the hospitals page (no title of its own); `pinColor`: the colour of a hospital's pin, by its commercial status */
 export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pinColor?: (hospitalId: string) => string } = {}) {
+  const { t } = useTranslation('hospitals')
   const map = useMapData()
   const { user } = useAuth()
   const [params] = useSearchParams()
@@ -185,21 +188,21 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
     <div className="space-y-4">
       {!embedded && (
         <div>
-          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">בתי חולים</h1>
-          <p className="text-sm text-slate-500">לחיצה על בית חולים מציגה את הרופאים, הסוכן המטפל והרובוטיקה</p>
+          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{t('list.title')}</h1>
+          <p className="text-sm text-slate-500">{t('map.subtitle')}</p>
         </div>
       )}
       <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
         <label className="relative col-span-2 block sm:w-64">
           <Search
             size={16}
-            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-400"
           />
           <input
             type="search"
-            className="input !pr-9"
-            placeholder="חיפוש בית חולים לפי שם"
-            aria-label="חיפוש בית חולים לפי שם"
+            className="input !pe-9"
+            placeholder={t('map.searchByName')}
+            aria-label={t('map.searchByName')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -209,11 +212,11 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
         </label>
         <select
           className="input min-w-0 sm:max-w-48"
-          aria-label="ארגון"
+          aria-label={t('list.organization')}
           value={orgFilter}
           onChange={(e) => setOrgFilter(e.target.value)}
         >
-          <option value="">כל הארגונים</option>
+          <option value="">{t('list.allOrganizations')}</option>
           {orgNames.map((n) => (
             <option key={n} value={n}>
               {n}
@@ -221,8 +224,8 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
           ))}
         </select>
         {robotNames.length > 0 && (
-          <select className="input min-w-0 sm:max-w-48" aria-label="רובוט" value={robotFilter} onChange={(e) => setRobotFilter(e.target.value)}>
-            <option value="">כל הרובוטים</option>
+          <select className="input min-w-0 sm:max-w-48" aria-label={t('list.robot')} value={robotFilter} onChange={(e) => setRobotFilter(e.target.value)}>
+            <option value="">{t('list.allRobots')}</option>
             {robotNames.map((n) => (
               <option key={n} value={n}>
                 {n}
@@ -242,7 +245,7 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
               mine ? 'border-brand-500 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
             )}
           >
-            <User size={13} /> בתי החולים שלי
+            <User size={13} /> {t('list.myHospitals')}
           </button>
         )}
         {nearest ? (
@@ -250,19 +253,19 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
             className="chip border-brand-200 bg-brand-50 text-brand-700 hover:underline"
             onClick={() => setSelectedId(nearest.id)}
           >
-            <Navigation size={13} /> הקרוב אליך: {nearest.name} · {(distances.get(nearest.id) as number).toFixed(1)} ק״מ
+            <Navigation size={13} /> {t('map.nearestToYou', { name: nearest.name, km: (distances.get(nearest.id) as number).toFixed(1) })}
           </button>
         ) : geo === 'asking' ? (
-          <span className="text-slate-400">מאתר את המיקום שלך…</span>
+          <span className="text-slate-400">{t('map.locatingYou')}</span>
         ) : (
           <button className="chip border-slate-200 bg-white text-slate-600 hover:bg-slate-50" onClick={locate}>
-            <Navigation size={13} /> מצא בית חולים קרוב אליי
+            <Navigation size={13} /> {t('map.findNearestHospital')}
           </button>
         )}
-        {geo === 'denied' && !nearest && <span className="text-xs text-slate-500">אפשר מיקום בדפדפן כדי להתחיל מהקרוב אליך</span>}
+        {geo === 'denied' && !nearest && <span className="text-xs text-slate-500">{t('map.allowLocationHint')}</span>}
         {filtered.length > withCoords.length && (
           <span className="text-xs text-amber-700">
-            {filtered.length - withCoords.length === 1 ? 'בית חולים אחד' : `${filtered.length - withCoords.length} בתי חולים`} ללא מיקום — ברשימה, לא על המפה
+            {filtered.length - withCoords.length === 1 ? t('list.oneHospital') : t('list.nHospitals', { n: filtered.length - withCoords.length })} {t('map.noLocationInList')}
           </span>
         )}
       </div>
@@ -283,7 +286,7 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
             <MapFocus target={focusTarget} bounds={focusBounds} />
             {pos && (
               <CircleMarker center={pos} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1863dc', fillOpacity: 1 }}>
-                <Tooltip direction="top">המיקום שלך</Tooltip>
+                <Tooltip direction="top">{t('map.yourLocation')}</Tooltip>
               </CircleMarker>
             )}
             {withCoords.map((h) => (
@@ -307,25 +310,25 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
                 onClick={() => setSelectedId(null)}
               >
                 <ArrowRight size={14} />
-                חזרה לרשימה
+                {t('map.backToList')}
               </button>
-              <HospitalPanel hospital={selected} />
+              <HospitalPanel hospital={selected} t={t} />
             </>
           ) : (
             <div className="space-y-2">
               {selectedId && (
                 <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
-                  בית החולים שביקשת לא נמצא (אולי נמחק). אפשר לבחור מהרשימה.
+                  {t('map.selectedHospitalNotFound')}
                 </p>
               )}
               <p className="text-sm font-medium text-slate-600">
-                בתי חולים ({filtered.length})
+                {t('list.title')} ({filtered.length})
               </p>
               {filtered.length === 0 && (
                 <p className="py-4 text-center text-sm text-slate-400">
-                  {query ? `לא נמצא בית חולים בשם "${query}"` : 'אין בתי חולים שמתאימים לסינון'}
+                  {query ? t('map.noHospitalNamed', { query }) : t('list.noMatchingHospitals')}
                   <button
-                    className="mr-2 inline-flex items-center gap-1 text-brand-600 underline"
+                    className="me-2 inline-flex items-center gap-1 text-brand-600 underline"
                     onClick={() => {
                       setQuery('')
                       setOrgFilter('')
@@ -333,7 +336,7 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
                       if (mine) toggleMine()
                     }}
                   >
-                    <X size={12} /> נקה
+                    <X size={12} /> {t('map.clear')}
                   </button>
                 </p>
               )}
@@ -341,7 +344,7 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
                 <button
                   key={h.id}
                   onClick={() => setSelectedId(h.id)}
-                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-right text-sm hover:bg-slate-50"
+                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-end text-sm hover:bg-slate-50"
                 >
                   <span className="min-w-0">
                     <span className="block break-words text-slate-700">{h.name}</span>
@@ -355,9 +358,9 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
                     </span>
                   </span>
                   <span className="shrink-0 text-xs text-slate-400">
-                    {distances.has(h.id) ? `${(distances.get(h.id) as number).toFixed(1)} ק״מ · ` : ''}
-                    {h.lat == null || h.lng == null ? <span className="text-amber-700">ללא מיקום · </span> : null}
-                    {h.doctor_hospitals.length === 1 ? 'רופא אחד' : `${h.doctor_hospitals.length} רופאים`}
+                    {distances.has(h.id) ? t('map.kmAway', { km: (distances.get(h.id) as number).toFixed(1) }) : ''}
+                    {h.lat == null || h.lng == null ? <span className="text-amber-700">{t('map.noLocationDot')}</span> : null}
+                    {h.doctor_hospitals.length === 1 ? t('map.oneDoctor') : t('map.nDoctors', { n: h.doctor_hospitals.length })}
                   </span>
                 </button>
               ))}
@@ -369,7 +372,7 @@ export default function MapPage({ embedded, pinColor }: { embedded?: boolean; pi
   )
 }
 
-function HospitalPanel({ hospital }: { hospital: MapHospital }) {
+function HospitalPanel({ hospital, t }: { hospital: MapHospital; t: TFunction }) {
   const allMeetings = useMeetings()
   const hospitalMeetings = (allMeetings.data ?? [])
     .filter((m) => m.hospital_id === hospital.id)
@@ -410,10 +413,10 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
             : ''}
         </p>
         {(hospital.lat == null || hospital.lng == null) && (
-          <p className="mt-1 text-xs text-amber-700">אין מיקום לבית החולים, לכן הוא לא מופיע על המפה (אפשר להוסיף בהגדרות). הניווט לפי השם.</p>
+          <p className="mt-1 text-xs text-amber-700">{t('map.noLocationExplainer')}</p>
         )}
         <Link to={`/hospitals/${hospital.id}`} className="mt-1 inline-block text-sm font-medium text-brand-600 hover:underline">
-          לכרטיס בית החולים המלא →
+          {t('map.toFullHospitalCard')} →
         </Link>
       </div>
 
@@ -422,7 +425,7 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
       {robotics.length > 0 && (
         <div>
           <p className="mb-1 flex items-center gap-1 text-xs font-medium uppercase text-slate-400">
-            <Bot size={12} /> רובוטיקה
+            <Bot size={12} /> {t('map.robotics')}
           </p>
           <div className="flex flex-wrap gap-1">
             {robotics.map((r) => (
@@ -440,13 +443,13 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
                 to={`/scans?hospital=${hospital.id}`}
                 className="inline-block text-sm font-medium text-brand-600 hover:underline"
               >
-                סריקות MAKO בבית חולים זה →
+                {t('map.makoScansAtHospital')} →
               </Link>
               <Link
                 to={`/consumables?hospital=${hospital.id}`}
                 className="inline-block text-sm font-medium text-brand-600 hover:underline"
               >
-                ספירת מתכלים בבית חולים זה →
+                {t('map.consumablesAtHospital')} →
               </Link>
             </div>
           )}
@@ -455,7 +458,7 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
 
       <div>
         <p className="mb-1 flex items-center gap-1 text-xs font-medium uppercase text-slate-400">
-          <User size={12} /> סוכן מטפל
+          <User size={12} /> {t('map.assignedAgent')}
         </p>
         {agents.length ? (
           <div className="flex flex-wrap gap-1">
@@ -469,16 +472,16 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-slate-400">לא הוגדר (ניתן להגדיר בהגדרות)</p>
+          <p className="text-sm text-slate-400">{t('map.notSetCanSetInSettings')}</p>
         )}
       </div>
 
       <div>
         <p className="mb-1 flex items-center gap-1 text-xs font-medium uppercase text-slate-400">
-          <Phone size={12} /> אנשי קשר
+          <Phone size={12} /> {t('map.contacts')}
         </p>
         {hospital.contacts.length === 0 ? (
-          <p className="text-sm text-slate-400">אין אנשי קשר לבית החולים (רכש, מכון דימות, מזכירות…)</p>
+          <p className="text-sm text-slate-400">{t('map.noContacts')}</p>
         ) : (
           <ul className="space-y-1 text-sm">
             {hospital.contacts.map((c) => (
@@ -492,7 +495,7 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
                 ) : null}
                 {c.office_phone ? (
                   <a href={`tel:${c.office_phone}`} dir="ltr" className="block text-xs text-slate-400">
-                    {c.office_phone} (משרד)
+                    {c.office_phone} ({t('map.office')})
                   </a>
                 ) : null}
                 {c.email ? (
@@ -509,7 +512,7 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
       {stats.length > 0 && (
         <div>
           <p className="mb-1 flex items-center gap-1 text-xs font-medium uppercase text-slate-400">
-            <Activity size={12} /> כמות מקרים {latestYear}
+            <Activity size={12} /> {t('map.caseVolumeYear', { year: latestYear })}
           </p>
           <ul className="space-y-1 text-sm">
             {stats.map(([name, n]) => (
@@ -524,17 +527,17 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
 
       <div>
         <p className="mb-1 flex items-center gap-1 text-xs font-medium uppercase text-slate-400">
-          <CalendarDays size={12} /> פגישות בבית החולים ({hospitalMeetings.length})
+          <CalendarDays size={12} /> {t('map.meetingsAtHospital', { n: hospitalMeetings.length })}
         </p>
         {hospitalMeetings.length === 0 ? (
-          <p className="text-sm text-slate-400">עדיין לא תועדו פגישות בבית חולים זה</p>
+          <p className="text-sm text-slate-400">{t('view.noMeetingsRecordedYet')}</p>
         ) : (
           <>
             <ul className="space-y-1">
               {hospitalMeetings.slice(0, 5).map((m) => (
                 <li key={m.id}>
                   <Link to={`/meetings/${m.id}`} className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">
-                    <span className="font-medium text-slate-700">{m.subject || 'פגישה'}</span>
+                    <span className="font-medium text-slate-700">{m.subject || t('view.meeting')}</span>
                     <span className="block text-xs text-slate-400">
                       {formatDate(m.meeting_date)}
                       {m.meeting_doctors.some((d) => d.doctor)
@@ -552,7 +555,7 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
               to={`/meetings?hospital=${hospital.id}`}
               className="mt-1 inline-block text-sm font-medium text-brand-600 hover:underline"
             >
-              לכל הפגישות בבית חולים זה →
+              {t('map.allMeetingsAtHospital')} →
             </Link>
           </>
         )}
@@ -564,10 +567,10 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
 
       <div>
         <p className="mb-1 flex items-center gap-1 text-xs font-medium uppercase text-slate-400">
-          <Stethoscope size={12} /> רופאים ({hospital.doctor_hospitals.length})
+          <Stethoscope size={12} /> {t('map.doctorsCount', { n: hospital.doctor_hospitals.length })}
         </p>
         {hospital.doctor_hospitals.length === 0 ? (
-          <p className="text-sm text-slate-400">אין רופאים משויכים</p>
+          <p className="text-sm text-slate-400">{t('view.noAssociatedDoctors')}</p>
         ) : (
           <ul className="space-y-1">
             {hospital.doctor_hospitals.map(
@@ -581,7 +584,7 @@ function HospitalPanel({ hospital }: { hospital: MapHospital }) {
                       <span className="font-medium text-slate-700">
                         {dh.doctor.title} {dh.doctor.name}
                         {dh.doctor.status === 'potential' && (
-                          <span className="chip mr-1 border-amber-200 bg-amber-50 text-amber-700">
+                          <span className="chip me-1 border-amber-200 bg-amber-50 text-amber-700">
                             {DOCTOR_STATUS_LABELS.potential}
                           </span>
                         )}

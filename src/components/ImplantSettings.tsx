@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Link2, Plus, Trash2 } from 'lucide-react'
 import {
   useDeleteImplantField,
@@ -15,13 +17,14 @@ import { IMPLANT_FIELDS, SCAN_PROCEDURE_LABELS, type ImplantField, type ImplantO
 import { classNames } from '../lib/utils'
 import { Spinner } from './ui'
 
-const message = (e: unknown) => {
+const message = (e: unknown, t: TFunction) => {
   const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : ''
-  return m.includes('duplicate') || m.includes('unique') ? 'הערך כבר קיים ברשימה' : m || 'הפעולה נכשלה'
+  return m.includes('duplicate') || m.includes('unique') ? t('valueAlreadyInList') : m || t('actionFailed')
 }
 
 /** one list of sizes: every value can be renamed, moved, deleted; new values are typed (several at once with commas) */
 function OptionList({ category, parentId, options, placeholder }: { category: string; parentId: string | null; options: ImplantOption[]; placeholder: string }) {
+  const { t } = useTranslation('settings')
   const upsert = useUpsertImplantOption()
   const del = useDeleteImplantOption()
   const reorder = useReorderImplantOptions()
@@ -46,7 +49,7 @@ function OptionList({ category, parentId, options, placeholder }: { category: st
       for (const v of values) if (!list.some((o) => o.value === v)) await upsert.mutateAsync({ category, parent_id: parentId, value: v, sort: ++sort })
       setDraft('')
     } catch (e) {
-      setError(message(e))
+      setError(message(e, t))
     }
   }
 
@@ -60,7 +63,7 @@ function OptionList({ category, parentId, options, placeholder }: { category: st
     try {
       await upsert.mutateAsync({ id: editing.id, category, value })
     } catch (e) {
-      setError(message(e))
+      setError(message(e, t))
     }
   }
 
@@ -78,14 +81,14 @@ function OptionList({ category, parentId, options, placeholder }: { category: st
   return (
     <div>
       <div className="flex flex-wrap gap-1.5">
-        {list.length === 0 && <span className="text-xs text-slate-500">אין ערכים</span>}
+        {list.length === 0 && <span className="text-xs text-slate-500">{t('noValues')}</span>}
         {list.map((o) => (
           <button
             key={o.id}
             type="button"
             dir="ltr"
             aria-pressed={editing?.id === o.id}
-            aria-label={`${o.value}: עריכה, הזזה ומחיקה`}
+            aria-label={t('editMoveDeleteValue', { value: o.value })}
             className={classNames(
               'chip min-w-10 justify-center transition',
               editing?.id === o.id ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-brand-300',
@@ -108,21 +111,21 @@ function OptionList({ category, parentId, options, placeholder }: { category: st
             autoFocus
             dir="ltr"
             className="input min-w-0 flex-1 basis-24 text-center"
-            aria-label={`שם הערך ${editingOpt.value}`}
+            aria-label={t('valueNameOf', { value: editingOpt.value })}
             value={editing.value}
             onChange={(e) => setEditing({ id: editing.id, value: e.target.value })}
             onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
           />
-          <button type="button" className="btn-ghost !px-2 disabled:opacity-30" disabled={editingIndex === 0} onClick={() => move(editingIndex, -1)} aria-label={`הזז את ${editingOpt.value} קדימה`}>
+          <button type="button" className="btn-ghost !px-2 disabled:opacity-30" disabled={editingIndex === 0} onClick={() => move(editingIndex, -1)} aria-label={t('moveForward', { value: editingOpt.value })}>
             <ChevronRight size={18} />
           </button>
-          <button type="button" className="btn-ghost !px-2 disabled:opacity-30" disabled={editingIndex === list.length - 1} onClick={() => move(editingIndex, 1)} aria-label={`הזז את ${editingOpt.value} אחורה`}>
+          <button type="button" className="btn-ghost !px-2 disabled:opacity-30" disabled={editingIndex === list.length - 1} onClick={() => move(editingIndex, 1)} aria-label={t('moveBackward', { value: editingOpt.value })}>
             <ChevronLeft size={18} />
           </button>
           <button
             type="button"
             className="btn-ghost !px-2 text-red-600"
-            aria-label={`מחק את ${editingOpt.value}`}
+            aria-label={t('deleteNamed', { name: editingOpt.value })}
             onClick={() => {
               del.mutate(editingOpt.id)
               setEditing(null)
@@ -130,9 +133,9 @@ function OptionList({ category, parentId, options, placeholder }: { category: st
           >
             <Trash2 size={18} />
           </button>
-          <button className="btn-primary !px-3" aria-label="שמור שם">
+          <button className="btn-primary !px-3" aria-label={t('saveName')}>
             <Check size={18} aria-hidden />
-            שמור
+            {t('save')}
           </button>
         </form>
       )}
@@ -152,7 +155,7 @@ function OptionList({ category, parentId, options, placeholder }: { category: st
             }
           }}
         />
-        <button className="btn-secondary shrink-0" disabled={!draft.trim() || upsert.isPending} onClick={() => void add()} aria-label="הוסף ערך">
+        <button className="btn-secondary shrink-0" disabled={!draft.trim() || upsert.isPending} onClick={() => void add()} aria-label={t('addValue')}>
           <Plus size={16} />
         </button>
       </div>
@@ -178,6 +181,7 @@ function FieldCard({
   options: ImplantOption[]
   onMove: (by: number) => void
 }) {
+  const { t } = useTranslation('settings')
   const save = useSaveImplantField()
   const del = useDeleteImplantField()
   const [label, setLabel] = useState(f.label)
@@ -194,20 +198,20 @@ function FieldCard({
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             onBlur={() => row && label.trim() && label !== f.label && save.mutate({ id: row.id, procedure_type: row.procedure_type, label, depends_on: row.depends_on })}
-            aria-label="שם השדה"
+            aria-label={t('fieldName')}
           />
-          <button className="btn-ghost !px-2 disabled:opacity-30" disabled={index === 0 || !row} onClick={() => onMove(-1)} aria-label={`הזז את ${f.label} למעלה`}>
+          <button className="btn-ghost !px-2 disabled:opacity-30" disabled={index === 0 || !row} onClick={() => onMove(-1)} aria-label={t('moveUpNamed', { name: f.label })}>
             <ArrowUp size={16} />
           </button>
-          <button className="btn-ghost !px-2 disabled:opacity-30" disabled={index === total - 1 || !row} onClick={() => onMove(1)} aria-label={`הזז את ${f.label} למטה`}>
+          <button className="btn-ghost !px-2 disabled:opacity-30" disabled={index === total - 1 || !row} onClick={() => onMove(1)} aria-label={t('moveDownNamed', { name: f.label })}>
             <ArrowDown size={16} />
           </button>
           {row && (
             <button
               className="btn-ghost !px-2 text-red-600"
-              aria-label={`מחק את השדה ${f.label}`}
+              aria-label={t('deleteFieldNamed', { name: f.label })}
               onClick={() => {
-                if (window.confirm(`למחוק את השדה "${f.label}" ואת כל המידות שלו? מידות שכבר נרשמו בסריקות לא נמחקות מהסריקות.`)) del.mutate({ id: row.id, category: f.category })
+                if (window.confirm(t('deleteFieldConfirm', { name: f.label }))) del.mutate({ id: row.id, category: f.category })
               }}
             >
               <Trash2 size={16} />
@@ -216,14 +220,14 @@ function FieldCard({
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <Link2 size={14} aria-hidden className="shrink-0" />
-          <span className="shrink-0">תלוי ב:</span>
+          <span className="shrink-0">{t('dependsOnColon')}</span>
           <select
             className="input min-w-0 flex-1"
             value={f.depends_on ?? ''}
             disabled={!row}
             onChange={(e) => row && save.mutate({ id: row.id, procedure_type: row.procedure_type, label: f.label, depends_on: e.target.value || null })}
           >
-            <option value="">— (רשימה אחת)</option>
+            <option value="">{t('singleListOption')}</option>
             {siblings
               .filter((s) => s.category !== f.category)
               .map((s) => (
@@ -237,27 +241,25 @@ function FieldCard({
 
       {parent && parentValues.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-xs text-slate-500">
-            לכל ערך של <b>{parent.label}</b> אפשר להגדיר רשימה משלו. אם לערך אין רשימה, תוצג הרשימה הכללית שלמטה.
-          </p>
+          <p className="text-xs text-slate-500">{t('perParentValueListHint', { parent: parent.label })}</p>
           {parentValues.map((pv) => {
             const n = options.filter((o) => o.parent_id === pv.id).length
             return (
               <div key={pv.id} className={classNames('rounded-lg border p-2', n ? 'border-brand-200 bg-brand-50/40' : 'border-slate-100 bg-slate-50/60')}>
                 <p className="mb-1 text-xs font-medium text-slate-600">
-                  כש־{parent.label} = <span dir="ltr">{pv.value}</span> {n ? '' : '(אין רשימה משלו)'}
+                  {t('whenParentEquals', { parent: parent.label })} <span dir="ltr">{pv.value}</span> {n ? '' : t('noOwnListSuffix')}
                 </p>
-                <OptionList category={f.category} parentId={pv.id} options={options} placeholder="הוסף מידות לערך הזה (מופרדות בפסיק)" />
+                <OptionList category={f.category} parentId={pv.id} options={options} placeholder={t('addSizesForThisValue')} />
               </div>
             )
           })}
           <div className="rounded-lg border border-slate-100 p-2">
-            <p className="mb-1 text-xs font-medium text-slate-600">רשימה כללית (לכל שאר הערכים)</p>
-            <OptionList category={f.category} parentId={null} options={options} placeholder="הוסף מידה (אפשר כמה, מופרדות בפסיק)" />
+            <p className="mb-1 text-xs font-medium text-slate-600">{t('generalListForOthers')}</p>
+            <OptionList category={f.category} parentId={null} options={options} placeholder={t('addSizeMultiple')} />
           </div>
         </div>
       ) : (
-        <OptionList category={f.category} parentId={null} options={options} placeholder="הוסף מידה (אפשר כמה, מופרדות בפסיק)" />
+        <OptionList category={f.category} parentId={null} options={options} placeholder={t('addSizeMultiple')} />
       )}
     </div>
   )
@@ -265,6 +267,7 @@ function FieldCard({
 
 /** Settings → implant sizes: the fields of each procedure, their sizes, and the sizes that fit another field's value */
 export function ImplantSettings() {
+  const { t } = useTranslation('settings')
   const options = useImplantOptions()
   const fieldRows = useImplantFields()
   const saveField = useSaveImplantField()
@@ -285,19 +288,17 @@ export function ImplantSettings() {
       await saveField.mutateAsync({ procedure_type: proc, label: newLabel, sort: fields.length + 1 })
       setNewLabel('')
     } catch (e) {
-      setError(message(e))
+      setError(message(e, t))
     }
   }
 
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-slate-600">המידות שמופיעות ברשימת הבחירה בסריקות MAKO. לחיצה על מידה פותחת עריכה, הזזה ומחיקה.</p>
+        <p className="text-sm text-slate-600">{t('implantSizesHint')}</p>
         <details className="mt-1 text-sm text-slate-600">
-          <summary className="cursor-pointer py-1 font-medium text-brand-700">שדה שתלוי בשדה אחר</summary>
-          <p className="mt-1">
-            שדה יכול להיות <b>תלוי</b> בשדה אחר: למשל Neck לפי גודל ה-Head — כש-Head הוא 36 תוצג הרשימה 0, +2.5, +5, וכש-32 הרשימה 0, 4, -4.
-          </p>
+          <summary className="cursor-pointer py-1 font-medium text-brand-700">{t('fieldDependsOnField')}</summary>
+          <p className="mt-1">{t('fieldDependsOnFieldExplanation')}</p>
         </details>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -313,7 +314,7 @@ export function ImplantSettings() {
         ))}
       </div>
 
-      {!fieldRows.data && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">רשימת השדות עדיין לא נטענה מהשרת — עריכה של שדות תתאפשר כשהחיבור יחזור.</p>}
+      {!fieldRows.data && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">{t('fieldsListNotLoaded')}</p>}
 
       <div className="space-y-3">
         {fields.map((f, i) => (
@@ -334,13 +335,13 @@ export function ImplantSettings() {
             }}
           />
         ))}
-        {fields.length === 0 && <p className="text-sm text-slate-400">אין שדות לסוג הניתוח הזה.</p>}
+        {fields.length === 0 && <p className="text-sm text-slate-400">{t('noFieldsForProcedure')}</p>}
       </div>
 
       <div className="flex gap-2 sm:max-w-md">
-        <input className="input" dir="auto" aria-label="שם שדה חדש" enterKeyHint="done" placeholder="שדה חדש (למשל: Offset)" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void addField()} />
+        <input className="input" dir="auto" aria-label={t('newFieldName')} enterKeyHint="done" placeholder={t('newFieldPlaceholder')} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void addField()} />
         <button className="btn-primary shrink-0" disabled={!newLabel.trim() || saveField.isPending || !fieldRows.data} onClick={() => void addField()}>
-          <Plus size={16} /> הוסף שדה
+          <Plus size={16} /> {t('addField')}
         </button>
       </div>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

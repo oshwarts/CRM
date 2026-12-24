@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Building2, CalendarDays, FolderKanban, Plus, Search } from 'lucide-react'
 import { useAuth } from '../context/AuthProvider'
 import { useTasks } from '../lib/api'
@@ -12,10 +13,10 @@ import { AddFab } from '../components/AddFab'
 import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { classNames, daysUntil, formatDate, todayISO } from '../lib/utils'
 
-const SORTS: Record<ProjectSort, string> = { urgent: 'דחוף קודם', target: 'תאריך יעד', progress: 'התקדמות', name: 'שם' }
-
 /** all projects with their progress, what is stuck and what is late: the ones that need a look come first */
 export default function Projects() {
+  const { t } = useTranslation('projects')
+  const SORTS: Record<ProjectSort, string> = { urgent: t('sortUrgent'), target: t('sortTarget'), progress: t('sortProgress'), name: t('sortName') }
   const { user } = useAuth()
   const projects = useProjects()
   const tasks = useTasks()
@@ -70,37 +71,37 @@ export default function Projects() {
                 <Building2 size={12} aria-hidden="true" /> {p.hospital.name}
               </span>
             )}
-            {p.owner && <span>אחראי: {p.owner.full_name}</span>}
+            {p.owner && <span>{t('ownerLabel', { name: p.owner.full_name })}</span>}
             {p.target_date && (
               <span className={classNames('inline-flex items-center gap-1', late && 'font-medium text-red-600')}>
-                <CalendarDays size={12} aria-hidden="true" /> יעד {formatDate(p.target_date)}
-                {late ? ` (עבר לפני ${Math.abs(left ?? 0)} ימים)` : p.status !== 'done' && left !== null && left <= 14 ? ` (${left === 0 ? 'היום' : `בעוד ${left} ימים`})` : ''}
+                <CalendarDays size={12} aria-hidden="true" /> {t('targetDate', { date: formatDate(p.target_date) })}
+                {late ? ` ${t('overdueDays', { days: Math.abs(left ?? 0) })}` : p.status !== 'done' && left !== null && left <= 14 ? ` ${left === 0 ? t('dueToday') : t('dueInDays', { days: left })}` : ''}
               </span>
             )}
           </p>
           <div className="mt-auto pt-2.5">
             <div className="flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="התקדמות הפרויקט" aria-valuemin={0} aria-valuemax={100} aria-valuenow={stats.percent}>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={t('progressAriaLabel')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={stats.percent}>
                 <div className="h-full bg-emerald-500 transition-all" style={{ width: `${stats.percent}%` }} />
               </div>
-              <span className="shrink-0 text-xs font-medium text-slate-600">{stats.total ? `${stats.done}/${stats.total} · ${stats.percent}%` : 'אין משימות'}</span>
+              <span className="shrink-0 text-xs font-medium text-slate-600">{stats.total ? `${stats.done}/${stats.total} · ${stats.percent}%` : t('noTasks')}</span>
             </div>
             <div className="mt-1.5 flex min-h-[1.5rem] flex-wrap items-center gap-1.5">
               {stats.blocked.length > 0 && (
                 <span className="chip border-red-200 bg-red-50 !px-2 !py-0.5 text-xs text-red-600">
-                  <AlertTriangle size={11} aria-hidden="true" /> {stats.blocked.length} תקועות
+                  <AlertTriangle size={11} aria-hidden="true" /> {t('stuckCount', { count: stats.blocked.length })}
                 </span>
               )}
-              {stats.overdue.length > 0 && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0.5 text-xs text-amber-700">{stats.overdue.length} באיחור</span>}
+              {stats.overdue.length > 0 && <span className="chip border-amber-200 bg-amber-50 !px-2 !py-0.5 text-xs text-amber-700">{t('overdueCount', { count: stats.overdue.length })}</span>}
             </div>
             <p dir="auto" className="mt-1 line-clamp-1 min-h-[1.25rem] text-sm text-slate-600">
               {stats.next[0] ? (
                 <>
-                  <span className="text-xs text-slate-500">הצעד הבא: </span>
+                  <span className="text-xs text-slate-500">{t('nextStepLabel')}</span>
                   {stats.next[0].description}
                 </>
               ) : (
-                <span className="text-xs text-slate-400">אין צעד הבא</span>
+                <span className="text-xs text-slate-400">{t('noNextStep')}</span>
               )}
             </p>
           </div>
@@ -134,40 +135,40 @@ export default function Projects() {
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#00326d] text-white">
               <FolderKanban size={20} />
             </span>
-            פרויקטים
+            {t('pageTitle')}
           </h1>
-          <p className="text-sm text-slate-500">משימות גדולות שמורכבות מכמה תחומים — רכש, הנדסה רפואית, אישורים ועוד</p>
+          <p className="text-sm text-slate-500">{t('pageSubtitle')}</p>
         </div>
         <button className="btn-primary" onClick={() => setCreating(true)}>
           <Plus size={16} />
-          פרויקט חדש
+          {t('newProject')}
         </button>
       </div>
 
       {rows.length > 0 && (
         <>
           <div className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm">
-            {stat('פרויקטים פתוחים', totals.open)}
-            {stat('דורשים תשומת לב', totals.needAttention, totals.needAttention ? 'text-red-700' : '')}
-            {stat('משימות תקועות', totals.blocked, totals.blocked ? 'text-red-700' : '')}
-            {stat('משימות באיחור', totals.overdue, totals.overdue ? 'text-amber-700' : '')}
+            {stat(t('statOpenProjects'), totals.open)}
+            {stat(t('statNeedAttention'), totals.needAttention, totals.needAttention ? 'text-red-700' : '')}
+            {stat(t('statStuckTasks'), totals.blocked, totals.blocked ? 'text-red-700' : '')}
+            {stat(t('statOverdueTasks'), totals.overdue, totals.overdue ? 'text-amber-700' : '')}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="אילו פרויקטים להציג" className="grid w-full grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:w-auto sm:min-w-[19rem]">
-            {statusBtn('open', 'פתוחים', totals.open)}
-            {statusBtn('done', 'הושלמו', totals.done)}
-            {statusBtn('all', 'הכל', totals.open + totals.done)}
+          <div role="radiogroup" aria-label={t('filterWhichProjects')} className="grid w-full grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:w-auto sm:min-w-[19rem]">
+            {statusBtn('open', t('statusOpen'), totals.open)}
+            {statusBtn('done', t('statusDone'), totals.done)}
+            {statusBtn('all', t('statusAll'), totals.open + totals.done)}
           </div>
             <label className="relative block w-full sm:w-64">
-              <Search size={16} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="search" className="input !pr-9 lg:!py-1.5" aria-label="חיפוש בפרויקטים" placeholder="חיפוש: פרויקט, בית חולים, אחראי" value={filters.q} onChange={(e) => patch({ q: e.target.value })} />
+              <Search size={16} aria-hidden className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input type="search" className="input !pe-9 lg:!py-1.5" aria-label={t('searchAriaLabel')} placeholder={t('searchPlaceholder')} value={filters.q} onChange={(e) => patch({ q: e.target.value })} />
             </label>
-            {chip(filters.attentionOnly, 'דורשים תשומת לב', () => patch({ attentionOnly: !filters.attentionOnly }))}
-            {chip(filters.mine, 'שלי', () => patch({ mine: !filters.mine }))}
+            {chip(filters.attentionOnly, t('statNeedAttention'), () => patch({ attentionOnly: !filters.attentionOnly }))}
+            {chip(filters.mine, t('mineChip'), () => patch({ mine: !filters.mine }))}
             {hospitals.length > 1 && (
-              <select className="input !w-full sm:!w-auto lg:!py-1.5" aria-label="בית חולים" value={filters.hospitalId} onChange={(e) => patch({ hospitalId: e.target.value })}>
-                <option value="">כל בתי החולים</option>
+              <select className="input !w-full sm:!w-auto lg:!py-1.5" aria-label={t('hospitalAriaLabel')} value={filters.hospitalId} onChange={(e) => patch({ hospitalId: e.target.value })}>
+                <option value="">{t('allHospitals')}</option>
                 {hospitals.map(([id, name]) => (
                   <option key={id} value={id}>
                     {name}
@@ -175,10 +176,10 @@ export default function Projects() {
                 ))}
               </select>
             )}
-            <select className="input !w-full sm:!w-auto lg:!py-1.5" aria-label="מיון" value={filters.sort} onChange={(e) => patch({ sort: e.target.value as ProjectSort })}>
+            <select className="input !w-full sm:!w-auto lg:!py-1.5" aria-label={t('sortAriaLabel')} value={filters.sort} onChange={(e) => patch({ sort: e.target.value as ProjectSort })}>
               {(Object.keys(SORTS) as ProjectSort[]).map((k) => (
                 <option key={k} value={k}>
-                  מיון: {SORTS[k]}
+                  {t('sortPrefix', { label: SORTS[k] })}
                 </option>
               ))}
             </select>
@@ -188,12 +189,12 @@ export default function Projects() {
 
       {shown.length === 0 ? (
         rows.length === 0 ? (
-          <EmptyState title="אין פרויקטים" hint="צור פרויקט חדש — אפשר להתחיל מתבנית 'אינטגרציית MAKO בבית חולים'" />
+          <EmptyState title={t('emptyNoProjectsTitle')} hint={t('emptyNoProjectsHint')} />
         ) : (
           <EmptyState
-            title={filters.status === 'done' && !filtered ? 'עדיין לא הושלמו פרויקטים' : 'אין פרויקטים בסינון הזה'}
-            hint={filtered ? 'נסה לנקות את הסינון' : undefined}
-            action={filtered ? <button className="btn-secondary" onClick={() => setF({ ...defaultProjectFilters, status: filters.status })}>נקה סינון</button> : undefined}
+            title={filters.status === 'done' && !filtered ? t('emptyNoneDoneTitle') : t('emptyFilteredTitle')}
+            hint={filtered ? t('clearFilterHint') : undefined}
+            action={filtered ? <button className="btn-secondary" onClick={() => setF({ ...defaultProjectFilters, status: filters.status })}>{t('clearFilterAction')}</button> : undefined}
           />
         )
       ) : (
@@ -201,7 +202,7 @@ export default function Projects() {
       )}
 
       <div className="lg:hidden">
-        <AddFab label="פרויקט חדש" onClick={() => setCreating(true)} />
+        <AddFab label={t('newProject')} onClick={() => setCreating(true)} />
       </div>
       {creating && <ProjectFormModal onClose={() => setCreating(false)} onSaved={(id) => navigate(`/projects/${id}`)} />}
     </div>

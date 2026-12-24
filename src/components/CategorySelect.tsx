@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { useInfoCategories, useSaveInfoCategory } from '../lib/api'
 import { classNames } from '../lib/utils'
@@ -9,7 +10,7 @@ const NEW = '__new__'
 export function CategorySelect({
   value,
   onChange,
-  emptyLabel = '— ללא קטגוריה —',
+  emptyLabel,
   className,
   invalid,
 }: {
@@ -19,6 +20,7 @@ export function CategorySelect({
   className?: string
   invalid?: boolean
 }) {
+  const { t } = useTranslation('settings')
   const categories = useInfoCategories()
   const save = useSaveInfoCategory()
   const [adding, setAdding] = useState(false)
@@ -42,7 +44,7 @@ export function CategorySelect({
       setAdding(false)
       setName('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'יצירת הקטגוריה נכשלה')
+      setError(e instanceof Error ? e.message : t('categoryCreateFailed'))
     }
   }
 
@@ -58,15 +60,15 @@ export function CategorySelect({
             onChange(e.target.value)
           }
         }}
-        aria-label="קטגוריה"
+        aria-label={t('category')}
       >
-        <option value="">{emptyLabel}</option>
+        <option value="">{emptyLabel ?? t('noCategory')}</option>
         {(categories.data ?? []).map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
-        <option value={NEW}>＋ קטגוריה חדשה…</option>
+        <option value={NEW}>＋ {t('newCategory')}</option>
       </select>
       {adding && (
         <div className="flex gap-2">
@@ -74,7 +76,7 @@ export function CategorySelect({
             className="input !py-1 text-sm"
             dir="auto"
             autoFocus
-            placeholder="שם הקטגוריה החדשה"
+            placeholder={t('newCategoryName')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
@@ -85,10 +87,10 @@ export function CategorySelect({
             }}
           />
           <button type="button" className="btn-primary !py-1 text-xs" disabled={!name.trim() || save.isPending} onClick={() => void create()}>
-            <Plus size={13} /> הוסף
+            <Plus size={13} /> {t('add')}
           </button>
           <button type="button" className="btn-ghost !py-1 text-xs" onClick={() => { setAdding(false); setName('') }}>
-            ביטול
+            {t('cancel')}
           </button>
         </div>
       )}

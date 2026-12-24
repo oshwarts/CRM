@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CoordinatorField } from './CoordinatorField'
 import { useAgents, useContacts } from '../lib/api'
 import { useDeleteProjectTask, useSaveProjectTask, type ProjectTaskInput } from '../lib/projectsApi'
@@ -21,6 +22,7 @@ export function ProjectTaskModal({
   defaultAreaId?: string | null
   onClose: () => void
 }) {
+  const { t: tr } = useTranslation('projects')
   const agents = useAgents()
   const contacts = useContacts()
   const save = useSaveProjectTask()
@@ -51,24 +53,24 @@ export function ProjectTaskModal({
 
   async function submit() {
     setError('')
-    if (!d.description.trim()) return setError('כתוב מה המשימה')
+    if (!d.description.trim()) return setError(tr('descriptionRequiredError'))
     try {
       await save.mutateAsync(d)
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'השמירה נכשלה')
+      setError(e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : tr('saveFailedError'))
     }
   }
 
   return (
-    <Modal open onClose={onClose} title={task ? 'עריכת משימה בפרויקט' : 'משימה חדשה בפרויקט'} size="lg">
+    <Modal open onClose={onClose} title={task ? tr('editTaskTitle') : tr('newTaskTitle')} size="lg">
       <div className="space-y-3">
-        <Field label="המשימה">
+        <Field label={tr('taskField')}>
           <textarea className="input min-h-16" dir="auto" autoFocus value={d.description} onChange={(e) => set({ description: e.target.value })} />
         </Field>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="תחום">
+          <Field label={tr('areaField')}>
             <select
               className="input"
               value={d.area_id ?? ''}
@@ -81,7 +83,7 @@ export function ProjectTaskModal({
                 })
               }}
             >
-              <option value="">ללא תחום</option>
+              <option value="">{tr('noAreaLabel')}</option>
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -89,7 +91,7 @@ export function ProjectTaskModal({
               ))}
             </select>
           </Field>
-          <Field label="סטטוס">
+          <Field label={tr('statusFieldShort')}>
             <select className="input" value={d.status} onChange={(e) => set({ status: e.target.value })}>
               {STATUS_ORDER.map((s) => (
                 <option key={s} value={s}>
@@ -98,13 +100,13 @@ export function ProjectTaskModal({
               ))}
             </select>
           </Field>
-          <Field label="תאריך יעד">
+          <Field label={tr('dueDateField')}>
             <input type="date" className="input" value={d.due_date ?? ''} onChange={(e) => set({ due_date: e.target.value || null })} />
           </Field>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="אחראי (צוות)">
+          <Field label={tr('teamOwnerField')}>
             <select className="input" value={d.assignee_id ?? ''} onChange={(e) => set({ assignee_id: e.target.value || null })}>
               <option value="">—</option>
               {team.map((a) => (
@@ -114,10 +116,10 @@ export function ProjectTaskModal({
               ))}
             </select>
           </Field>
-          <Field label="גורם חיצוני אחראי">
-            <input className="input" dir="auto" value={d.external_owner} onChange={(e) => set({ external_owner: e.target.value })} placeholder="למשל: הנדסה רפואית בלינסון" />
+          <Field label={tr('externalOwnerField')}>
+            <input className="input" dir="auto" value={d.external_owner} onChange={(e) => set({ external_owner: e.target.value })} placeholder={tr('externalOwnerPlaceholder')} />
           </Field>
-          <Field label="איש קשר (מבית החולים)">
+          <Field label={tr('hospitalContactField')}>
             <select className="input" value={d.contact_id ?? ''} onChange={(e) => set({ contact_id: e.target.value || null })}>
               <option value="">—</option>
               {hospitalContacts.map((c) => (
@@ -132,31 +134,31 @@ export function ProjectTaskModal({
 
         <CoordinatorField contactId={d.coordinator_contact_id} text={d.coordinator_text} onChange={set} />
 
-        <Field label="ממתין ל… (גורם או אדם שאנחנו תלויים בו)">
-          <input className="input" dir="auto" value={d.waiting_for} onChange={(e) => set({ waiting_for: e.target.value })} placeholder="למשל: אישור ועדת רכש — נתעדכן ביום ראשון" />
+        <Field label={tr('waitingForField')}>
+          <input className="input" dir="auto" value={d.waiting_for} onChange={(e) => set({ waiting_for: e.target.value })} placeholder={tr('waitingForPlaceholder')} />
         </Field>
-        <Field label="פרטים קבועים על המשימה (ההערות עם תאריך — למטה)">
+        <Field label={tr('fixedDetailsField')}>
           <textarea className="input min-h-14" dir="auto" value={d.notes} onChange={(e) => set({ notes: e.target.value })} />
         </Field>
 
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
           {task && (
-            <ConfirmButton className="btn-danger me-auto" message="למחוק את המשימה?" onConfirm={() => del.mutate(task.id, { onSuccess: onClose })}>
-              מחיקה
+            <ConfirmButton className="btn-danger me-auto" message={tr('deleteTaskMessage')} onConfirm={() => del.mutate(task.id, { onSuccess: onClose })}>
+              {tr('deleteAction')}
             </ConfirmButton>
           )}
           <button className="btn-secondary" onClick={onClose}>
-            ביטול
+            {tr('cancelAction')}
           </button>
           <button className="btn-primary" onClick={submit} disabled={save.isPending}>
-            {save.isPending ? 'שומר…' : 'שמירה'}
+            {save.isPending ? tr('savingEllipsis') : tr('saveAction')}
           </button>
         </div>
 
         {task && (
           <div className="border-t border-slate-200 pt-3">
-            <p className="mb-2 text-sm font-semibold text-slate-700">הערות לפי תאריך וקבצים — מה קרה ומתי</p>
+            <p className="mb-2 text-sm font-semibold text-slate-700">{tr('updatesSectionTitle')}</p>
             <ProjectUpdates projectId={project.id} taskId={task.id} />
           </div>
         )}

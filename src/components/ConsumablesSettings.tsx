@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   useAppSetting,
@@ -23,6 +24,7 @@ type Draft = { id?: string; category: string; catalog_number: string; name: stri
 const EMPTY: Draft = { category: '', catalog_number: '', name: '', default_min: '0' }
 
 export function ConsumablesSettings() {
+  const { t } = useTranslation('scans')
   const { isAdmin } = useAuth()
   const items = useConsumableItems()
   const upsert = useUpsertConsumableItem()
@@ -57,7 +59,7 @@ export function ConsumablesSettings() {
 
   async function saveItem() {
     if (!draft) return
-    if (!draft.name.trim()) return setError('הזן תיאור פריט')
+    if (!draft.name.trim()) return setError(t('settings.enterItemDescription'))
     setError('')
     try {
       await upsert.mutateAsync({
@@ -70,7 +72,7 @@ export function ConsumablesSettings() {
       })
       setDraft(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'שמירה נכשלה')
+      setError(e instanceof Error ? e.message : t('form.saveFailed'))
     }
   }
 
@@ -87,9 +89,9 @@ export function ConsumablesSettings() {
 
   return (
     <div className="space-y-3">
-      <Section title="פריטי מתכלים" count={items.data?.length} defaultOpen>
+      <Section title={t('settings.consumableItems')} count={items.data?.length} defaultOpen>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 flex-1 basis-48 text-sm text-slate-600">המינימום כאן הוא ברירת המחדל; בעמוד המתכלים אפשר להתאים אותו לכל בית חולים.</p>
+          <p className="min-w-0 flex-1 basis-48 text-sm text-slate-600">{t('settings.minimumIsDefaultHint')}</p>
           <button
             className="btn-primary max-sm:w-full"
             onClick={() => {
@@ -98,7 +100,7 @@ export function ConsumablesSettings() {
             }}
           >
             <Plus size={16} aria-hidden />
-            פריט חדש
+            {t('settings.newItem')}
           </button>
         </div>
 
@@ -109,79 +111,79 @@ export function ConsumablesSettings() {
             {(items.data ?? []).map((i) => (
               <li key={i.id} className="flex items-center gap-1 py-1.5">
                 <div className="min-w-0 flex-1">
-                  <p dir="ltr" className="text-left font-medium text-slate-800 [overflow-wrap:anywhere]">
+                  <p dir="ltr" className="text-start font-medium text-slate-800 [overflow-wrap:anywhere]">
                     {i.name}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {i.category || 'ללא קבוצה'}
-                    {i.catalog_number ? ` · ${i.catalog_number}` : ''} · מינימום {i.default_min}
+                    {i.category || t('settings.noGroup')}
+                    {i.catalog_number ? ` · ${i.catalog_number}` : ''} · {t('settings.minimumWithValue', { min: i.default_min })}
                   </p>
                 </div>
-                <button className="btn-ghost !px-2" onClick={() => edit(i)} aria-label={`עריכת ${i.name}`}>
+                <button className="btn-ghost !px-2" onClick={() => edit(i)} aria-label={t('settings.editItem', { name: i.name })}>
                   <Pencil size={16} />
                 </button>
-                <ConfirmButton className="btn-ghost !px-2 text-red-600" label={`מחק את ${i.name}`} onConfirm={() => del.mutate(i.id)}>
+                <ConfirmButton className="btn-ghost !px-2 text-red-600" label={t('settings.deleteItem', { name: i.name })} onConfirm={() => del.mutate(i.id)}>
                   <Trash2 size={16} />
                 </ConfirmButton>
               </li>
             ))}
-            {(items.data ?? []).length === 0 && <EmptyRow>עוד לא הוגדרו פריטי מתכלים.</EmptyRow>}
+            {(items.data ?? []).length === 0 && <EmptyRow>{t('settings.noItemsYet')}</EmptyRow>}
           </ul>
         )}
       </Section>
 
       <ConsumableUsageEditor />
 
-      <Section title="מייל רשימת חוסרים" hint="כתובת ומשפט פתיחה">
+      <Section title={t('settings.shortagesEmailTitle')} hint={t('settings.shortagesEmailHint')}>
         <div className="space-y-5">
           <div>
-            <Field label="כתובת מייל לרשימת חוסרים">
+            <Field label={t('settings.shortagesEmailAddress')}>
               <div className="flex gap-2">
                 <input
                   type="email"
                   inputMode="email"
                   autoCapitalize="none"
                   dir="ltr"
-                  className="input text-right sm:max-w-sm"
+                  className="input text-end sm:max-w-sm"
                   placeholder="warehouse@company.co.il"
                   value={mail}
                   disabled={!isAdmin}
                   onChange={(e) => setMail(e.target.value)}
                 />
                 <button className="btn-primary shrink-0" onClick={saveMail} disabled={!isAdmin || saveSetting.isPending}>
-                  {saved ? 'נשמר ✓' : 'שמירה'}
+                  {saved ? t('settings.savedCheck') : t('common.save')}
                 </button>
               </div>
             </Field>
-            <p className="mt-1 text-xs text-slate-500">הכפתור "פתח מייל חוסרים" בעמוד המתכלים פותח טיוטה לכתובת הזו — המייל לא נשלח עד שתאשר ותלחץ "שלח".</p>
-            {!isAdmin && <p className="mt-1 text-xs text-amber-700">רק מנהל יכול לשנות את הכתובת.</p>}
+            <p className="mt-1 text-xs text-slate-500">{t('settings.openShortagesButtonHint')}</p>
+            {!isAdmin && <p className="mt-1 text-xs text-amber-700">{t('settings.onlyAdminCanChangeAddress')}</p>}
           </div>
 
           <div>
-            <Field label="משפט קבוע בראש המייל">
+            <Field label={t('settings.emailIntroLabel')}>
               <textarea className="input min-h-20" placeholder={DEFAULT_INTRO} value={intro} disabled={!isAdmin} onChange={(e) => setIntro(e.target.value)} />
             </Field>
             <p className="mt-1 text-xs text-slate-500">
-              מופיע לפני רשימת החוסרים. המייל כולל רק מק״ט וכמה להשלים. בטקסט אפשר לכתוב{' '}
-              <bdi className="rounded bg-slate-100 px-1">{HOSPITAL_PLACEHOLDER}</bdi> והמערכת תחליף אותו בשם בית החולים שבו נספרו המתכלים.
+              {t('settings.emailIntroHint')}{' '}
+              <bdi className="rounded bg-slate-100 px-1">{HOSPITAL_PLACEHOLDER}</bdi> {t('settings.emailIntroHint2')}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button className="btn-primary" onClick={saveIntro} disabled={!isAdmin || saveSetting.isPending}>
-                {introSaved ? 'נשמר ✓' : 'שמירה'}
+                {introSaved ? t('settings.savedCheck') : t('common.save')}
               </button>
-              {intro.trim() === '' && <span className="text-xs text-slate-500">ריק = ישמש המשפט: "{DEFAULT_INTRO}"</span>}
+              {intro.trim() === '' && <span className="text-xs text-slate-500">{t('settings.emptyUsesDefault', { text: DEFAULT_INTRO })}</span>}
             </div>
           </div>
         </div>
       </Section>
 
       {draft && (
-        <Modal open onClose={() => setDraft(null)} title={draft.id ? 'עריכת פריט מתכלה' : 'פריט מתכלה חדש'} size="md">
+        <Modal open onClose={() => setDraft(null)} title={draft.id ? t('settings.editConsumableItem') : t('settings.newConsumableItem')} size="md">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="תיאור" className="sm:col-span-2" error={error && !draft.name.trim() ? error : undefined}>
-              <input dir="ltr" className="input text-right" value={draft.name} autoFocus onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            <Field label={t('settings.description')} className="sm:col-span-2" error={error && !draft.name.trim() ? error : undefined}>
+              <input dir="ltr" className="input text-end" value={draft.name} autoFocus onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             </Field>
-            <Field label="קבוצה">
+            <Field label={t('settings.group')}>
               <input className="input" list="consumable-cats" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="KNEE / UNI / HIP…" />
               <datalist id="consumable-cats">
                 {categories.map((c) => (
@@ -189,10 +191,10 @@ export function ConsumablesSettings() {
                 ))}
               </datalist>
             </Field>
-            <Field label="מק״ט">
-              <input dir="ltr" className="input text-right" value={draft.catalog_number} onChange={(e) => setDraft({ ...draft, catalog_number: e.target.value })} />
+            <Field label={t('settings.catalogNumber')}>
+              <input dir="ltr" className="input text-end" value={draft.catalog_number} onChange={(e) => setDraft({ ...draft, catalog_number: e.target.value })} />
             </Field>
-            <Field label="מינימום (ברירת מחדל)">
+            <Field label={t('settings.defaultMinimum')}>
               <input type="number" inputMode="numeric" min={0} className="input" value={draft.default_min} onChange={(e) => setDraft({ ...draft, default_min: e.target.value })} />
             </Field>
           </div>
@@ -203,10 +205,10 @@ export function ConsumablesSettings() {
               </p>
             )}
             <button className="btn-secondary" onClick={() => setDraft(null)}>
-              ביטול
+              {t('common.cancel')}
             </button>
             <button className="btn-primary" onClick={saveItem} disabled={upsert.isPending}>
-              {upsert.isPending ? 'שומר…' : 'שמירה'}
+              {upsert.isPending ? t('card.saving') : t('common.save')}
             </button>
           </div>
         </Modal>

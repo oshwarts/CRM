@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import { DAY_NAMES, DAY_SHORT, toggleDay } from '../lib/clinics'
 import { classNames } from '../lib/utils'
 
 /** the days of the week as seven toggles (Sunday first); `label` names the group for screen readers */
 export function DayPicker({ value, onChange, label }: { value: number[]; onChange: (days: number[]) => void; label: string }) {
+  const { t } = useTranslation('tasks')
   return (
     <div role="group" aria-label={label} className="grid grid-cols-7 gap-1">
       {DAY_SHORT.map((short, day) => {
@@ -12,8 +14,8 @@ export function DayPicker({ value, onChange, label }: { value: number[]; onChang
             key={day}
             type="button"
             aria-pressed={on}
-            aria-label={`יום ${DAY_NAMES[day]}`}
-            title={`יום ${DAY_NAMES[day]}`}
+            aria-label={t('dayOfWeek', { day: DAY_NAMES[day] })}
+            title={t('dayOfWeek', { day: DAY_NAMES[day] })}
             onClick={() => onChange(toggleDay(value, day))}
             className={classNames(
               'grid min-h-[40px] place-items-center rounded-lg border text-sm font-semibold transition',

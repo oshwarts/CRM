@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { ArrowRight } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { PasswordInput } from '../components/PasswordInput'
@@ -9,14 +11,14 @@ import { supabase } from '../lib/supabase'
 type Mode = 'signin' | 'signup' | 'forgot'
 type FieldErrors = { name?: string; email?: string; password?: string }
 
-const TITLES: Record<Mode, string> = { signin: 'ברוכים הבאים', forgot: 'שכחתי סיסמה', signup: 'יצירת משתמש חדש' }
-const SUBTITLES: Record<Mode, string> = {
-  signin: 'התחברות למערכת ניהול הלקוחות',
-  forgot: 'נשלח אליך קישור לבחירת סיסמה חדשה',
-  signup: 'הגישה נפתחת אחרי אישור מנהל',
-}
-
 export default function Login() {
+  const { t } = useTranslation('common')
+  const TITLES: Record<Mode, string> = { signin: t('loginWelcome'), forgot: t('loginForgotPassword'), signup: t('loginSignupTitle') }
+  const SUBTITLES: Record<Mode, string> = {
+    signin: t('loginSigninSubtitle'),
+    forgot: t('loginForgotSubtitle'),
+    signup: t('loginSignupSubtitle'),
+  }
   const { signIn, signUp } = useAuth()
   const [mode, setMode] = useState<Mode>('signin')
   const [fullName, setFullName] = useState('')
@@ -35,15 +37,15 @@ export default function Login() {
     setFieldErrors({})
   }
 
-  /** our own messages (in Hebrew, under the field) instead of the browser's balloons */
+  /** our own messages (localized, under the field) instead of the browser's balloons */
   function validate(): FieldErrors {
     const e: FieldErrors = {}
-    if (mode === 'signup' && !fullName.trim()) e.name = 'כתוב את השם המלא'
-    if (!email.trim()) e.email = 'כתוב את כתובת המייל'
-    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'כתובת המייל אינה תקינה'
+    if (mode === 'signup' && !fullName.trim()) e.name = t('loginEnterFullName')
+    if (!email.trim()) e.email = t('loginEnterEmail')
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = t('loginInvalidEmail')
     if (mode !== 'forgot') {
-      if (!password) e.password = 'כתוב סיסמה'
-      else if (mode === 'signup' && password.length < 6) e.password = 'הסיסמה חייבת להכיל לפחות 6 תווים'
+      if (!password) e.password = t('loginEnterPassword')
+      else if (mode === 'signup' && password.length < 6) e.password = t('loginPasswordMinLength')
     }
     return e
   }
@@ -64,16 +66,16 @@ export default function Login() {
       if (mode === 'forgot') {
         // the same answer whether or not the address exists: nobody can use the form to find out who has an account
         await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
-        setInfo('אם הכתובת רשומה במערכת, נשלח אליה קישור לבחירת סיסמה חדשה. הקישור תקף לזמן קצר.')
+        setInfo(t('loginResetLinkSentIfExists'))
       } else if (mode === 'signin') {
         await signIn(email.trim(), password)
       } else {
         await signUp(email.trim(), password, fullName.trim())
-        setInfo('נרשמת בהצלחה. הגישה למערכת תיפתח לאחר אישור של מנהל. אם נדרש אישור מייל — בדוק את תיבת הדואר.')
+        setInfo(t('loginSignupSuccess'))
         setMode('signin')
       }
     } catch (err) {
-      setError(err instanceof Error ? translateAuthError(err.message) : 'אירעה שגיאה')
+      setError(err instanceof Error ? translateAuthError(err.message, t) : t('genericError'))
     } finally {
       setBusy(false)
     }
@@ -97,7 +99,7 @@ export default function Login() {
           {mode === 'forgot' && (
             <button type="button" className="mb-2 inline-flex items-center gap-1 text-sm text-brand-600 hover:underline" onClick={() => go('signin')}>
               <ArrowRight size={16} aria-hidden />
-              חזרה להתחברות
+              {t('loginBackToSignin')}
             </button>
           )}
           <div className="mb-5 flex flex-col items-center gap-1 text-center">
@@ -109,7 +111,7 @@ export default function Login() {
             {mode === 'signup' && (
               <div>
                 <label className="label" htmlFor="login-name">
-                  שם מלא
+                  {t('fullName')}
                 </label>
                 <input
                   id="login-name"
@@ -127,7 +129,7 @@ export default function Login() {
             )}
             <div>
               <label className="label" htmlFor="login-email">
-                אימייל
+                {t('email')}
               </label>
               <input
                 id="login-email"
@@ -150,7 +152,7 @@ export default function Login() {
             {mode !== 'forgot' && (
               <div>
                 <label className="label" htmlFor="login-password">
-                  סיסמה
+                  {t('password')}
                 </label>
                 <PasswordInput
                   id="login-password"
@@ -164,7 +166,7 @@ export default function Login() {
                 {errText(fieldErrors.password, 'login-password-err')}
                 {mode === 'signup' && !fieldErrors.password && (
                   <p id="login-password-hint" className="mt-1 text-xs text-slate-500">
-                    לפחות 6 תווים.
+                    {t('loginMinChars')}
                   </p>
                 )}
               </div>
@@ -182,41 +184,41 @@ export default function Login() {
             )}
 
             <button className="btn-primary w-full" disabled={busy}>
-              {busy ? 'רגע…' : mode === 'signin' ? 'התחבר' : mode === 'forgot' ? 'שלח קישור' : 'הרשמה'}
+              {busy ? t('loginOneMoment') : mode === 'signin' ? t('loginSignIn') : mode === 'forgot' ? t('loginSendLink') : t('loginSignUp')}
             </button>
           </form>
 
           {mode === 'signin' && (
             <div className="mt-2 flex flex-col">
               <button type="button" className="min-h-[44px] w-full text-center text-sm text-slate-600 hover:underline" onClick={() => go('forgot')}>
-                שכחתי סיסמה
+                {t('loginForgotPassword')}
               </button>
               <button type="button" className="min-h-[44px] w-full text-center text-sm text-brand-600 hover:underline" onClick={() => go('signup')}>
-                אין לך משתמש? הרשמה
+                {t('loginNoAccountSignup')}
               </button>
             </div>
           )}
           {mode === 'signup' && (
             <button type="button" className="mt-2 min-h-[44px] w-full text-center text-sm text-brand-600 hover:underline" onClick={() => go('signin')}>
-              כבר יש לך משתמש? התחברות
+              {t('loginHaveAccountSignin')}
             </button>
           )}
         </div>
         <p className="mt-4 flex justify-center gap-3 text-xs text-white/80">
-          <Link to="/privacy" className="hover:underline">מדיניות פרטיות</Link>
-          <Link to="/accessibility" className="hover:underline">הצהרת נגישות</Link>
+          <Link to="/privacy" className="hover:underline">{t('privacyPolicy')}</Link>
+          <Link to="/accessibility" className="hover:underline">{t('accessibilityStatement')}</Link>
         </p>
       </div>
     </main>
   )
 }
 
-function translateAuthError(msg: string): string {
+function translateAuthError(msg: string, t: TFunction): string {
   const m = msg.toLowerCase()
-  if (m.includes('invalid login')) return 'אימייל או סיסמה שגויים'
-  if (m.includes('already registered')) return 'האימייל כבר רשום במערכת'
-  if (m.includes('password')) return 'הסיסמה חייבת להכיל לפחות 6 תווים'
-  if (m.includes('rate limit') || m.includes('too many')) return 'יותר מדי ניסיונות. נסה שוב בעוד כמה דקות.'
-  if (m.includes('failed to fetch') || m.includes('network')) return 'אין חיבור לאינטרנט. הכניסה הראשונה במכשיר דורשת חיבור; אחרי שנכנסת פעם אחת האפליקציה נפתחת גם בלי אינטרנט. בדוק את החיבור ונסה שוב.'
+  if (m.includes('invalid login')) return t('loginErrorInvalidCredentials')
+  if (m.includes('already registered')) return t('loginErrorAlreadyRegistered')
+  if (m.includes('password')) return t('loginPasswordMinLength')
+  if (m.includes('rate limit') || m.includes('too many')) return t('loginErrorRateLimit')
+  if (m.includes('failed to fetch') || m.includes('network')) return t('loginErrorNoNetwork')
   return msg
 }

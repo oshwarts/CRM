@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BarChart3, Download, PencilLine, Table2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { useAllCaseVolumes } from '../lib/api'
 import { CaseVolumesManager } from '../components/CaseVolumesManager'
 import { SalesReports } from '../components/SalesReports'
@@ -9,17 +11,17 @@ import { classNames, csvCell } from '../lib/utils'
 
 type GroupBy = 'hospital' | 'doctor' | 'company'
 
-const GROUP_LABEL: Record<GroupBy, string> = {
-  hospital: 'בית חולים',
-  doctor: 'רופא',
-  company: 'חברה',
-}
+const groupLabel = (t: TFunction): Record<GroupBy, string> => ({
+  hospital: t('hospital'),
+  doctor: t('doctor'),
+  company: t('company'),
+})
 
-function keyOf(r: CaseVolumeRow, by: GroupBy): string {
+function keyOf(r: CaseVolumeRow, by: GroupBy, t: TFunction): string {
   if (by === 'hospital') return r.hospital?.name ?? '—'
   if (by === 'doctor')
     return `${r.doctor?.title ?? ''} ${r.doctor?.name ?? '—'}`.trim()
-  return r.company?.name ?? 'ללא חברה'
+  return r.company?.name ?? t('noCompany')
 }
 
 function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
@@ -34,6 +36,7 @@ function downloadCsv(filename: string, headers: string[], rows: (string | number
 }
 
 export default function Reports() {
+  const { t } = useTranslation('reports')
   const volumes = useAllCaseVolumes()
   const [view, setView] = useState<'report' | 'edit' | 'sales'>('sales')
   const [groupBy, setGroupBy] = useState<GroupBy>('hospital')
@@ -57,7 +60,7 @@ export default function Reports() {
     for (const r of data) {
       const proc = r.procedure?.name ?? '—'
       procSet.add(proc)
-      const k = keyOf(r, groupBy)
+      const k = keyOf(r, groupBy, t)
       const cur = grouped.get(k) ?? { label: k, byProc: {}, total: 0 }
       cur.byProc[proc] = (cur.byProc[proc] ?? 0) + r.count
       cur.total += r.count
@@ -73,15 +76,15 @@ export default function Reports() {
   }, [volumes.data, groupBy, year])
 
   function exportCsv() {
-    const headers = [GROUP_LABEL[groupBy], ...procedures, 'סה״כ']
+    const headers = [groupLabel(t)[groupBy], ...procedures, t('total')]
     const body = rows.map((r) => [
       r.label,
       ...procedures.map((p) => r.byProc[p] ?? 0),
       r.total,
     ])
-    body.push(['סה״כ', ...procedures.map((p) => procTotals[p]), grand])
+    body.push([t('total'), ...procedures.map((p) => procTotals[p]), grand])
     downloadCsv(
-      `דוח-כמויות-${GROUP_LABEL[groupBy]}${year ? `-${year}` : ''}.csv`,
+      `${t('caseVolumesReportFilename')}-${groupLabel(t)[groupBy]}${year ? `-${year}` : ''}.csv`,
       headers,
       body,
     )
@@ -91,9 +94,9 @@ export default function Reports() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{view === 'sales' ? 'דוחות מכירה' : 'כמויות מקרים'}</h1>
+          <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{view === 'sales' ? t('salesReports') : t('caseVolumes')}</h1>
           <p className="text-sm text-slate-400">
-            {view === 'sales' ? 'פעילות הצוות, ניתוחי MAKO ומשפך הרופאים' : 'כל מקרה משויך לרופא ולבית חולים – הסכומים מתאזנים'}
+            {view === 'sales' ? t('teamActivityMakoAndFunnel') : t('caseVolumesExplanation')}
           </p>
         </div>
         {view === 'report' && (
@@ -103,17 +106,17 @@ export default function Reports() {
             disabled={rows.length === 0}
           >
             <Download size={16} />
-            ייצוא CSV
+            {t('exportCsv')}
           </button>
         )}
       </div>
 
-      <div role="tablist" aria-label="תצוגת דוחות" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+      <div role="tablist" aria-label={t('reportsViewAria')} className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
         {(
           [
-            ['sales', 'פעילות', BarChart3],
-            ['report', 'כמויות', Table2],
-            ['edit', 'עריכה', PencilLine],
+            ['sales', t('activity'), BarChart3],
+            ['report', t('volumes'), Table2],
+            ['edit', t('edit'), PencilLine],
           ] as const
         ).map(([k, label, Icon]) => (
           <button
@@ -140,7 +143,7 @@ export default function Reports() {
         <>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
-          {(Object.keys(GROUP_LABEL) as GroupBy[]).map((g) => (
+          {(Object.keys(groupLabel(t)) as GroupBy[]).map((g) => (
             <button
               key={g}
               onClick={() => setGroupBy(g)}
@@ -151,17 +154,17 @@ export default function Reports() {
                   : 'text-slate-500 hover:text-slate-700',
               )}
             >
-              לפי {GROUP_LABEL[g]}
+              {t('byGroup', { group: groupLabel(t)[g] })}
             </button>
           ))}
         </div>
         <select
-          aria-label="שנה"
+          aria-label={t('year')}
           className="input !w-auto"
           value={year}
           onChange={(e) => setYear(e.target.value)}
         >
-          <option value="">כל השנים</option>
+          <option value="">{t('allYears')}</option>
           {years.map((y) => (
             <option key={y} value={y}>
               {y}
@@ -174,12 +177,12 @@ export default function Reports() {
       {volumes.error && <ErrorState error={volumes.error} />}
       {volumes.data && rows.length === 0 && (
         <EmptyState
-          title="אין נתוני כמויות"
-          hint="הזן כמויות מקרים כדי לראות את הדוח"
+          title={t('noVolumeData')}
+          hint={t('enterVolumesToSeeReport')}
           action={
             <button className="btn-primary mt-2" onClick={() => setView('edit')}>
               <PencilLine size={16} />
-              הוספה ועריכה
+              {t('addAndEdit')}
             </button>
           }
         />
@@ -204,26 +207,26 @@ export default function Reports() {
             </li>
           ))}
           <li className="flex items-center justify-between rounded-2xl bg-slate-100 px-3 py-2.5 font-semibold text-slate-700">
-            <span>סה״כ</span>
+            <span>{t('total')}</span>
             <span className="text-xl text-brand-800">{grand}</span>
           </li>
         </ul>
       )}
 
       {rows.length > 0 && (
-        <div tabIndex={0} className="card hidden overflow-x-auto md:block" aria-label="טבלת כמויות מקרים">
+        <div tabIndex={0} className="card hidden overflow-x-auto md:block" aria-label={t('caseVolumesTableAria')}>
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
-                <th className="p-3 text-right font-medium">
-                  {GROUP_LABEL[groupBy]}
+                <th className="p-3 text-end font-medium">
+                  {groupLabel(t)[groupBy]}
                 </th>
                 {procedures.map((p) => (
                   <th key={p} className="p-3 text-center font-medium">
                     {p}
                   </th>
                 ))}
-                <th className="p-3 text-center font-semibold">סה״כ</th>
+                <th className="p-3 text-center font-semibold">{t('total')}</th>
               </tr>
             </thead>
             <tbody>
@@ -243,7 +246,7 @@ export default function Reports() {
             </tbody>
             <tfoot>
               <tr className="bg-slate-50 font-semibold text-slate-700">
-                <td className="p-3">סה״כ</td>
+                <td className="p-3">{t('total')}</td>
                 {procedures.map((p) => (
                   <td key={p} className="p-3 text-center">
                     {procTotals[p] || ''}

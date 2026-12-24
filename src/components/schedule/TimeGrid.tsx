@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { format } from 'date-fns'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { fromMinutes, hourRange, iso, layoutOverlaps, toMinutes } from '../../lib/calendar'
 import { classNames } from '../../lib/utils'
@@ -28,6 +29,7 @@ export function TimeGrid({
   /** a press on the heading of a day (the week view opens that day) */
   onDay?: (date: string) => void
 }) {
+  const { t } = useTranslation('roster')
   const timed = items.filter((it) => it.time)
   const range = useMemo(() => hourRange(timed.map((it) => ({ id: it.id, start: toMinutes(it.time), end: toMinutes(it.time) + (it.durationMin ?? DEFAULT_MIN) }))), [timed])
   const hours = Array.from({ length: range.to - range.from }, (_, i) => range.from + i)
@@ -55,39 +57,39 @@ export function TimeGrid({
           const isToday = date === today
           const allDay = items.filter((it) => it.date === date && !it.time)
           return (
-            <div key={date} className={classNames('min-w-0 border-r border-slate-100 p-1', isToday && 'bg-brand-50/60')}>
+            <div key={date} className={classNames('min-w-0 border-e border-slate-100 p-1', isToday && 'bg-brand-50/60')}>
               <button
                 type="button"
                 disabled={!onDay}
                 onClick={() => onDay?.(date)}
                 className={classNames('flex w-full flex-col items-center rounded-lg px-1 py-1 text-center', onDay && 'hover:bg-brand-50')}
-                aria-label={`יום ${DAY_NAMES[d.getDay()]} ${format(d, 'dd/MM')}`}
+                aria-label={`${t('dayLabel', { day: t(DAY_NAMES[d.getDay()]) })} ${format(d, 'dd/MM')}`}
               >
-                <span className="text-xs text-slate-500">{days.length > 1 ? DAY_NAMES[d.getDay()] : `יום ${DAY_NAMES[d.getDay()]}`}</span>
+                <span className="text-xs text-slate-500">{days.length > 1 ? t(DAY_NAMES[d.getDay()]) : t('dayLabel', { day: t(DAY_NAMES[d.getDay()]) })}</span>
                 <span className={classNames('grid h-7 min-w-[1.75rem] place-items-center rounded-full px-1 text-sm font-semibold', isToday ? 'bg-brand-500 text-white' : 'text-slate-800')}>{format(d, days.length > 1 ? 'd' : 'dd/MM')}</span>
               </button>
               <ul className="mt-1 space-y-0.5">
                 {allDay.map((it) => (
                   <li key={it.id}>
-                    <button type="button" onClick={() => onItem(it)} className={classNames('block min-h-[28px] w-full truncate rounded-md border px-1.5 py-1 text-right text-[11px] font-medium', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)} title={`${KINDS[it.kind].label}: ${it.title}`}>
+                    <button type="button" onClick={() => onItem(it)} className={classNames('block min-h-[28px] w-full truncate rounded-md border px-1.5 py-1 text-end text-[11px] font-medium', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)} title={`${t(KINDS[it.kind].label)}: ${it.title}`}>
                       {it.title}
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" className="mt-0.5 hidden min-h-[26px] w-full items-center justify-center gap-1 rounded-md text-[11px] text-brand-700 hover:bg-brand-50 md:flex" onClick={() => onSlot(date, '09:00')} aria-label={`אירוע חדש ביום ${DAY_NAMES[d.getDay()]} ${format(d, 'dd/MM')}`}>
-                <Plus size={12} aria-hidden /> חדש
+              <button type="button" className="mt-0.5 hidden min-h-[26px] w-full items-center justify-center gap-1 rounded-md text-[11px] text-brand-700 hover:bg-brand-50 md:flex" onClick={() => onSlot(date, '09:00')} aria-label={`${t('newEventOnDay', { day: t(DAY_NAMES[d.getDay()]) })} ${format(d, 'dd/MM')}`}>
+                <Plus size={12} aria-hidden /> {t('new')}
               </button>
             </div>
           )
         })}
       </div>
 
-      <div ref={scroller} className="max-h-[68vh] overflow-y-auto" tabIndex={0} role="region" aria-label="לוח שעות">
+      <div ref={scroller} className="max-h-[68vh] overflow-y-auto" tabIndex={0} role="region" aria-label={t('hourlyGrid')}>
         <div className="grid" style={{ gridTemplateColumns: `2.75rem repeat(${days.length}, minmax(0, 1fr))`, height }}>
           <div className="relative">
             {hours.map((h) => (
-              <span key={h} className="absolute right-1 -translate-y-1/2 text-[11px] text-slate-500" dir="ltr" style={{ top: (h - range.from) * HOUR_PX + (h === range.from ? 8 : 0) }}>
+              <span key={h} className="absolute end-1 -translate-y-1/2 text-[11px] text-slate-500" dir="ltr" style={{ top: (h - range.from) * HOUR_PX + (h === range.from ? 8 : 0) }}>
                 {fromMinutes(h * 60)}
               </span>
             ))}
@@ -100,7 +102,7 @@ export function TimeGrid({
             return (
               <div
                 key={date}
-                className={classNames('relative cursor-cell border-r border-slate-100', isToday && 'bg-brand-50/30')}
+                className={classNames('relative cursor-cell border-e border-slate-100', isToday && 'bg-brand-50/30')}
                 style={{ backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_PX - 1}px, rgb(var(--slate-200)) ${HOUR_PX - 1}px, rgb(var(--slate-200)) ${HOUR_PX}px)` }}
                 onClick={(e) => {
                   if (e.target !== e.currentTarget) return
@@ -118,14 +120,14 @@ export function TimeGrid({
                       key={it.id}
                       type="button"
                       onClick={() => onItem(it)}
-                      className={classNames('absolute overflow-hidden rounded-md border px-1 py-0.5 text-right text-[11px] leading-tight shadow-sm hover:z-10 hover:shadow-md', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)}
+                      className={classNames('absolute overflow-hidden rounded-md border px-1 py-0.5 text-end text-[11px] leading-tight shadow-sm hover:z-10 hover:shadow-md', it.muted ? 'border-slate-200 bg-slate-50 text-slate-500' : KINDS[it.kind].chip)}
                       style={{
                         top: ((start - range.from * 60) / 60) * HOUR_PX + 1,
                         height: Math.max((dur / 60) * HOUR_PX - 2, 24),
                         width: `calc(${100 / pos.cols}% - 3px)`,
                         insetInlineStart: `${(pos.col * 100) / pos.cols}%`,
                       }}
-                      title={`${it.time} ${KINDS[it.kind].label}: ${it.title}${it.sub ? ` — ${it.sub}` : ''}`}
+                      title={`${it.time} ${t(KINDS[it.kind].label)}: ${it.title}${it.sub ? ` — ${it.sub}` : ''}`}
                     >
                       <span className={classNames('block font-semibold [overflow-wrap:anywhere]', dur >= 45 ? 'line-clamp-2' : 'truncate')}>
                         <span dir="ltr">{it.time}</span> {it.title}

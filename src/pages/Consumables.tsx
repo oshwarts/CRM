@@ -1,5 +1,6 @@
 import { SettingsLink } from '../components/SettingsLink'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PendingMark } from '../components/PendingMark'
 import { useSearchParams } from 'react-router-dom'
 import { Copy, Eye, Mail, Minus, Plus, Save, Trash2 } from 'lucide-react'
@@ -40,6 +41,7 @@ const STEP_BTN =
   'inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-200 bg-white text-brand-700 transition hover:bg-brand-50 active:bg-brand-100'
 
 export default function Consumables() {
+  const { t } = useTranslation('scans')
   const { profile } = useAuth()
   const hospitals = useMakoHospitals()
   const items = useConsumableItems()
@@ -142,9 +144,9 @@ export default function Consumables() {
   async function onMailtoClick() {
     if (mailto.mode === 'copied') {
       await copyText(mail.body)
-      setNotice('הרשימה ארוכה מדי לגוף הטיוטה — הועתקה ללוח. הדבק אותה במייל (Ctrl+V).')
+      setNotice(t('consumables.listTooLongCopied'))
     } else {
-      setNotice('אם לא נפתחה טיוטה, אין אפליקציית מייל מוגדרת במכשיר — נסה "פתח ב-Outlook". שום דבר לא נשלח לפני שתלחץ "שלח".')
+      setNotice(t('consumables.noMailAppHint'))
     }
   }
 
@@ -156,13 +158,13 @@ export default function Consumables() {
       agent: viewed ? (viewed.counter?.full_name ?? '') : (profile?.full_name ?? ''),
       rows,
     })
-    setNotice((await copyText(body)) ? 'רשימת החוסרים הועתקה.' : 'ההעתקה נכשלה.')
+    setNotice((await copyText(body)) ? t('consumables.listCopied') : t('consumables.copyFailed'))
   }
 
   async function saveCount() {
     const list = items.data ?? []
     const blanks = list.filter((i) => toInt(qty[i.id]) === null).length
-    if (blanks > 0 && !window.confirm(`${blanks} פריטים ללא כמות יישמרו כ-0. להמשיך?`)) return
+    if (blanks > 0 && !window.confirm(t('consumables.blanksConfirm', { count: blanks }))) return
     const lines = list.map((i) => ({
       item_id: i.id,
       qty: toInt(qty[i.id]) ?? 0,
@@ -181,9 +183,9 @@ export default function Consumables() {
           .filter((l, k) => l.min_qty === list[k].default_min && overrides.has(l.item_id))
           .map((l) => l.item_id),
       })
-      setNotice('הספירה נשמרה.')
+      setNotice(t('consumables.countSaved'))
     } catch (e) {
-      setNotice(e instanceof Error ? `שמירה נכשלה: ${e.message}` : 'שמירה נכשלה')
+      setNotice(e instanceof Error ? t('form.saveFailedWithMessage', { msg: e.message }) : t('form.saveFailed'))
     }
   }
 
@@ -197,32 +199,32 @@ export default function Consumables() {
   return (
     <div className="space-y-4 pb-4">
       <div>
-        <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">מתכלים MAKO</h1>
+        <h1 className="text-2xl font-semibold text-brand-800 sm:text-3xl">{t('consumables.title')}</h1>
         <p className="text-sm text-slate-500">
-          ספירת מלאי בבית חולים · המערכת מחשבת אוטומטית כמה חסר מול המינימום
+          {t('consumables.subtitle')}
         </p>
       </div>
 
       {(hospitals.data ?? []).length === 0 ? (
         <EmptyState
-          title="אין בתי חולים עם רובוט MAKO"
-          hint="סמן רובוטיקה MAKO בבית חולים בהגדרות כדי לבצע ספירה"
+          title={t('consumables.noMakoHospitals')}
+          hint={t('consumables.noMakoHospitalsHint')}
         />
       ) : (
         <>
           <div className="card space-y-3 p-3 sm:grid sm:grid-cols-3 sm:gap-3 sm:space-y-0 sm:p-4">
             <label className="block">
-              <span className="label">בית חולים</span>
+              <span className="label">{t('consumables.hospital')}</span>
               <select className="input" value={hospitalId} onChange={(e) => chooseHospital(e.target.value)}>
                 {(hospitals.data ?? []).map((h) => (
                   <option key={h.id} value={h.id}>{h.name}</option>
                 ))}
               </select>
-              {nearKm !== null && <span className="mt-1 block text-xs text-slate-500">נבחר בית החולים הקרוב אליך (כ-{Math.max(1, Math.round(nearKm))} ק״מ). אפשר לבחור אחר.</span>}
+              {nearKm !== null && <span className="mt-1 block text-xs text-slate-500">{t('consumables.nearestHospital', { km: Math.max(1, Math.round(nearKm)) })}</span>}
             </label>
             <div className="grid grid-cols-2 gap-3 sm:contents">
               <label className="block min-w-0">
-                <span className="label">תאריך ספירה</span>
+                <span className="label">{t('consumables.countDate')}</span>
                 <input
                   type="date"
                   className="input"
@@ -232,7 +234,7 @@ export default function Consumables() {
                 />
               </label>
               <div className="block min-w-0">
-                <span className="label">נספר ע״י</span>
+                <span className="label">{t('consumables.countedBy')}</span>
                 <p className="input truncate bg-slate-50 text-slate-600">
                   {viewed ? (viewed.counter?.full_name || viewed.counter?.email || '—') : (profile?.full_name || profile?.email || '—')}
                 </p>
@@ -242,9 +244,9 @@ export default function Consumables() {
 
           {viewed && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              <span>צופה בספירה מתאריך {formatDate(viewed.counted_on)} (לקריאה בלבד)</span>
+              <span>{t('consumables.viewingReadOnly', { date: formatDate(viewed.counted_on) })}</span>
               <button className="btn-secondary" onClick={() => setViewId(null)}>
-                חזרה לספירה חדשה
+                {t('consumables.backToNewCount')}
               </button>
             </div>
           )}
@@ -264,11 +266,11 @@ export default function Consumables() {
           >
             <p className="font-semibold" role="status">
               {missing.length
-                ? `חסרים ${missing.length} פריטים · ${units} יחידות`
+                ? t('consumables.missingItemsUnits', { count: missing.length, units })
                 : counted > 0
-                  ? 'אין חוסרים'
-                  : 'הזן כמויות כדי לראות מה חסר'}
-              {counted > 0 && <span className="font-normal text-slate-600"> · נספרו {counted} מתוך {rows.length}</span>}
+                  ? t('consumables.noShortages')
+                  : t('consumables.enterQuantitiesHint')}
+              {counted > 0 && <span className="font-normal text-slate-600"> · {t('consumables.countedOfTotal', { counted, total: rows.length })}</span>}
             </p>
             {missing.length > 0 && (
               <button
@@ -280,7 +282,7 @@ export default function Consumables() {
                   onlyShortActive ? 'border-red-400 bg-red-600 text-white' : 'border-red-300 bg-white text-red-700',
                 )}
               >
-                {onlyShortActive ? 'הצג הכל' : 'חוסרים בלבד'}
+                {onlyShortActive ? t('consumables.showAll') : t('consumables.shortagesOnly')}
               </button>
             )}
           </div>
@@ -291,7 +293,7 @@ export default function Consumables() {
               <section key={g.category} className="card overflow-hidden" aria-label={g.category}>
                 <h2 className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700">
                   <span>{g.category}</span>
-                  {gShort > 0 && <span className="chip border-red-200 bg-red-50 text-red-700">{gShort} חסרים</span>}
+                  {gShort > 0 && <span className="chip border-red-200 bg-red-50 text-red-700">{t('consumables.missingCount', { count: gShort })}</span>}
                 </h2>
                 <ul className="divide-y divide-slate-100">
                   {g.rows.map((r) => {
@@ -305,11 +307,11 @@ export default function Consumables() {
                       >
                         <div className="flex min-w-0 items-start justify-between gap-2 lg:block lg:flex-1">
                           <div className="min-w-0">
-                            <p dir="ltr" className="text-left text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
+                            <p dir="ltr" className="text-start text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
                               {nm}
                             </p>
                             {r.item.catalog_number && (
-                              <p dir="ltr" className="text-left text-xs text-slate-500">{r.item.catalog_number}</p>
+                              <p dir="ltr" className="text-start text-xs text-slate-500">{r.item.catalog_number}</p>
                             )}
                           </div>
                           <span
@@ -321,12 +323,12 @@ export default function Consumables() {
                               surplus > 0 && 'text-slate-500',
                             )}
                           >
-                            {r.qty === null ? '' : short > 0 ? `חסר ${short}` : surplus > 0 ? `+${surplus}` : '✓ תקין'}
+                            {r.qty === null ? '' : short > 0 ? t('consumables.missingN', { n: short }) : surplus > 0 ? `+${surplus}` : t('consumables.okMark')}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-3 lg:justify-end">
                           <label className="flex items-center gap-1.5 text-xs text-slate-500">
-                            מינימום
+                            {t('consumables.minimum')}
                             {viewed ? (
                               <span className="text-sm text-slate-700">{r.min}</span>
                             ) : (
@@ -334,7 +336,7 @@ export default function Consumables() {
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
-                                aria-label={`מינימום: ${nm}`}
+                                aria-label={t('consumables.minimumAria', { name: nm })}
                                 className="input !min-h-[36px] !w-16 !px-1 !py-1 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                                 value={minv[r.item.id] ?? ''}
                                 onFocus={(e) => e.target.select()}
@@ -343,24 +345,24 @@ export default function Consumables() {
                             )}
                           </label>
                           {viewed ? (
-                            <span className="text-sm font-semibold text-slate-800">בפועל {r.qty}</span>
+                            <span className="text-sm font-semibold text-slate-800">{t('consumables.actualQty', { qty: r.qty })}</span>
                           ) : (
-                            <div className="flex items-center gap-1" role="group" aria-label={`כמות בפועל: ${nm}`}>
-                              <button type="button" className={STEP_BTN} aria-label={`הפחת: ${nm}`} onClick={() => step(r.item.id, -1)}>
+                            <div className="flex items-center gap-1" role="group" aria-label={t('consumables.actualQtyAria', { name: nm })}>
+                              <button type="button" className={STEP_BTN} aria-label={t('consumables.decrease', { name: nm })} onClick={() => step(r.item.id, -1)}>
                                 <Minus size={18} aria-hidden="true" />
                               </button>
                               <input
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
-                                aria-label={`כמות בפועל: ${nm}`}
+                                aria-label={t('consumables.actualQtyAria', { name: nm })}
                                 placeholder="—"
                                 className="input !min-h-[40px] !w-16 !px-1 !py-1 text-center font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                                 value={qty[r.item.id] ?? ''}
                                 onFocus={(e) => e.target.select()}
                                 onChange={(e) => setQty((m) => ({ ...m, [r.item.id]: e.target.value }))}
                               />
-                              <button type="button" className={STEP_BTN} aria-label={`הוסף: ${nm}`} onClick={() => step(r.item.id, 1)}>
+                              <button type="button" className={STEP_BTN} aria-label={t('consumables.increase', { name: nm })} onClick={() => step(r.item.id, 1)}>
                                 <Plus size={18} aria-hidden="true" />
                               </button>
                             </div>
@@ -374,7 +376,7 @@ export default function Consumables() {
                               surplus > 0 && 'text-slate-500',
                             )}
                           >
-                            {r.qty === null ? '—' : short > 0 ? `חסר ${short}` : surplus > 0 ? `+${surplus}` : '✓'}
+                            {r.qty === null ? '—' : short > 0 ? t('consumables.missingN', { n: short }) : surplus > 0 ? `+${surplus}` : '✓'}
                           </span>
                         </div>
                       </li>
@@ -385,18 +387,18 @@ export default function Consumables() {
             )
           })}
           {groups.length === 0 && onlyShortActive && (
-            <EmptyState title="אין חוסרים" hint="כל הפריטים שנספרו במלאי המינימום או מעליו" />
+            <EmptyState title={t('consumables.noShortages')} hint={t('consumables.noShortagesHint')} />
           )}
 
           {!viewed && (
             <label className="block">
-              <span className="label">הערות לספירה</span>
+              <span className="label">{t('consumables.countNotes')}</span>
               <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
             </label>
           )}
 
           <section className="card space-y-2 p-3">
-            <h2 className="font-semibold text-brand-800">שליחת חוסרים במייל</h2>
+            <h2 className="font-semibold text-brand-800">{t('consumables.emailShortages')}</h2>
             <div className="grid grid-cols-3 gap-2">
               {canMail ? (
                 <>
@@ -406,7 +408,7 @@ export default function Consumables() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() =>
-                      setNotice('נפתחה טיוטה ב-Outlook בדפדפן — בדוק אותה ולחץ "שלח". שום דבר לא נשלח לפני כן.')
+                      setNotice(t('consumables.outlookDraftOpened'))
                     }
                   >
                     <Mail size={16} aria-hidden="true" />
@@ -414,32 +416,32 @@ export default function Consumables() {
                   </a>
                   <a className="btn-secondary !px-2" href={mailto.url} onClick={onMailtoClick}>
                     <Mail size={16} aria-hidden="true" />
-                    מייל
+                    {t('consumables.mail')}
                   </a>
                 </>
               ) : (
-                <button className="btn-secondary col-span-2 !px-2" disabled title={to ? 'אין חוסרים' : 'לא הוגדרה כתובת מייל'}>
+                <button className="btn-secondary col-span-2 !px-2" disabled title={to ? t('consumables.noShortages') : t('consumables.noMailAddressSet')}>
                   <Mail size={16} aria-hidden="true" />
-                  פתח מייל חוסרים
+                  {t('consumables.openShortagesMail')}
                 </button>
               )}
               <button className="btn-secondary !px-2" onClick={copyList} disabled={missing.length === 0}>
                 <Copy size={16} aria-hidden="true" />
-                העתק
+                {t('consumables.copy')}
               </button>
             </div>
             {!to && (
               <p className="text-xs text-amber-700">
-                לא הוגדרה כתובת מייל לשליחת חוסרים — הגדרה בעמוד{' '}
-                <SettingsLink className="font-medium underline">הגדרות ← מתכלים</SettingsLink>.
+                {t('consumables.noMailAddressHint')}{' '}
+                <SettingsLink className="font-medium underline">{t('consumables.settingsLink')}</SettingsLink>.
               </p>
             )}
             {to && missing.length > 0 && !notice && (
               <p className="text-xs text-slate-500">
-                הכפתורים פותחים טיוטה בלבד — המייל נשלח רק אחרי שתבדוק ותלחץ "שלח". "מייל" פותח את אפליקציית המייל במכשיר; אם אין כזו, השתמש ב-Outlook.
+                {t('consumables.draftOnlyHint')}
               </p>
             )}
-            {to && missing.length === 0 && <p className="text-xs text-slate-500">אין חוסרים לשלוח.</p>}
+            {to && missing.length === 0 && <p className="text-xs text-slate-500">{t('consumables.nothingToSend')}</p>}
           </section>
 
           {!viewed && hospitalId && (
@@ -451,9 +453,9 @@ export default function Consumables() {
           )}
 
           <section className="card p-4">
-            <h2 className="mb-2 font-semibold text-brand-800">היסטוריית ספירות</h2>
+            <h2 className="mb-2 font-semibold text-brand-800">{t('consumables.countHistory')}</h2>
             {(counts.data ?? []).length === 0 ? (
-              <p className="text-sm text-slate-500">עוד לא בוצעו ספירות בבית חולים זה.</p>
+              <p className="text-sm text-slate-500">{t('consumables.noCountsYet')}</p>
             ) : (
               <ul className="divide-y divide-slate-100 text-sm">
                 {(counts.data ?? []).map((c) => {
@@ -462,13 +464,13 @@ export default function Consumables() {
                     <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                       <span className="min-w-0 text-slate-700">
                         {formatDate(c.counted_on)} <PendingMark id={c.id} />
-                        <span className="mr-2 text-xs text-slate-500">
+                        <span className="me-2 text-xs text-slate-500">
                           {c.counter?.full_name || c.counter?.email || ''}
                         </span>
                       </span>
                       <span className="flex items-center gap-1">
                         <span className={classNames('chip', short ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700')}>
-                          {short ? `${short} חסרים` : 'תקין'}
+                          {short ? t('consumables.shortCount', { count: short }) : t('consumables.ok')}
                         </span>
                         <button
                           className="btn-ghost !px-2"
@@ -476,13 +478,13 @@ export default function Consumables() {
                             setViewId(c.id)
                             window.scrollTo({ top: 0, behavior: 'smooth' })
                           }}
-                          aria-label={`הצג ספירה מתאריך ${formatDate(c.counted_on)}`}
+                          aria-label={t('consumables.showCountFrom', { date: formatDate(c.counted_on) })}
                         >
                           <Eye size={16} />
                         </button>
                         <ConfirmButton
                           className="btn-ghost !px-2 text-red-500"
-                          label={`מחיקת ספירה מתאריך ${formatDate(c.counted_on)}`}
+                          label={t('consumables.deleteCountFrom', { date: formatDate(c.counted_on) })}
                           onConfirm={() => delCount.mutate(c.id)}
                         >
                           <Trash2 size={16} />
@@ -499,11 +501,11 @@ export default function Consumables() {
             <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 card p-2.5 shadow-lg md:bottom-4">
               <div className="flex items-center justify-between gap-3">
                 <p className={classNames('min-w-0 text-sm font-semibold', missing.length ? 'text-red-700' : 'text-slate-700')}>
-                  {missing.length ? `חסרים ${missing.length} · ${units} יח׳` : counted > 0 ? 'אין חוסרים' : `${rows.length} פריטים`}
+                  {missing.length ? t('consumables.missingUnitsShort', { count: missing.length, units }) : counted > 0 ? t('consumables.noShortages') : t('consumables.itemsCount', { count: rows.length })}
                 </p>
                 <button className="btn-primary shrink-0" onClick={saveCount} disabled={save.isPending}>
                   <Save size={16} aria-hidden="true" />
-                  שמור ספירה
+                  {t('consumables.saveCount')}
                 </button>
               </div>
               {notice && <p role="status" className="mt-1.5 text-xs text-slate-600">{notice}</p>}

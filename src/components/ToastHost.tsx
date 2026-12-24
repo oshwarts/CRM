@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
 import { dismissToast, useToasts } from '../lib/toast'
 import { classNames } from '../lib/utils'
 
 /** the notifications of the app: above the phone's tab bar (and above the connection banner when it is shown), centred on the desktop */
 export function ToastHost() {
+  const { t: translate } = useTranslation('common')
   const toasts = useToasts()
   if (toasts.length === 0) return null
   return (
@@ -33,7 +35,7 @@ export function ToastHost() {
                 {t.action.label}
               </button>
             )}
-            <button className="grid h-9 w-9 shrink-0 place-items-center rounded-full opacity-80 hover:bg-white/15 hover:opacity-100" onClick={() => dismissToast(t.id)} aria-label="סגור">
+            <button className="grid h-9 w-9 shrink-0 place-items-center rounded-full opacity-80 hover:bg-white/15 hover:opacity-100" onClick={() => dismissToast(t.id)} aria-label={translate('close')}>
               <X size={15} />
             </button>
           </div>
